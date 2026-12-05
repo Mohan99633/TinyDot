@@ -1,0 +1,68 @@
+# TinyDot
+
+**All AI. All Local.**
+
+TinyDot is a local-first runtime for discovering, verifying, and running models. TinyDot supports CPU text generation through llama.cpp, offline speech synthesis through eSpeak NG or Piper Amy, and English transcription through PocketSphinx or Whisper tiny.en. Each worker is installed separately. It includes SQLite inventory, SHA-256-addressed GGUF storage, and a React workspace embedded in the Go executable.
+
+![TinyDot overview displaying the local runtime and detected hardware](docs/development/tinydot-overview.png)
+
+## Quick start
+
+Build from source with Go 1.25+, a C compiler with CGO support, and Node.js 24 with npm. The compiled runtime serves the API and Web UI without Node.js.
+
+```sh
+make install-web
+make build
+./bin/tinydot doctor
+./bin/tinydot serve
+```
+
+Open `http://localhost:8080`. Change the local address with `serve --host` and `--port`. The Model Hub searches public Hugging Face metadata when requested. The runtime status and model inventory work offline.
+
+For local generation, build or obtain a trusted `llama-completion` compatible with [the pinned adapter version](docs/development/setup.md), and configure it with `TINYDOT_LLAMA`:
+
+```sh
+./bin/tinydot search tinyllama
+./bin/tinydot import model.json model.gguf
+./bin/tinydot list
+TINYDOT_LLAMA=/absolute/path/to/llama-completion ./bin/tinydot run model-id 'Once upon a time'
+```
+
+See the [model manifest guide](docs/development/models.md) for creating a manifest or pulling a verified, revision-pinned public artifact. The same configured worker is used by the Web UI’s **Generate** view. This adapter performs text completion with a single local GGUF file.
+
+## Speech synthesis
+
+Install [eSpeak NG](https://github.com/espeak-ng/espeak-ng) and its voice data, or set `TINYDOT_ESPEAK` to a trusted executable. The **Speech** view generates playable, downloadable audio. eSpeak NG offers US or UK English. The optional Piper Amy model adds a neural US English voice. WAV is the default. Set `TINYDOT_FFMPEG` to a trusted FFmpeg executable with MP3 and FLAC encoders to enable those output formats. The CLI writes audio to standard output:
+
+```sh
+./bin/tinydot speak --voice en-gb 'All AI. All Local.' > speech.wav
+./bin/tinydot speak --format mp3 'All AI. All Local.' > speech.mp3
+./bin/tinydot speak --model piper-amy 'All AI. All Local.' > amy.wav
+```
+
+See [Piper Amy setup](docs/development/setup.md#optional-neural-speech-worker) for the pinned model and worker installation.
+
+## Speech recognition
+
+Configure the optional [PocketSphinx worker](docs/development/setup.md#optional-transcription-worker), then upload a recording in the **Speech** view or use:
+
+```sh
+./bin/tinydot transcribe recording.wav
+./bin/tinydot transcribe --model whisper-tiny-en recording.wav
+```
+
+PocketSphinx and Whisper tiny.en accept PCM WAV uploads up to 60 seconds and 12 MiB. Whisper splits recordings longer than 30 seconds and joins segment transcripts in order. See the [Whisper setup](docs/development/setup.md#optional-whisper-tinyen-worker). Set `TINYDOT_FFMPEG` to a trusted FFmpeg executable to also accept MP3, FLAC, and Ogg (Vorbis or Opus).
+
+## Runtime and API
+
+```sh
+curl http://localhost:8080/api/v1/health
+curl http://localhost:8080/api/v1/hardware
+curl http://localhost:8080/api/v1/models
+```
+
+The service default is loopback. Remote binds require explicit authorization, an exact HTTP Host, and authentication. Audio clients can also use the [OpenAI-compatible endpoints](docs/development/api.md#openai-compatible-audio). See the [API reference](docs/development/api.md), [architecture](docs/architecture/overview.md), and [security model](SECURITY.md).
+
+Linux x86-64 is the platform validated in the current development environment. See [project status](STATUS.md) for the current model, hardware, and platform evidence, and the [roadmap](ROADMAP.md) for planned capabilities. Contributions are welcome under the [contribution guide](CONTRIBUTING.md).
+
+Apache License 2.0. [License](LICENSE)

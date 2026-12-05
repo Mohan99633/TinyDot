@@ -1,0 +1,10 @@
+/bin/
+/web/node_modules/
+/web/dist/
+*.gguf
+*.part
+*.db
+*.db-shm
+*.db-wal
+.env
+.DS_Store

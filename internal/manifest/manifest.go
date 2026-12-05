@@ -1,0 +1,100 @@
+package manifest
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/url"
+	"regexp"
+	"strings"
+)
+
+const MaxBytes = 64 << 10
+
+var (
+	modelID  = regexp.MustCompile(`^[a-z0-9][a-z0-9._:-]{0,79}$`)
+	revision = regexp.MustCompile(`^[a-f0-9]{40}$`)
+	digest   = regexp.MustCompile(`^[a-f0-9]{64}$`)
+)
+
+type Artifact struct {
+	Format string `json:"format"`
+	SHA256 string `json:"sha256"`
+	Bytes  int64  `json:"bytes"`
+	URL    string `json:"url,omitempty"`
+}
+
+type Manifest struct {
+	SchemaVersion int      `json:"schemaVersion"`
+	ID            string   `json:"id"`
+	Name          string   `json:"name"`
+	Publisher     string   `json:"publisher"`
+	Source        string   `json:"source,omitempty"`
+	Revision      string   `json:"revision,omitempty"`
+	Architecture  string   `json:"architecture"`
+	Task          string   `json:"task"`
+	Backend       string   `json:"backend"`
+	License       string   `json:"license"`
+	Quantization  string   `json:"quantization"`
+	Artifact      Artifact `json:"artifact"`
+}
+
+func ValidID(id string) bool       { return modelID.MatchString(id) }
+func ValidDigest(hash string) bool { return digest.MatchString(hash) }
+
+func Read(input io.Reader) (Manifest, error) {
+	var m Manifest
+	raw, err := io.ReadAll(io.LimitReader(input, MaxBytes+1))
+	if err != nil || len(raw) > MaxBytes {
+		return m, errors.New("manifest exceeds 64 KiB or could not be read")
+	}
+	d := json.NewDecoder(strings.NewReader(string(raw)))
+	d.DisallowUnknownFields()
+	if err := d.Decode(&m); err != nil {
+		return m, fmt.Errorf("decode manifest: %w", err)
+	}
+	if err := d.Decode(new(any)); err != io.EOF {
+		return m, errors.New("manifest must contain one JSON object")
+	}
+	return m, m.Validate()
+}
+
+func (m Manifest) Validate() error {
+	if m.SchemaVersion != 1 || !ValidID(m.ID) {
+		return errors.New("expected schemaVersion 1 and a valid model ID")
+	}
+	for _, value := range []string{m.Name, m.Publisher, m.License, m.Quantization} {
+		if strings.TrimSpace(value) == "" || len(value) > 128 {
+			return errors.New("name, publisher, license, and quantization must each contain 1–128 bytes")
+		}
+	}
+	if m.Architecture != "llama" || m.Task != "text-generation" || m.Backend != "llama.cpp" || m.Artifact.Format != "gguf" {
+		return errors.New("this version accepts llama text-generation models in GGUF format")
+	}
+	if !ValidDigest(m.Artifact.SHA256) || m.Artifact.Bytes < 4 || m.Artifact.Bytes > 1<<40 {
+		return errors.New("artifact requires a lowercase SHA-256 and a size between 4 bytes and 1 TiB")
+	}
+	if m.Artifact.URL == "" {
+		return nil
+	}
+	source, err := url.Parse(m.Source)
+	if err != nil || !hubURL(source) || source.RawQuery != "" || len(strings.Split(strings.Trim(source.Path, "/"), "/")) != 2 || !revision.MatchString(m.Revision) {
+		return errors.New("remote artifacts require a Hugging Face repository and a full commit revision")
+	}
+	artifact, err := url.Parse(m.Artifact.URL)
+	prefix := strings.TrimSuffix(source.Path, "/") + "/resolve/" + m.Revision + "/"
+	if err != nil || !hubURL(artifact) || artifact.RawQuery != "" || !strings.HasPrefix(artifact.Path, prefix) || !strings.HasSuffix(artifact.Path, ".gguf") || strings.Contains(artifact.Path, "\\") {
+		return errors.New("artifact URL must identify a GGUF file at the pinned repository revision")
+	}
+	for _, part := range strings.Split(strings.TrimPrefix(artifact.Path, prefix), "/") {
+		if part == "" || part == "." || part == ".." {
+			return errors.New("invalid artifact path")
+		}
+	}
+	return nil
+}
+
+func hubURL(u *url.URL) bool {
+	return u != nil && u.Scheme == "https" && u.Host == "huggingface.co" && u.User == nil && u.Fragment == ""
+}

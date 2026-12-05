@@ -1,0 +1,247 @@
+package artifact
+
+import (
+	"context"
+	"crypto/sha256"
+	"database/sql"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"time"
+
+	"github.com/Mohan99633/TinyDot/internal/hardware"
+	"github.com/Mohan99633/TinyDot/internal/manifest"
+	"github.com/gofrs/flock"
+	_ "github.com/mattn/go-sqlite3"
+)
+
+type Store struct {
+	root string
+	db   *sql.DB
+}
+
+func Open(root string) (*Store, error) {
+	if err := os.MkdirAll(filepath.Join(root, "blobs", "sha256"), 0700); err != nil {
+		return nil, err
+	}
+	// Create the database privately before SQLite opens it.
+	file, err := os.OpenFile(filepath.Join(root, "models.db"), os.O_CREATE|os.O_RDWR, 0600)
+	if err != nil {
+		return nil, err
+	}
+	if err := file.Close(); err != nil {
+		return nil, err
+	}
+	db, err := sql.Open("sqlite3", file.Name())
+	if err != nil {
+		return nil, err
+	}
+	db.SetMaxOpenConns(1)
+	_, err = db.Exec(`PRAGMA busy_timeout=5000;
+	CREATE TABLE IF NOT EXISTS models (id TEXT PRIMARY KEY, manifest TEXT NOT NULL)`)
+	if err != nil {
+		db.Close()
+		return nil, fmt.Errorf("initialize model database: %w", err)
+	}
+	return &Store{root: root, db: db}, nil
+}
+
+func (s *Store) Close() error { return s.db.Close() }
+
+func (s *Store) List(ctx context.Context) ([]manifest.Manifest, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT manifest FROM models ORDER BY id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	models := []manifest.Manifest{}
+	for rows.Next() {
+		var raw string
+		var m manifest.Manifest
+		if err := rows.Scan(&raw); err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal([]byte(raw), &m); err != nil {
+			return nil, err
+		}
+		models = append(models, m)
+	}
+	return models, rows.Err()
+}
+
+func (s *Store) Model(ctx context.Context, id string) (manifest.Manifest, error) {
+	var raw string
+	var m manifest.Manifest
+	err := s.db.QueryRowContext(ctx, `SELECT manifest FROM models WHERE id = ?`, id).Scan(&raw)
+	if errors.Is(err, sql.ErrNoRows) {
+		return m, fmt.Errorf("model %q is not installed: %w", id, os.ErrNotExist)
+	}
+	if err != nil {
+		return m, err
+	}
+	if err := json.Unmarshal([]byte(raw), &m); err != nil {
+		return m, err
+	}
+	return m, m.Validate()
+}
+
+func (s *Store) Blob(hash string) (string, error) {
+	if !manifest.ValidDigest(hash) {
+		return "", errors.New("invalid artifact hash")
+	}
+	return filepath.Join(s.root, "blobs", "sha256", hash), nil
+}
+
+func (s *Store) Install(ctx context.Context, m manifest.Manifest, local string) error {
+	if err := m.Validate(); err != nil {
+		return err
+	}
+	path, err := s.Blob(m.Artifact.SHA256)
+	if err != nil {
+		return err
+	}
+	lock := flock.New(path + ".lock")
+	locked, err := lock.TryLockContext(ctx, 100*time.Millisecond)
+	if err != nil {
+		return err
+	}
+	if !locked {
+		return ctx.Err()
+	}
+	defer lock.Close()
+
+	if err := verify(ctx, path, m.Artifact); err != nil {
+		if !errors.Is(err, os.ErrNotExist) {
+			return fmt.Errorf("cached artifact failed verification: %w", err)
+		}
+		partial := path + ".part"
+		needed := uint64(m.Artifact.Bytes)
+		if local == "" {
+			if m.Artifact.URL == "" {
+				return errors.New("manifest has no download URL; import a local file")
+			}
+			if info, err := os.Stat(partial); err == nil {
+				if !info.Mode().IsRegular() || info.Size() > m.Artifact.Bytes {
+					return errors.New("invalid partial artifact on disk")
+				}
+				needed -= uint64(info.Size())
+			}
+		}
+		profile := hardware.Detect(s.root)
+		if profile.DiskAvailable != nil && *profile.DiskAvailable < needed {
+			return fmt.Errorf("not enough space for the artifact: %d bytes needed, %d available", needed, *profile.DiskAvailable)
+		}
+		if local == "" {
+			client := downloadClient()
+			defer client.CloseIdleConnections()
+			if err := fetch(ctx, client, m.Artifact, partial); err != nil {
+				return err
+			}
+		} else if err := copyLocal(ctx, local, partial, m.Artifact.Bytes); err != nil {
+			return err
+		}
+		if err := verify(ctx, path+".part", m.Artifact); err != nil {
+			if ctx.Err() == nil {
+				_ = os.Remove(path + ".part")
+			}
+			return fmt.Errorf("artifact verification: %w", err)
+		}
+		if err := os.Rename(path+".part", path); err != nil {
+			return err
+		}
+	}
+	raw, err := json.Marshal(m)
+	if err != nil {
+		return err
+	}
+	result, err := s.db.ExecContext(ctx, `INSERT INTO models (id,manifest) VALUES (?,?)
+		ON CONFLICT(id) DO UPDATE SET manifest = excluded.manifest WHERE models.manifest = excluded.manifest`, m.ID, string(raw))
+	if err != nil {
+		return err
+	}
+	count, err := result.RowsAffected()
+	if err == nil && count == 0 {
+		return fmt.Errorf("model ID %q already refers to another manifest", m.ID)
+	}
+	return err
+}
+
+type cancellableReader struct {
+	ctx    context.Context
+	reader io.Reader
+}
+
+func (r cancellableReader) Read(p []byte) (int, error) {
+	if err := r.ctx.Err(); err != nil {
+		return 0, err
+	}
+	return r.reader.Read(p)
+}
+
+func copyLocal(ctx context.Context, source, target string, size int64) error {
+	in, err := os.Open(source)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	info, err := in.Stat()
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() || info.Size() != size {
+		return errors.New("local artifact must be a regular file of the declared size")
+	}
+	temp, err := os.CreateTemp(filepath.Dir(target), ".import-")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(temp.Name())
+	defer temp.Close()
+	n, err := io.Copy(temp, io.LimitReader(cancellableReader{ctx, in}, size+1))
+	if err != nil {
+		return err
+	}
+	if n != size {
+		return errors.New("local artifact size changed during import")
+	}
+	if err := temp.Sync(); err != nil {
+		return err
+	}
+	if err := temp.Close(); err != nil {
+		return err
+	}
+	return os.Rename(temp.Name(), target)
+}
+
+func verify(ctx context.Context, path string, a manifest.Artifact) error {
+	in, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	info, err := in.Stat()
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() || info.Size() != a.Bytes {
+		return errors.New("unexpected artifact size or file type")
+	}
+	var magic [4]byte
+	if _, err := io.ReadFull(in, magic[:]); err != nil || string(magic[:]) != "GGUF" {
+		return errors.New("artifact does not have a GGUF header")
+	}
+	hash := sha256.New()
+	hash.Write(magic[:])
+	n, err := io.Copy(hash, io.LimitReader(cancellableReader{ctx, in}, a.Bytes-3))
+	if err != nil {
+		return err
+	}
+	if n+4 != a.Bytes || hex.EncodeToString(hash.Sum(nil)) != a.SHA256 {
+		return errors.New("artifact checksum mismatch")
+	}
+	return nil
+}

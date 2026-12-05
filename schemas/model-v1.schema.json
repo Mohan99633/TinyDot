@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TinyDot v1 GGUF Model Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "name", "publisher", "architecture", "task", "backend", "license", "quantization", "artifact"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]{0,79}$" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "publisher": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "source": { "type": "string" },
+    "revision": { "type": "string" },
+    "architecture": { "const": "llama" },
+    "task": { "const": "text-generation" },
+    "backend": { "const": "llama.cpp" },
+    "license": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "quantization": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["format", "sha256", "bytes"],
+      "properties": {
+        "format": { "const": "gguf" },
+        "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "bytes": { "type": "integer", "minimum": 4, "maximum": 1099511627776 },
+        "url": { "type": "string", "pattern": "^https://huggingface[.]co/[^/]+/[^/]+/resolve/[a-f0-9]{40}/.+[.]gguf$" }
+      }
+    }
+  },
+  "if": { "properties": { "artifact": { "required": ["url"] } }, "required": ["artifact"] },
+  "then": {
+    "required": ["source", "revision"],
+    "properties": {
+      "source": { "pattern": "^https://huggingface[.]co/[^/]+/[^/]+/?$" },
+      "revision": { "pattern": "^[a-f0-9]{40}$" }
+    }
+  }
+}
