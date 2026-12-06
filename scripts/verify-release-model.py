@@ -1,4 +1,4 @@
-"""Verify a pinned TinyDot model from a fresh store through the CLI and chat API."""
+"""Verify a pinned TinyDot model from a fresh store through the CLI, chat API, and optional Web UI."""
 
 import argparse
 import hashlib
@@ -28,7 +28,29 @@ def request(port, path, payload=None):
         conn.close()
 
 
-def check_chat(binary, env, model):
+def check_web_chat(port, model, chromium):
+    from playwright.sync_api import expect, sync_playwright
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=str(chromium), headless=True)
+        try:
+            page = browser.new_page()
+            page.goto(f"http://127.0.0.1:{port}/")
+            page.get_by_role("navigation").get_by_role("button", name="Chat", exact=True).click()
+            page.locator(".chat-settings select").select_option(model)
+            composer = page.get_by_role("textbox", name="Message", exact=True)
+            composer.fill("Explain how a compass works.")
+            page.get_by_role("button", name="Send", exact=True).click()
+            expect(composer).to_have_value("", timeout=130_000)
+            reply = page.locator('.chat-message[data-role="assistant"] p').last.inner_text().strip()
+            if not reply:
+                raise RuntimeError("The Web UI displayed an empty chat reply")
+            return len(reply)
+        finally:
+            browser.close()
+
+
+def check_chat(binary, env, model, chromium):
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         port = listener.getsockname()[1]
@@ -57,7 +79,10 @@ def check_chat(binary, env, model):
             choice = answer["choices"][0]
             if answer["model"] != model or not choice["message"]["content"].strip():
                 raise RuntimeError("The chat API did not return a reply from the installed model")
-            return health["version"], choice["finish_reason"]
+            result = {"version": health["version"], "chatFinishReason": choice["finish_reason"]}
+            if chromium is not None:
+                result["browserChatCharacters"] = check_web_chat(port, model, chromium)
+            return result
         finally:
             server.terminate()
             try:
@@ -67,7 +92,7 @@ def check_chat(binary, env, model):
                 server.wait()
 
 
-def verify(binary, manifest_path, local_artifact):
+def verify(binary, manifest_path, local_artifact, chromium):
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     model = manifest["id"]
     artifact = manifest["artifact"]
@@ -90,16 +115,15 @@ def verify(binary, manifest_path, local_artifact):
         )
         if not text.strip():
             raise RuntimeError("The CLI returned no model output")
-        version, reason = check_chat(binary, env, model)
+        chat = check_chat(binary, env, model, chromium)
     return {
-        "version": version,
+        **chat,
         "model": model,
         "revision": manifest.get("revision"),
         "installation": "download" if local_artifact is None else "local import",
         "verifiedArtifactBytes": artifact["bytes"],
         "verifiedSHA256": digest,
         "cliResponseCharacters": len(text.strip()),
-        "chatFinishReason": reason,
     }
 
 
@@ -108,10 +132,11 @@ def main():
     parser.add_argument("binary", type=Path)
     parser.add_argument("manifest", type=Path)
     parser.add_argument("--local-artifact", type=Path, help="import a supplied file to verify inference only")
+    parser.add_argument("--chromium", type=Path, help="check a Web UI chat turn with Playwright and this browser")
     args = parser.parse_args()
     try:
-        result = verify(args.binary.resolve(), args.manifest.resolve(), args.local_artifact)
-    except (OSError, ValueError, KeyError, IndexError, RuntimeError, subprocess.SubprocessError) as error:
+        result = verify(args.binary.resolve(), args.manifest.resolve(), args.local_artifact, args.chromium)
+    except (AssertionError, OSError, ValueError, KeyError, IndexError, ImportError, RuntimeError, subprocess.SubprocessError) as error:
         parser.exit(1, f"Release model check failed: {error}\n")
     print(json.dumps(result, indent=2))
 
