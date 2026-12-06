@@ -7,17 +7,28 @@ The UI and these endpoints share the runtime origin. The native API is versioned
 | `GET /api/v1/health` | Runtime readiness, version, and whether the worker executable was found |
 | `GET /api/v1/hardware` | OS, CPU, and available memory and storage information where reported |
 | `GET /api/v1/models` | Local model manifests |
+| `POST /api/v1/models/pull` | Install a pinned GGUF manifest and stream progress as newline-delimited JSON. |
 | `GET /api/v1/registry/search?q=…` | Up to 16 public Hugging Face metadata results. Sends the search term to Hugging Face. |
 | `POST /api/v1/audio/speech` | Offline speech synthesis. Accepts `{"text":"…","voice":"en-us","format":"wav"}` and returns audio bytes. |
 | `POST /api/v1/audio/transcriptions` | Offline English transcription. Accepts a raw audio body and returns `{"text":"…"}`. |
-| `POST /api/v1/generate` | Local text completion with one installed model. Returns `{"text":"…" }`. |
+| `POST /api/v1/generate` | Buffered local text completion. Returns `{"text":"…"}`. |
+| `POST /api/v1/generate/stream` | Local text completion with live newline-delimited JSON events. |
 
 ```sh
 curl --json '{"model":"example:local","prompt":"Once upon a time","maxTokens":64}' \
   http://localhost:8080/api/v1/generate
 ```
 
-Generation accepts an 8 KiB UTF-8 prompt and 1–512 new tokens. It is bounded to two minutes, returns 429 when the process-local worker is busy, and cancels on client disconnect. Responses are buffered. Remote access requires the configured credentials and exact Host, and browser requests must stay same-origin. See the compatibility surface below for OpenAI client usage.
+Generation accepts an 8 KiB UTF-8 prompt and 1–512 new tokens. Native generation, OpenAI-compatible completions, and chat share one CPU text slot and a first-in, first-out queue of up to four waiting requests per server process. A request can wait up to 20 seconds for the slot and then run for up to two minutes. A full queue or an expired wait produces status 429 in a buffered response or a terminal error event after streaming has begun. A memory estimate above the reported available RAM produces 503 or a terminal error. Client disconnect cancels queued or running work. Remote access requires the configured credentials and exact Host, and browser requests must stay same-origin. See the compatibility surface below for OpenAI client usage.
+
+The streaming endpoint accepts the same JSON body:
+
+```sh
+curl --no-buffer --json '{"model":"example:local","prompt":"Once upon a time","maxTokens":64}' \
+  http://localhost:8080/api/v1/generate/stream
+```
+
+The stream starts with `{"stage":"starting"}`. Append the `text` in each `delta` event for a live preview. A terminal `completed` event carries the full normalized `text`, including any tail held back during streaming. A terminal `error` event carries a message in `error` and the corresponding buffered API status in `status`. Ignore `heartbeat` events. Closing the connection cancels generation. The buffered endpoint remains available for clients needing a single JSON response.
 
 Speech defaults to the configured `espeak-ng` worker with voice `en-us` or `en-gb`. Set `model: "piper-amy"` and voice `amy` to use the configured neural worker. Each model uses its default voice when the native request omits `voice`. The optional `format` field accepts `wav` (default), `mp3`, or `flac`. MP3 and FLAC require a configured FFmpeg encoder. The response media types are `audio/wav`, `audio/mpeg`, and `audio/flac` respectively. The endpoint accepts up to 4096 UTF-8 bytes and cancels on client disconnect. It returns 503 when the worker is unavailable and 429 when the speech worker is busy.
 
@@ -33,6 +44,65 @@ curl -H 'Content-Type: audio/wav' --data-binary @recording.wav \
   http://localhost:8080/api/v1/audio/transcriptions
 ```
 
+## Model pulls
+
+Send the complete v1 model manifest as the JSON request body. The runtime validates the URL and digest and uses the same artifact store and redirect constraints as the CLI. The response is `application/x-ndjson` after the pull has started. Read each line as a JSON object until the terminal `installed` or `error` event. A successful HTTP status indicates that the stream started. The `installed` event confirms checksum verification and inventory registration.
+
+```sh
+curl --no-buffer --json @model.json http://localhost:8080/api/v1/models/pull
+```
+
+Progress events include `stage`, `model`, `received` bytes, and `total` bytes. Stages include `starting`, `downloading`, `verifying`, and `cached`. Ignore `heartbeat` events. A second active HTTP pull returns 429. Disconnecting cancels the pull; retry with the same manifest to resume any saved partial transfer.
+
+## OpenAI-compatible text
+
+The compatible routes use the same loopback base URL and remote Bearer authentication as the audio routes below.
+
+| Path | Supported operation |
+| --- | --- |
+| `GET /v1/models` | Lists installed GGUF text models. IDs are exactly the manifest IDs. |
+| `GET /v1/models/{model}` | Returns one installed text model's metadata. |
+| `POST /v1/completions` | Completes one string prompt using the requested installed model. Set `stream: true` for server-sent events. |
+| `POST /v1/chat/completions` | Completes text chat with a model whose local manifest declares `chatTemplate`. Supports buffered replies and SSE. |
+
+The completion request accepts `model`, a string `prompt`, optional `max_tokens` (1–512, default 128), optional `n: 1`, and optional `stream`. Unsupported fields are rejected. The plain completion endpoint accepts one string prompt. Sampling overrides and token usage counts are outside the current text API subset. Model `created` is zero when the local inventory has no creation timestamp.
+
+In streaming mode, append each choice's `text` in order. The final choice includes the last text and a `finish_reason`. A successful stream ends with `data: [DONE]`. A stream that already started can emit a structured error as its final event. Disconnect to cancel the worker.
+
+```python
+from openai import OpenAI
+
+client = OpenAI(base_url="http://127.0.0.1:8080/v1", api_key="local-only")
+print([model.id for model in client.models.list()])
+with client.completions.create(
+    model="example:local", prompt="Once upon a time", max_tokens=64, stream=True
+) as stream:
+    for event in stream:
+        print(event.choices[0].text, end="", flush=True)
+```
+
+### Chat completions
+
+Choose a model with a manifest declaring the template its tokenizer and training expect, either `chatml` or `llama3`. Send up to 32 messages with one optional first `system` message, alternating `user` and `assistant` turns, and a final `user` message. Each `content` is a UTF-8 string. The rendered prompt is limited to 8192 bytes. The API rejects reserved template tokens in message content.
+
+Chat accepts either `max_tokens` or `max_completion_tokens` (1–512, default 128), optional `n: 1`, and `stream`. Text content and the three roles above are supported. Tools, multimodal message parts, and sampling overrides are outside this subset. Inspect a model's manifest through the native inventory to see its configured `chatTemplate`.
+
+```python
+messages = [
+    {"role": "system", "content": "Be concise."},
+    {"role": "user", "content": "Name a small planet."},
+    {"role": "assistant", "content": "Mercury."},
+    {"role": "user", "content": "What makes it small?"},
+]
+with client.chat.completions.create(
+    model="example:chat", messages=messages, max_completion_tokens=64, stream=True
+) as stream:
+    for event in stream:
+        print(event.choices[0].delta.content or "", end="", flush=True)
+```
+
+A successful streamed chat begins with an assistant-role delta, sends content deltas, and ends with a finish reason and `[DONE]`. Disconnection cancels generation. The server never selects a different model or template for the request.
+
 ## OpenAI-compatible audio
 
 Use `http://127.0.0.1:8080/v1` as the client base URL. A loopback server requires no credential. SDKs that insist on an API key can pass a placeholder such as `local-only`; the SDK sends requests to the configured TinyDot URL. For an explicitly authorized remote bind, pass the configured `TINYDOT_PASSWORD` as the Bearer token over HTTPS. Native routes still use their existing remote authentication.
@@ -42,7 +112,7 @@ Use `http://127.0.0.1:8080/v1` as the client base URL. A loopback server require
 | `POST /v1/audio/speech` | JSON body with `input` and an explicit model and voice. Use `espeak-ng` with `en-us` or `en-gb`, or `piper-amy` with `amy`. Returns WAV by default. Set `response_format` to `wav`, `mp3`, or `flac`. Compressed output requires a configured FFmpeg encoder. Supports normal speed only. |
 | `POST /v1/audio/transcriptions` | Multipart `file` and model `pocketsphinx` or `whisper-tiny-en`. English (`language: "en"`), with JSON or plain-text output and optional zero temperature. Input formats and limits match the native endpoint. |
 
-This compatibility surface covers the two audio operations above. Alternative model IDs, formats outside those listed above, timestamps, and SSE are outside the supported subset. Errors on these routes follow the OpenAI error envelope.
+The audio compatibility surface covers the two operations above. Alternative model IDs, formats outside those listed above, timestamps, and SSE are outside the supported subset. Errors on these routes follow the OpenAI error envelope.
 
 ```python
 from pathlib import Path

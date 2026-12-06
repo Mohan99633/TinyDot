@@ -65,7 +65,7 @@ export function Transcription({ pocket, whisper, compressed }: { pocket: boolean
       {file && !supported && <p className="notice" role="status">{compressed ? 'Choose a supported audio file.' : 'Choose a PCM WAV file or configure FFmpeg for compressed audio.'}</p>}
       {file && file.size > uploadLimit && <p className="notice" role="status">The recording exceeds 12 MiB.</p>}
       <div className="form-actions">{busy ?
-        <button type="button" className="button secondary" onClick={() => active.current?.abort()}><X size={16} /> Cancel</button> :
+        <button type="button" className="button secondary" onClick={event => { event.preventDefault(); active.current?.abort() }}><X size={16} /> Cancel</button> :
         <button className="button primary" disabled={!available || !file || !supported || file.size > uploadLimit}><Upload size={16} /> Transcribe</button>}
       </div>
     </form>

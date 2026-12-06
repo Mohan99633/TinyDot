@@ -23,6 +23,33 @@ The following is a local-import manifest template. Replace the zero digest and s
 }
 ```
 
-For local imports, compute the size and digest for a file you trust. For a remote install, obtain the size and SHA-256 independently from the trusted revision metadata. Add top-level `source` and a 40-character commit `revision`, and set `artifact.url` to the HTTPS Hugging Face repository’s `/resolve/<revision>/filename.gguf` path. Use `tinydot pull model.json`. The same command resumes a partial download when the host returns the requested byte range. A model ID already registered with a different manifest is rejected.
+For local imports, compute the size and digest for a file you trust. For a remote install, obtain the size and SHA-256 independently from the trusted revision metadata. Add top-level `source` and a 40-character commit `revision`, and set `artifact.url` to the HTTPS Hugging Face repository’s `/resolve/<revision>/filename.gguf` path. Use `tinydot pull model.json`. It reports transferred bytes and percentage on stderr, followed by SHA-256 verification. Use Ctrl+C to stop a pull. Rerun the same command to resume any saved partial download when the host honors the requested byte range. If the host restarts the transfer, the displayed byte count starts from zero. A download at 100% still needs to pass verification before installation. A model ID already registered with a different manifest is rejected.
 
-TinyDot verifies size, the GGUF signature, and SHA-256 before publishing the artifact. The worker validates the actual model at load. TinyDot currently does not ship bundled models, infer architecture from arbitrary files, select quantization automatically, or handle gated repositories. Always use the model’s terms to determine whether you may run or redistribute it.
+TinyDot verifies size, the GGUF signature, and SHA-256 before publishing the artifact. The worker validates the actual model at load. Bring a manifest and a local file, or use a public pinned download. Always use the model’s terms to determine whether you may run or redistribute it.
+
+In the Web UI, open **Installed models**, choose a trusted JSON manifest under **Pull a model**, and start the pull. The inventory refreshes after verification and installation. Cancel the pull or leave the view to stop the current request. Retry with the same manifest to resume any saved partial transfer. For detailed pull errors, use the CLI.
+
+### CPU memory estimates
+
+Run `tinydot estimate MODEL` for the installed model's admission budget and available RAM, when the operating system reports it. The command reads local metadata without starting llama.cpp. It counts the full artifact size and a 512 MiB reserve. For little-endian GGUF v2 and v3 Llama models with supported scalar attention metadata, it also counts an F16 key/value cache at the worker's 2,048-token context length. For unsupported or incomplete metadata, `attentionCacheBytes` is omitted and the artifact and reserve still apply. `fits` compares the estimate with an available-memory snapshot. Actual peak memory can vary with the model and backend.
+
+### Selecting an installed quantization
+
+Give each verified variant a distinct model ID. To opt a set of variants into selection, set the same `variantGroup` on their manifests along with a matching Hugging Face `source` and full commit `revision`, including for local imports. Use one group per underlying model and tokenizer at that revision. Candidates must also match publisher, license, backend, task, architecture, and chat template, and have the same supported attention-cache estimate. For a previously installed artifact, use a new model ID with the group declaration to reuse its verified blob.
+
+```sh
+tinydot estimate --optimize auto model:f16
+tinydot run --optimize low-memory model:f16 'Once upon a time'
+```
+
+- `exact` uses the requested ID. It is the default for `run` and the behavior of the HTTP APIs.
+- `auto` keeps the requested variant if it fits. If the estimate exceeds available RAM, it selects the largest smaller variant that fits within the same group.
+- `low-memory` selects the smallest fitting variant in the group. The requested variant can remain the selection if no smaller one qualifies.
+
+When available RAM is unknown, the planner keeps the requested ID. If no variant fits a known budget, the existing memory admission check rejects the request. `estimate --optimize` reports the selection, pinned revision, reason, and memory budget as JSON. `run --optimize` reports automatic decisions on stderr and writes the generated text to stdout. Both use installed artifacts. Size determines the ranking within a group and provides no measurement of quality or speed.
+
+### Chat-capable models
+
+Set `chatTemplate` to `chatml` or `llama3` only when the upstream model and tokenizer use that format. The native inventory returns this field for chat-capable entries. TinyDot supports these fixed templates and keeps the manifest attached to the selected model ID. Plain text generation remains available for manifests without a chat preset. If the blob is already installed without a chat preset, give the chat manifest a distinct model ID. Its verified artifact can be reused by digest.
+
+Open **Chat** in the Web UI to select an installed chat-capable model. Add optional system instructions before sending the first message. The Conversation view sends completed turns with each new message and displays replies as they arrive. Cancel leaves partial text visible and the draft editable. Retrying sends the draft with only the completed history. The conversation stays in memory for the current page session. Use **New chat** to clear it or change models.

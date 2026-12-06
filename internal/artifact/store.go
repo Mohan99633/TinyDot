@@ -97,6 +97,16 @@ func (s *Store) Blob(hash string) (string, error) {
 }
 
 func (s *Store) Install(ctx context.Context, m manifest.Manifest, local string) error {
+	return s.install(ctx, m, local, nil)
+}
+
+// Pull downloads and installs a pinned artifact. report is optional and runs
+// synchronously while the artifact lock is held.
+func (s *Store) Pull(ctx context.Context, m manifest.Manifest, report func(PullProgress)) error {
+	return s.install(ctx, m, "", report)
+}
+
+func (s *Store) install(ctx context.Context, m manifest.Manifest, local string, report func(PullProgress)) error {
 	if err := m.Validate(); err != nil {
 		return err
 	}
@@ -138,21 +148,26 @@ func (s *Store) Install(ctx context.Context, m manifest.Manifest, local string) 
 		if local == "" {
 			client := downloadClient()
 			defer client.CloseIdleConnections()
-			if err := fetch(ctx, client, m.Artifact, partial); err != nil {
+			if err := fetch(ctx, client, m.Artifact, partial, report); err != nil {
 				return err
 			}
 		} else if err := copyLocal(ctx, local, partial, m.Artifact.Bytes); err != nil {
 			return err
 		}
-		if err := verify(ctx, path+".part", m.Artifact); err != nil {
+		if report != nil {
+			report(PullProgress{Stage: PullVerifying, Received: m.Artifact.Bytes, Total: m.Artifact.Bytes})
+		}
+		if err := verify(ctx, partial, m.Artifact); err != nil {
 			if ctx.Err() == nil {
-				_ = os.Remove(path + ".part")
+				_ = os.Remove(partial)
 			}
 			return fmt.Errorf("artifact verification: %w", err)
 		}
-		if err := os.Rename(path+".part", path); err != nil {
+		if err := os.Rename(partial, path); err != nil {
 			return err
 		}
+	} else if report != nil {
+		report(PullProgress{Stage: PullCached, Received: m.Artifact.Bytes, Total: m.Artifact.Bytes})
 	}
 	raw, err := json.Marshal(m)
 	if err != nil {

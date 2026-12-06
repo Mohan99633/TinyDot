@@ -1,0 +1,40 @@
+# TinyDot for Linux x86-64
+
+The archive contains the TinyDot executable, embedded Web UI, model manifest example, and license notices. The executable needs a Linux x86-64 system with a compatible glibc. Obtain the optional inference executables and model files separately using `docs/development/setup.md` from the archive.
+
+## Verify and start
+
+Run `sha256sum -c` with the `.tar.gz.sha256` file beside the archive. Extract the archive and run these commands from the extracted directory.
+
+```sh
+./tinydot version
+./tinydot doctor
+./tinydot serve
+```
+
+Open `http://127.0.0.1:8080` to access the Web UI and API. `serve --port PORT` selects a different port. Set `TINYDOT_HOME` to use a separate local model store.
+
+## Install a text model
+
+Set `TINYDOT_LLAMA` to the absolute path of the trusted `llama-completion` worker. The pinned example manifest records the expected artifact size, SHA-256, and source revision.
+
+```sh
+./tinydot pull examples/smollm2-135m-instruct-q4_0.json
+./tinydot run smollm2-135m-instruct:q4_0 'Explain how a compass works.'
+```
+
+See `docs/development/setup.md` for Piper Amy and Whisper tiny.en installation, `docs/development/api.md` for the local API, and `licenses/` for the compiled runtime and embedded UI notices.
+
+## Verify the release model
+
+With Python 3.11 or later and the compatible worker configured, run the release check from the extracted archive:
+
+```sh
+python3 scripts/verify-release-model.py ./tinydot examples/smollm2-135m-instruct-q4_0.json
+```
+
+The check uses a fresh temporary store. It downloads the pinned artifact, measures its size and SHA-256 independently, and checks CLI inference and the local chat API. The JSON result records the install method, exact revision, and digest. Use `--local-artifact /path/to/model.gguf` to verify inference from a supplied file while the download gate remains pending.
+
+## Build the archive from source
+
+From a source checkout on Linux x86-64, prepare the Go, CGO, and Node.js toolchain, then run `make install-web` followed by `make package-linux VERSION=0.1.0-rc.1`. The archive and SHA-256 file appear in `bin/`. Build on the oldest glibc version you plan to support and verify the archive on that target.

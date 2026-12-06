@@ -14,6 +14,37 @@ import (
 	"github.com/Mohan99633/TinyDot/internal/manifest"
 )
 
+type PullStage string
+
+const (
+	PullDownloading PullStage = "downloading"
+	PullVerifying   PullStage = "verifying"
+	PullCached      PullStage = "cached"
+)
+
+// PullProgress describes the artifact transfer. Reaching Total does not imply
+// that the artifact has passed verification or been registered.
+type PullProgress struct {
+	Stage    PullStage
+	Received int64
+	Total    int64
+}
+
+type downloadWriter struct {
+	file     io.Writer
+	report   func(PullProgress)
+	progress PullProgress
+}
+
+func (w *downloadWriter) Write(p []byte) (int, error) {
+	n, err := w.file.Write(p)
+	if n > 0 {
+		w.progress.Received += int64(n)
+		w.report(w.progress)
+	}
+	return n, err
+}
+
 func trustedURL(u *url.URL) bool {
 	if u.Scheme != "https" || u.User != nil {
 		return false
@@ -44,7 +75,7 @@ func downloadClient() *http.Client {
 	}
 }
 
-func fetch(ctx context.Context, client *http.Client, a manifest.Artifact, path string) error {
+func fetch(ctx context.Context, client *http.Client, a manifest.Artifact, path string, report func(PullProgress)) error {
 	out, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0600)
 	if err != nil {
 		return err
@@ -100,7 +131,16 @@ func fetch(ctx context.Context, client *http.Client, a manifest.Artifact, path s
 	if _, err := out.Seek(offset, io.SeekStart); err != nil {
 		return err
 	}
-	n, err := io.Copy(out, io.LimitReader(resp.Body, remaining))
+	var destination io.Writer = out
+	if report != nil {
+		progress := PullProgress{Stage: PullDownloading, Received: offset, Total: a.Bytes}
+		report(progress)
+		destination = &downloadWriter{file: out, report: report, progress: progress}
+	}
+	n, err := io.Copy(destination, io.LimitReader(resp.Body, remaining))
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
 	if err != nil {
 		return err
 	}

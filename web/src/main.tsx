@@ -1,18 +1,23 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { Activity, ArrowRight, ArrowUpRight, AudioLines, Box, Check, ChevronRight, CircleAlert, Cpu, Database, Globe2, HardDrive, LayoutGrid, MemoryStick, Moon, Play, RefreshCw, Search, Sun, Terminal, X } from 'lucide-react'
+import { Activity, ArrowRight, ArrowUpRight, AudioLines, Box, Check, ChevronRight, CircleAlert, Cpu, Database, Globe2, HardDrive, LayoutGrid, MemoryStick, MessageSquare, Moon, Play, RefreshCw, Search, Sun, Terminal, X } from 'lucide-react'
 import { createRoot } from 'react-dom/client'
+import { Chat } from './Chat'
 import { Speech } from './Speech'
 import { Transcription } from './Transcription'
+import { ModelPull } from './ModelPull'
+import { readNDJSON } from './streams'
 import './style.css'
 
-type View = 'Overview' | 'Installed models' | 'Model hub' | 'Generate' | 'Speech'
+type GenerationEvent = { stage: 'starting' | 'heartbeat' | 'delta' | 'completed' | 'error'; text?: string; error?: string }
+
+type View = 'Overview' | 'Installed models' | 'Model hub' | 'Generate' | 'Chat' | 'Speech'
 type Health = { status: string; version: string; inferenceAvailable: boolean; speechAvailable?: boolean; espeakSpeechAvailable?: boolean; piperSpeechAvailable?: boolean; compressedSpeechAvailable?: boolean; transcriptionAvailable?: boolean; pocketSphinxAvailable?: boolean; whisperAvailable?: boolean; compressedAudioAvailable?: boolean }
 type Hardware = {
   os: string; architecture: string; logicalCpus: number; runtimeThreads: number; cpuModel?: string;
   memoryTotal?: number; memoryAvailable?: number; diskAvailable?: number; acceleratorStatus: string
 }
-type Model = { id: string; name: string; license: string; quantization: string; artifact: { bytes: number } }
+type Model = { id: string; name: string; license: string; quantization: string; chatTemplate?: 'chatml' | 'llama3' | ''; artifact: { bytes: number } }
 type HubModel = { id: string; pipeline_tag?: string; downloads?: number }
 
 const navigation = [
@@ -20,6 +25,7 @@ const navigation = [
   { name: 'Installed models', icon: Box },
   { name: 'Model hub', icon: Globe2 },
   { name: 'Generate', icon: Terminal },
+  { name: 'Chat', icon: MessageSquare },
   { name: 'Speech', icon: AudioLines },
 ] as const
 
@@ -114,13 +120,23 @@ function App() {
     setOutput('')
     setGenerating(true)
     try {
-      const result = await api<{ text: string }>('generate', {
+      const response = await fetch('/api/v1/generate/stream', {
         signal: controller.signal,
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ model: selected, prompt, maxTokens: 128 }),
       })
-      setOutput(result.text)
+      for await (const event of readNDJSON<GenerationEvent>(response, controller.signal)) {
+        if (event.stage === 'delta' && event.text) {
+          setOutput(previous => previous + event.text)
+        } else if (event.stage === 'completed') {
+          setOutput(event.text ?? '')
+          return
+        } else if (event.stage === 'error') {
+          throw new Error(event.error || 'Generation failed')
+        }
+      }
+      throw new Error('Generation ended before a complete response was received.')
     } catch (error) {
       setGenerationError(controller.signal.aborted ? 'Generation canceled.' : error instanceof Error ? error.message : 'Generation failed')
     } finally {
@@ -207,6 +223,7 @@ function App() {
         </>}
         {view === 'Installed models' && <>
           <section className="panel view-panel"><div className="panel-header"><h2>Model inventory</h2><Box size={18} /></div>{modelPanel()}</section>
+          <ModelPull available={!!health} onInstalled={() => void refresh()} />
           <section className="panel action-panel"><div><h2>Import a local model</h2><p>Use a v1 model manifest with the artifact size and SHA-256.</p><code>tinydot import model.json model.gguf</code></div>
             {navigator.clipboard && <button className="button secondary" onClick={() => void copyCommand()}>{copied ? <Check size={16} /> : <Terminal size={16} />}{copied ? 'Copied' : 'Copy command'}</button>}
           </section>
@@ -222,6 +239,7 @@ function App() {
             <a className="button secondary" href={'https://huggingface.co/' + model.id.split('/').map(encodeURIComponent).join('/')} target="_blank" rel="noreferrer">Model card <ArrowUpRight size={15} /></a>
           </li>)}</ul> : <p className="muted" role="status">No matching models.</p>)}
         </section>}
+        <div hidden={view !== 'Chat'}><Chat models={models} ready={!!health?.inferenceAvailable} onModels={() => setView('Installed models')} /></div>
         {view === 'Speech' && <><Speech espeak={!!(health?.espeakSpeechAvailable ?? health?.speechAvailable)} piper={!!health?.piperSpeechAvailable} compressed={!!health?.compressedSpeechAvailable} /><Transcription pocket={!!(health?.pocketSphinxAvailable ?? health?.transcriptionAvailable)} whisper={!!health?.whisperAvailable} compressed={!!health?.compressedAudioAvailable} /></>}
         {view === 'Generate' && <section className="panel view-panel">
           <div className="panel-header"><h2>Text generation</h2><Terminal size={19} /></div>
@@ -232,11 +250,11 @@ function App() {
               {!models?.length && <option value="">No models installed</option>}
               {models?.map(model => <option key={model.id} value={model.id}>{model.name}</option>)}</select></label>
             <label>Prompt<textarea value={prompt} onChange={event => setPrompt(event.target.value)} maxLength={8192} rows={5} placeholder="Enter a prompt" required /></label>
-            <div className="form-actions">{generating ? <button type="button" className="button secondary" onClick={() => activeGeneration.current?.abort()}><X size={16} /> Cancel</button> :
-              <button className="button primary" disabled={!selected || !health?.inferenceAvailable || !prompt.trim()}><Play size={16} /> Generate</button>}</div>
+            <div className="form-actions">{generating ? <button type="button" className="button secondary" onClick={event => { event.preventDefault(); activeGeneration.current?.abort() }}><X size={16} /> Cancel</button> :
+              <button type="submit" className="button primary" disabled={!selected || !health?.inferenceAvailable || !prompt.trim()}><Play size={16} /> Generate</button>}</div>
           </form>
           {generationError && notice(generationError)}
-          {output && <div className="response" role="status"><h3>Response</h3><p>{output}</p></div>}
+          {output && <div className="response" role="status" aria-busy={generating}><h3>Response</h3><p>{output}</p></div>}
         </section>}
         <footer><span><span className="footer-dot" /> TinyDot</span><span>All AI. All Local.</span></footer>
       </div>

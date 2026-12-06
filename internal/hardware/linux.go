@@ -36,6 +36,30 @@ func augment(p *Profile, storage string) {
 			}
 		}
 	}
+	var disk syscall.Statfs_t
+	for {
+		if err := syscall.Statfs(storage, &disk); err == nil {
+			p.DiskTotal = disk.Blocks * uint64(disk.Bsize)
+			free := disk.Bavail * uint64(disk.Bsize)
+			p.DiskAvailable = &free
+			break
+		}
+		parent := filepath.Dir(storage)
+		if parent == storage {
+			break
+		}
+		storage = parent
+	}
+	for _, pattern := range []string{"/dev/nvidia[0-9]*", "/dev/dri/renderD*", "/dev/accel/accel*", "/dev/kfd"} {
+		if devices, _ := filepath.Glob(pattern); len(devices) > 0 {
+			p.AcceleratorStatus = "Device nodes detected; acceleration unverified"
+			return
+		}
+	}
+	p.AcceleratorStatus = "No accelerator device nodes detected"
+}
+
+func readMemory(p *Profile) {
 	if in, err := os.Open("/proc/meminfo"); err == nil {
 		scanner := bufio.NewScanner(in)
 		for scanner.Scan() {
@@ -58,27 +82,6 @@ func augment(p *Profile, storage string) {
 		in.Close()
 	}
 	applyMemoryLimits(p)
-	var disk syscall.Statfs_t
-	for {
-		if err := syscall.Statfs(storage, &disk); err == nil {
-			p.DiskTotal = disk.Blocks * uint64(disk.Bsize)
-			free := disk.Bavail * uint64(disk.Bsize)
-			p.DiskAvailable = &free
-			break
-		}
-		parent := filepath.Dir(storage)
-		if parent == storage {
-			break
-		}
-		storage = parent
-	}
-	for _, pattern := range []string{"/dev/nvidia[0-9]*", "/dev/dri/renderD*", "/dev/accel/accel*", "/dev/kfd"} {
-		if devices, _ := filepath.Glob(pattern); len(devices) > 0 {
-			p.AcceleratorStatus = "Device nodes detected; acceleration unverified"
-			return
-		}
-	}
-	p.AcceleratorStatus = "No accelerator device nodes detected"
 }
 
 func applyMemoryLimits(p *Profile) {

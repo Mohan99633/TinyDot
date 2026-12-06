@@ -20,6 +20,10 @@ type openAIError struct {
 }
 
 func openAIFailure(w http.ResponseWriter, status int, message string) {
+	writeJSON(w, status, openAIErrorBody(status, message))
+}
+
+func openAIErrorBody(status int, message string) map[string]openAIError {
 	kind := "invalid_request_error"
 	switch {
 	case status == http.StatusUnauthorized:
@@ -29,7 +33,7 @@ func openAIFailure(w http.ResponseWriter, status int, message string) {
 	case status >= 500:
 		kind = "server_error"
 	}
-	writeJSON(w, status, map[string]openAIError{"error": {Message: message, Type: kind}})
+	return map[string]openAIError{"error": {Message: message, Type: kind}}
 }
 
 func openAIWorkerFailure(w http.ResponseWriter, err error) {

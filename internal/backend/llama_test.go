@@ -31,8 +31,8 @@ func TestRealLlama(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.TrimSpace(text) == "" {
+	if strings.TrimSpace(text.Text) == "" {
 		t.Fatal("worker returned empty text")
 	}
-	t.Logf("worker output: %q", text)
+	t.Logf("worker output: %q", text.Text)
 }

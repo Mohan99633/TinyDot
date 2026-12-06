@@ -50,6 +50,17 @@ TINYDOT_TEST_LLAMA=/path/to/llama-completion TINYDOT_TEST_GGUF=/tmp/tinydot-fixt
   go test -v ./internal/backend -run TestRealLlama
 ```
 
+## Optional resident CPU worker on Linux
+
+Build `llama-server` from the same pinned llama.cpp checkout. Reuse the CPU build flags above and configure with `-DLLAMA_BUILD_WEBUI=OFF` before building the additional target.
+
+```sh
+cmake --build build --target llama-server --parallel 4
+TINYDOT_LLAMA_SERVER=/absolute/path/to/llama-server ./bin/tinydot serve --keep-alive 30s
+```
+
+`serve` loads one installed artifact on its first text request. Requests for the same artifact reuse the loaded worker through a private Unix socket. TinyDot unloads the worker after the configured idle period, on an artifact switch, on cancellation during generation, or when the daemon shuts down. The idle timeout defaults to 30 seconds and accepts 1 second through 10 minutes. Completed requests restart the idle timer. Prompt-cache reuse is disabled. The standalone `run` command and the default daemon configuration use `llama-completion` with a fresh process for each request.
+
 ## Optional speech worker
 
 Install eSpeak NG and its matching voice data from your OS package manager. TinyDot uses `espeak-ng` on PATH by default and accepts an explicit `TINYDOT_ESPEAK` executable path. Linux validation used eSpeak NG 1.52.0. To run the optional real worker test, set `TINYDOT_TEST_ESPEAK` to the executable path and run `go test -v ./internal/backend -run TestRealSpeech`.

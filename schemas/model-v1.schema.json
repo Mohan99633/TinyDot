@@ -15,7 +15,9 @@
     "task": { "const": "text-generation" },
     "backend": { "const": "llama.cpp" },
     "license": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "chatTemplate": { "enum": ["", "chatml", "llama3"] },
     "quantization": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "variantGroup": { "type": "string", "pattern": "^([a-z0-9][a-z0-9._:-]{0,79})?$" },
     "artifact": {
       "type": "object",
       "additionalProperties": false,
@@ -28,7 +30,12 @@
       }
     }
   },
-  "if": { "properties": { "artifact": { "required": ["url"] } }, "required": ["artifact"] },
+  "if": {
+    "anyOf": [
+      { "properties": { "artifact": { "required": ["url"] } }, "required": ["artifact"] },
+      { "properties": { "variantGroup": { "minLength": 1 } }, "required": ["variantGroup"] }
+    ]
+  },
   "then": {
     "required": ["source", "revision"],
     "properties": {

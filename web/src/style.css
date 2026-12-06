@@ -103,3 +103,17 @@ footer span:first-child{display:flex;align-items:center;gap:6px}
 
 .speech-result{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:0 19px 20px}
 .speech-result audio{width:min(100%,340px)}
+
+.chat-panel{max-width:960px}
+.chat-settings{border-bottom:1px solid var(--line)}
+.chat-settings details{color:var(--muted)}
+.chat-settings summary{cursor:pointer;width:max-content;max-width:100%}
+.chat-settings details .chat-field{margin-top:8px;color:var(--text)}
+.chat-field{display:grid;gap:6px}
+.chat-transcript{display:grid;gap:16px;max-height:55vh;overflow-y:auto;overscroll-behavior-y:contain;list-style:none;padding:18px 19px;margin:0}
+.chat-message{justify-self:start;max-width:min(84%,720px);min-width:0;background:var(--hover);border:1px solid var(--line);border-radius:12px;padding:11px 13px}
+.chat-message[data-role="user"]{justify-self:end;background:var(--warm)}
+.chat-message strong{display:block;margin-bottom:5px;font-size:12px}
+.chat-message p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.chat-message small{display:block;margin-top:7px}
+.chat-compose{border-top:1px solid var(--line);max-width:none}

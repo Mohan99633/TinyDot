@@ -12,6 +12,11 @@ import (
 
 const MaxBytes = 64 << 10
 
+const (
+	ChatML     = "chatml"
+	Llama3Chat = "llama3"
+)
+
 var (
 	modelID  = regexp.MustCompile(`^[a-z0-9][a-z0-9._:-]{0,79}$`)
 	revision = regexp.MustCompile(`^[a-f0-9]{40}$`)
@@ -37,6 +42,8 @@ type Manifest struct {
 	Backend       string   `json:"backend"`
 	License       string   `json:"license"`
 	Quantization  string   `json:"quantization"`
+	VariantGroup  string   `json:"variantGroup,omitempty"`
+	ChatTemplate  string   `json:"chatTemplate,omitempty"`
 	Artifact      Artifact `json:"artifact"`
 }
 
@@ -72,15 +79,26 @@ func (m Manifest) Validate() error {
 	if m.Architecture != "llama" || m.Task != "text-generation" || m.Backend != "llama.cpp" || m.Artifact.Format != "gguf" {
 		return errors.New("this version accepts llama text-generation models in GGUF format")
 	}
+	switch m.ChatTemplate {
+	case "", ChatML, Llama3Chat:
+	default:
+		return errors.New("chatTemplate must be chatml or llama3 when provided")
+	}
 	if !ValidDigest(m.Artifact.SHA256) || m.Artifact.Bytes < 4 || m.Artifact.Bytes > 1<<40 {
 		return errors.New("artifact requires a lowercase SHA-256 and a size between 4 bytes and 1 TiB")
 	}
-	if m.Artifact.URL == "" {
+	if m.VariantGroup != "" && !ValidID(m.VariantGroup) {
+		return errors.New("variantGroup must be a valid model ID when provided")
+	}
+	if m.Artifact.URL == "" && m.VariantGroup == "" {
 		return nil
 	}
 	source, err := url.Parse(m.Source)
 	if err != nil || !hubURL(source) || source.RawQuery != "" || len(strings.Split(strings.Trim(source.Path, "/"), "/")) != 2 || !revision.MatchString(m.Revision) {
-		return errors.New("remote artifacts require a Hugging Face repository and a full commit revision")
+		return errors.New("remote artifacts and variant groups require a Hugging Face repository and a full commit revision")
+	}
+	if m.Artifact.URL == "" {
+		return nil
 	}
 	artifact, err := url.Parse(m.Artifact.URL)
 	prefix := strings.TrimSuffix(source.Path, "/") + "/resolve/" + m.Revision + "/"

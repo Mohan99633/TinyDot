@@ -8,6 +8,8 @@ TinyDot is a local-first runtime for discovering, verifying, and running models.
 
 ## Quick start
 
+For the Linux x86-64 binary archive, see the [release package instructions](docs/development/linux-release.md).
+
 Build from source with Go 1.25+, a C compiler with CGO support, and Node.js 24 with npm. The compiled runtime serves the API and Web UI without Node.js.
 
 ```sh
@@ -28,7 +30,7 @@ For local generation, build or obtain a trusted `llama-completion` compatible wi
 TINYDOT_LLAMA=/absolute/path/to/llama-completion ./bin/tinydot run model-id 'Once upon a time'
 ```
 
-See the [model manifest guide](docs/development/models.md) for creating a manifest or pulling a verified, revision-pinned public artifact. The same configured worker is used by the Web UI’s **Generate** view. This adapter performs text completion with a single local GGUF file.
+See the [model manifest guide](docs/development/models.md) for creating a manifest or pulling a verified, revision-pinned public artifact from the CLI or **Installed models** view. The Web UI’s **Generate** view streams text from the same configured worker and supports cancellation. This adapter performs text completion with a single local GGUF file. Open **Chat** to keep a conversation with an installed model that declares a compatible template.
 
 ## Speech synthesis
 
@@ -61,7 +63,7 @@ curl http://localhost:8080/api/v1/hardware
 curl http://localhost:8080/api/v1/models
 ```
 
-The service default is loopback. Remote binds require explicit authorization, an exact HTTP Host, and authentication. Audio clients can also use the [OpenAI-compatible endpoints](docs/development/api.md#openai-compatible-audio). See the [API reference](docs/development/api.md), [architecture](docs/architecture/overview.md), and [security model](SECURITY.md).
+The service default is loopback. Remote binds require explicit authorization, an exact HTTP Host, and authentication. Clients can also use [OpenAI-compatible text and chat endpoints](docs/development/api.md#openai-compatible-text) or [audio endpoints](docs/development/api.md#openai-compatible-audio). See the [API reference](docs/development/api.md), [architecture](docs/architecture/overview.md), and [security model](SECURITY.md).
 
 Linux x86-64 is the platform validated in the current development environment. See [project status](STATUS.md) for the current model, hardware, and platform evidence, and the [roadmap](ROADMAP.md) for planned capabilities. Contributions are welcome under the [contribution guide](CONTRIBUTING.md).
 

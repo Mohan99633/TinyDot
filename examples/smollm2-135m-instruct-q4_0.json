@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "smollm2-135m-instruct:q4_0",
+  "name": "SmolLM2-135M-Instruct (Q4_0)",
+  "publisher": "HuggingFaceTB",
+  "source": "https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF",
+  "revision": "09816acd5d99df7be770d85ea30822623dab342c",
+  "architecture": "llama",
+  "task": "text-generation",
+  "backend": "llama.cpp",
+  "license": "Apache-2.0",
+  "quantization": "Q4_0",
+  "chatTemplate": "chatml",
+  "artifact": {
+    "format": "gguf",
+    "bytes": 91893088,
+    "sha256": "bcc3af2849ad6095af57e9b5cd43775256efdc66e306acb529172f92d0c04b03",
+    "url": "https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/09816acd5d99df7be770d85ea30822623dab342c/SmolLM2-135M-Instruct-Q4_0.gguf"
+  }
+}

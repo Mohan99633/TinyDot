@@ -6,14 +6,11 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
-	"io"
 	"io/fs"
 	"log/slog"
-	"mime"
 	"net"
 	"net/http"
 	"net/url"
-	"os"
 	"strings"
 	"time"
 
@@ -76,6 +73,13 @@ func Handler(runtime core.Runtime, assets fs.FS, options Options) http.Handler {
 		}
 		writeJSON(w, 200, result)
 	})
+	if runtime.Store != nil {
+		mux.HandleFunc("POST /api/v1/models/pull", pullHandler(runtime.Store.Pull))
+		mux.HandleFunc("GET /v1/models", openAIListModels(runtime.Store))
+		mux.HandleFunc("GET /v1/models/{model}", openAIGetModel(runtime.Store))
+		mux.HandleFunc("POST /v1/completions", openAICompletions(runtime))
+		mux.HandleFunc("POST /v1/chat/completions", openAIChatCompletions(runtime))
+	}
 	mux.HandleFunc("GET /api/v1/registry/search", func(w http.ResponseWriter, r *http.Request) {
 		query := strings.TrimSpace(r.URL.Query().Get("q"))
 		if len(query) < 2 || len(query) > 128 {
@@ -89,47 +93,8 @@ func Handler(runtime core.Runtime, assets fs.FS, options Options) http.Handler {
 		}
 		writeJSON(w, 200, result)
 	})
-	mux.HandleFunc("POST /api/v1/generate", func(w http.ResponseWriter, r *http.Request) {
-		var request struct {
-			Model     string `json:"model"`
-			Prompt    string `json:"prompt"`
-			MaxTokens int    `json:"maxTokens"`
-		}
-		contentType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
-		if err != nil || contentType != "application/json" {
-			failure(w, 415, "expected application/json")
-			return
-		}
-		r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
-		d := json.NewDecoder(r.Body)
-		d.DisallowUnknownFields()
-		if err := d.Decode(&request); err != nil {
-			failure(w, 400, "invalid generation request")
-			return
-		}
-		if err := d.Decode(new(any)); err != io.EOF {
-			failure(w, 400, "expected one generation request")
-			return
-		}
-		output, err := runtime.Generate(r.Context(), request.Model, request.Prompt, request.MaxTokens)
-		switch {
-		case err == nil:
-			writeJSON(w, 200, map[string]string{"text": output})
-		case errors.Is(err, os.ErrNotExist):
-			failure(w, 404, "model is not installed; import or pull it first")
-		case errors.Is(err, backend.ErrInvalidRequest):
-			failure(w, 400, err.Error())
-		case errors.Is(err, backend.ErrBusy):
-			failure(w, 429, err.Error())
-		case errors.Is(err, backend.ErrUnavailable), errors.Is(err, core.ErrMemory):
-			failure(w, 503, err.Error())
-		case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
-			failure(w, 504, "generation cancelled or timed out")
-		default:
-			slog.Warn("generation failed", "error", err)
-			failure(w, 502, "local worker failed; verify that the model and llama.cpp build are compatible")
-		}
-	})
+	mux.HandleFunc("POST /api/v1/generate", generateHandler(runtime))
+	mux.HandleFunc("POST /api/v1/generate/stream", streamGenerationHandler(runtime))
 	mux.HandleFunc("POST /api/v1/audio/speech", speechHandler(options.Speaker))
 	mux.HandleFunc("POST /api/v1/audio/transcriptions", transcriptionHandler(options.Transcribers))
 	mux.HandleFunc("POST /v1/audio/speech", openAISpeech(options.Speaker))

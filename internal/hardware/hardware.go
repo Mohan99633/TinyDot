@@ -24,6 +24,14 @@ func Detect(storage string) Profile {
 		LogicalCPUs: runtime.NumCPU(), RuntimeThreads: runtime.GOMAXPROCS(0),
 		AcceleratorStatus: "Accelerator support unverified",
 	}
+	readMemory(&p)
 	augment(&p, storage)
 	return p
+}
+
+// AvailableMemory samples effective RAM without probing CPUs, disk or accelerators.
+func AvailableMemory() *uint64 {
+	var p Profile
+	readMemory(&p)
+	return p.MemoryAvailable
 }

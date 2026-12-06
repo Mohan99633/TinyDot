@@ -13,3 +13,15 @@
 - Added optional offline CPU neural speech with the pinned Piper Amy model via sherpa-onnx.
 - Added optional offline English transcription with pinned quantized Whisper tiny.en via sherpa-onnx.
 - Extended Whisper tiny.en to 60-second recordings with quiet-point segmentation and a single ordered transcript.
+- Added byte progress, resume offsets, checksum verification, and cache-hit reporting to `tinydot pull`.
+- Added Web UI model pulls with progress, cancellation, checksum verification, and inventory refresh.
+- Added live text generation in the Web UI and a native streaming endpoint with request cancellation.
+- Added OpenAI-compatible local model listing and retrieval, plus buffered and streamed text completions.
+- Added OpenAI-compatible chat completions for explicitly configured ChatML and Llama 3 models, with buffered and streamed replies.
+- Added a Web UI Chat workspace with model selection, streamed replies, and in-memory conversation history.
+- Added a shared bounded CPU text queue for generation, completions, and chat, with cancellation, a queue deadline, and a memory check at dispatch.
+- Added `tinydot estimate` and included the F16 attention cache in CPU admission estimates for supported Llama GGUF metadata.
+- Added opt-in `auto` and `low-memory` CLI profiles for installed GGUF variants explicitly grouped at a pinned source revision.
+- Added an opt-in Linux `llama-server` worker with artifact reuse, configurable idle unloading, and private Unix-socket transport.
+- Added a Linux x86-64 archive build with release versioning, SHA-256 checksums, and bundled license notices.
+- Fixed speech synthesis and transcription cancellation in the Web UI so the form stays ready for an explicit retry.

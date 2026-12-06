@@ -16,8 +16,8 @@ import (
 
 type unusedWorker struct{}
 
-func (unusedWorker) Generate(context.Context, backend.TextRequest) (string, error) {
-	return "", errors.New("unexpected worker invocation")
+func (unusedWorker) Generate(context.Context, backend.TextRequest) (backend.TextResult, error) {
+	return backend.TextResult{}, errors.New("unexpected worker invocation")
 }
 
 func TestManagementContract(t *testing.T) {
@@ -27,7 +27,7 @@ func TestManagementContract(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer store.Close()
-	handler := Handler(core.Runtime{Store: store, Worker: unusedWorker{}, DataDir: dir},
+	handler := Handler(core.NewRuntime(store, unusedWorker{}, dir),
 		fstest.MapFS{"index.html": &fstest.MapFile{Data: []byte("TinyDot index")}}, Options{Host: "127.0.0.1", Version: "test"})
 	tests := []struct {
 		method, path, body, contains string

@@ -107,10 +107,10 @@ func TestResumeAfterTruncatedResponse(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "artifact.part")
 	m := sample([]byte(body))
 	m.Artifact.URL = server.URL
-	if err := fetch(t.Context(), server.Client(), m.Artifact, file); err == nil {
+	if err := fetch(t.Context(), server.Client(), m.Artifact, file, nil); err == nil {
 		t.Fatal("truncated response accepted")
 	}
-	if err := fetch(t.Context(), server.Client(), m.Artifact, file); err != nil {
+	if err := fetch(t.Context(), server.Client(), m.Artifact, file, nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := verify(t.Context(), file, m.Artifact); err != nil {

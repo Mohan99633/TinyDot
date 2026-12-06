@@ -68,7 +68,7 @@ export function Speech({ espeak, piper, compressed }: { espeak: boolean; piper: 
       </select></label>}
       <label>Text<textarea rows={5} maxLength={4096} value={text} onChange={event => setText(event.target.value)} placeholder="Enter the text you want to hear" required /><span className="muted">{textBytes} / 4096 bytes</span></label>
       <div className="form-actions">{busy ?
-        <button type="button" className="button secondary" onClick={() => active.current?.abort()}><X size={16} /> Cancel</button> :
+        <button type="button" className="button secondary" onClick={event => { event.preventDefault(); active.current?.abort() }}><X size={16} /> Cancel</button> :
         <button className="button primary" disabled={!available || !text.trim() || textBytes > 4096}><Play size={16} /> Synthesize</button>}
       </div>
     </form>

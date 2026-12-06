@@ -28,3 +28,25 @@ func TestOversizedManifest(t *testing.T) {
 		t.Fatal("oversized manifest accepted")
 	}
 }
+
+func TestLocalVariantGroupRequiresPinnedSource(t *testing.T) {
+	m := Manifest{SchemaVersion: 1, ID: "model", Name: "Example", Publisher: "TinyDot", Architecture: "llama",
+		Task: "text-generation", Backend: "llama.cpp", License: "MIT", Quantization: "F32",
+		Artifact: Artifact{Format: "gguf", Bytes: 5, SHA256: strings.Repeat("b", 64)}}
+	if err := m.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	m.VariantGroup = "example"
+	if err := m.Validate(); err == nil {
+		t.Fatal("unpinned variant group accepted")
+	}
+	m.Source = "https://huggingface.co/example/model"
+	m.Revision = strings.Repeat("a", 40)
+	if err := m.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	m.VariantGroup = "invalid group"
+	if err := m.Validate(); err == nil {
+		t.Fatal("invalid group accepted")
+	}
+}

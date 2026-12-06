@@ -39,5 +39,14 @@ jobs:
         run: go test -race ./...
       - if: runner.os == 'Linux'
         run: npm --prefix web audit --audit-level=high
+      - name: Verify the Linux release archive
+        if: runner.os == 'Linux'
+        run: |
+          make package-linux VERSION=0.1.0-ci
+          cd bin
+          sha256sum -c tinydot-0.1.0-ci-linux-x86_64.tar.gz.sha256
+          tar -xzf tinydot-0.1.0-ci-linux-x86_64.tar.gz
+          test "$(./tinydot-0.1.0-ci-linux-x86_64/tinydot version)" = 0.1.0-ci
+          ./tinydot-0.1.0-ci-linux-x86_64/tinydot doctor
       - if: runner.os == 'Linux'
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
