@@ -25,3 +25,4 @@
 - Added an opt-in Linux `llama-server` worker with artifact reuse, configurable idle unloading, and private Unix-socket transport.
 - Added a Linux x86-64 archive build with release versioning, SHA-256 checksums, and bundled license notices.
 - Fixed speech synthesis and transcription cancellation in the Web UI so the form stays ready for an explicit retry.
+- Added `tinydot chat` for a single CLI conversation turn using the model's declared template.

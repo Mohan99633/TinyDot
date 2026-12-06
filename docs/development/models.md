@@ -50,6 +50,8 @@ When available RAM is unknown, the planner keeps the requested ID. If no variant
 
 ### Chat-capable models
 
+Use `tinydot chat MODEL 'Your message'` for a single chat turn through the CLI. The command uses the model's declared template. Use `tinydot run MODEL PROMPT` for plain text completion.
+
 Set `chatTemplate` to `chatml` or `llama3` only when the upstream model and tokenizer use that format. The native inventory returns this field for chat-capable entries. TinyDot supports these fixed templates and keeps the manifest attached to the selected model ID. Plain text generation remains available for manifests without a chat preset. If the blob is already installed without a chat preset, give the chat manifest a distinct model ID. Its verified artifact can be reused by digest.
 
 Open **Chat** in the Web UI to select an installed chat-capable model. Add optional system instructions before sending the first message. The Conversation view sends completed turns with each new message and displays replies as they arrive. Cancel leaves partial text visible and the draft editable. Retrying sends the draft with only the completed history. The conversation stays in memory for the current page session. Use **New chat** to clear it or change models.

@@ -38,6 +38,7 @@ const help = `TinyDot — All AI. All Local.
   tinydot import MANIFEST GGUF
   tinydot pull MANIFEST
   tinydot run [--max-tokens 128] [--optimize exact|auto|low-memory] MODEL PROMPT
+  tinydot chat [--max-tokens 128] MODEL MESSAGE
   tinydot speak [--model espeak-ng] [--voice VOICE] [--format wav] TEXT > speech.wav
   tinydot transcribe [--model pocketsphinx] AUDIO
   tinydot version
@@ -132,7 +133,7 @@ func run(ctx context.Context, args []string) error {
 			return err
 		}
 		return jsonOutput(rows)
-	case "doctor", "serve", "list", "show", "estimate", "import", "pull", "run":
+	case "doctor", "serve", "list", "show", "estimate", "import", "pull", "run", "chat":
 	default:
 		return fmt.Errorf("unknown command %q; see tinydot help", action)
 	}
@@ -179,16 +180,20 @@ func run(ctx context.Context, args []string) error {
 		if err := options.Validate(); err != nil {
 			return err
 		}
-	case "run":
-		flags := flag.NewFlagSet("run", flag.ContinueOnError)
+	case "run", "chat":
+		flags := flag.NewFlagSet(action, flag.ContinueOnError)
 		flags.IntVar(&maxTokens, "max-tokens", 128, "maximum number of generated tokens (1–512)")
-		flags.StringVar(&optimization, "optimize", string(core.OptimizeExact), "CPU optimization profile: exact, auto, or low-memory")
+		usage := "usage: tinydot chat [--max-tokens N] MODEL MESSAGE"
+		if action == "run" {
+			flags.StringVar(&optimization, "optimize", string(core.OptimizeExact), "CPU optimization profile: exact, auto, or low-memory")
+			usage = "usage: tinydot run [--max-tokens N] [--optimize PROFILE] MODEL PROMPT"
+		}
 		if err := flags.Parse(args); err != nil {
 			return err
 		}
 		args = flags.Args()
 		if len(args) != 2 {
-			return errors.New("usage: tinydot run [--max-tokens N] [--optimize PROFILE] MODEL PROMPT")
+			return errors.New(usage)
 		}
 	case "estimate":
 		flags := flag.NewFlagSet("estimate", flag.ContinueOnError)
@@ -303,9 +308,13 @@ func run(ctx context.Context, args []string) error {
 	}
 	runtime := core.NewRuntime(store, worker, data)
 	var output string
-	if profile == core.OptimizeExact {
+	switch {
+	case action == "chat":
+		result, chatErr := runtime.Chat(ctx, args[0], []core.ChatMessage{{Role: "user", Content: args[1]}}, maxTokens, nil)
+		output, err = result.Text, chatErr
+	case profile == core.OptimizeExact:
 		output, err = runtime.Generate(ctx, args[0], args[1], maxTokens)
-	} else {
+	default:
 		output, err = runtime.GenerateOptimizedText(ctx, args[0], args[1], maxTokens, profile, func(plan core.TextPlan) {
 			fmt.Fprintf(os.Stderr, "Optimization %s selected %s (%q) for %s: %s. Estimated RAM %d bytes.\n",
 				plan.Optimization, plan.Estimate.Model, plan.Quantization, plan.RequestedModel, plan.Reason, plan.Estimate.EstimatedBytes)

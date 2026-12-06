@@ -20,7 +20,7 @@ Set `TINYDOT_LLAMA` to the absolute path of the trusted `llama-completion` worke
 
 ```sh
 ./tinydot pull examples/smollm2-135m-instruct-q4_0.json
-./tinydot run smollm2-135m-instruct:q4_0 'Explain how a compass works.'
+./tinydot chat smollm2-135m-instruct:q4_0 'Explain how a compass works.'
 ```
 
 See `docs/development/setup.md` for Piper Amy and Whisper tiny.en installation, `docs/development/api.md` for the local API, and `licenses/` for the compiled runtime and embedded UI notices.

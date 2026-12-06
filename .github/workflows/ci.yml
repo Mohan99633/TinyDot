@@ -48,5 +48,9 @@ jobs:
           tar -xzf tinydot-0.1.0-ci-linux-x86_64.tar.gz
           test "$(./tinydot-0.1.0-ci-linux-x86_64/tinydot version)" = 0.1.0-ci
           ./tinydot-0.1.0-ci-linux-x86_64/tinydot doctor
-      - if: runner.os == 'Linux'
-        run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
+      - name: Scan official Go advisories
+        if: runner.os == 'Linux'
+        run: |
+          git clone --depth 1 https://github.com/golang/vulndb.git "$RUNNER_TEMP/go-vulndb"
+          git -C "$RUNNER_TEMP/go-vulndb" rev-parse HEAD
+          go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 -db "file://$RUNNER_TEMP/go-vulndb/data/osv" ./...

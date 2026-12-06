@@ -110,7 +110,7 @@ def verify(binary, manifest_path, local_artifact, chromium):
         if digest != artifact["sha256"] or blob.stat().st_size != artifact["bytes"]:
             raise RuntimeError("The installed artifact did not match the manifest")
         text = subprocess.check_output(
-            [binary, "run", "--max-tokens", "48", model, "Explain how a compass works."],
+            [binary, "chat", "--max-tokens", "48", model, "Explain how a compass works."],
             env=env, timeout=130, text=True,
         )
         if not text.strip():
