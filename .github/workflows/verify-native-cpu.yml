@@ -69,10 +69,28 @@ jobs:
       - name: Verify pinned model download, native chat, and recovery after disconnect
         run: |
           worker=$(find "$RUNNER_TEMP/llama-build/bin" -type f -name 'llama-completion${{ matrix.extension }}' -print -quit)
-          test -n "$worker"
+          if [[ -z "$worker" ]]; then
+            echo '::error title=Native worker missing::llama-completion was not found in the CMake output.'
+            exit 1
+          fi
           export TINYDOT_LLAMA="$(python -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).resolve())' "$worker")"
-          python -B scripts/verify-release-model.py "$TINYDOT_BINARY" examples/smollm2-135m-instruct-q4_0.json \
-            --streaming | tee native-cpu-verification.json
+          if ! python -B scripts/verify-release-model.py "$TINYDOT_BINARY" examples/smollm2-135m-instruct-q4_0.json \
+            --streaming > native-cpu-verification.json 2> native-cpu-verification.log; then
+            cat native-cpu-verification.log >&2
+            python - <<'PY'
+          import re
+          from pathlib import Path
+
+          log = Path('native-cpu-verification.log').read_text(errors='replace')
+          lines = [line for line in log.splitlines() if line.startswith(('tinydot:', 'Release model check failed:'))]
+          details = ' | '.join(lines) or 'See the verification step log for details.'
+          details = re.sub(r'https?://[^\s]+', '[URL redacted]', details)[:750].replace('%', '%25')
+          print(f'::error title=Native CPU verification failed::{details}')
+          PY
+            exit 1
+          fi
+          cat native-cpu-verification.log >&2
+          cat native-cpu-verification.json
           python - <<'PY'
           import json
           from pathlib import Path
