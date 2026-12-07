@@ -1,11 +1,11 @@
 # Changelog
 
-## 0.1.1-rc.1
+## 0.1.1 (2026-12-07)
 
 - Added daemon CPU optimization profiles and explicit resident model unloading through the CLI and native API.
 - Fixed resident worker socket reuse failures, preserved loaded models after valid empty completions, and reused the worker across requests that select the same artifact.
-- Recheck available RAM and select the execution plan again after evicting a resident model.
-- Repair damaged cached GGUF files with verified replacements and reject existing model ID conflicts before transferring artifacts.
+- Fixed memory admission so the runtime rechecks available RAM and selects the execution plan again after evicting a resident model.
+- Fixed model installation so verified replacements repair damaged cached GGUF files and existing model ID conflicts are rejected before artifact transfer.
 
 ## 0.1.0 (2026-12-07)
 
