@@ -2,19 +2,40 @@ name: Verify Linux release candidate
 
 on:
   workflow_dispatch:
+    inputs:
+      draft_release_tag:
+        description: 'Optional existing draft tag for staging verified Linux assets'
+        type: string
 
 permissions:
   contents: read
 
 env:
-  CANDIDATE: tinydot-0.1.1-verification-linux-x86_64
   LLAMA_REVISION: b97ebdc98f6053604a19d861c08d8087601b96e0
 
 jobs:
   package:
     runs-on: ubuntu-22.04
     timeout-minutes: 15
+    outputs:
+      version: ${{ steps.package_config.outputs.version }}
+      name: ${{ steps.package_config.outputs.name }}
     steps:
+      - name: Select package version
+        id: package_config
+        shell: bash
+        env:
+          DRAFT_RELEASE_TAG: ${{ inputs.draft_release_tag }}
+        run: |
+          version=0.1.1-verification
+          if [[ -n "$DRAFT_RELEASE_TAG" ]]; then
+            if [[ ! "$DRAFT_RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo 'Expected a release tag such as v0.1.1.' >&2
+              exit 1
+            fi
+            version="${DRAFT_RELEASE_TAG#v}"
+          fi
+          printf 'version=%s\nname=tinydot-%s-linux-x86_64\n' "$version" "$version" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -27,13 +48,15 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: make install-web
-      - run: make package-linux VERSION=0.1.1-verification
+      - run: make package-linux VERSION="$VERSION"
+        env:
+          VERSION: ${{ steps.package_config.outputs.version }}
       - uses: actions/upload-artifact@v4
         with:
           name: linux-candidate
           path: |
-            bin/${{ env.CANDIDATE }}.tar.gz
-            bin/${{ env.CANDIDATE }}.tar.gz.sha256
+            bin/${{ steps.package_config.outputs.name }}.tar.gz
+            bin/${{ steps.package_config.outputs.name }}.tar.gz.sha256
           if-no-files-found: error
           retention-days: 7
 
@@ -41,6 +64,9 @@ jobs:
     needs: package
     runs-on: ubuntu-24.04
     timeout-minutes: 35
+    env:
+      CANDIDATE: ${{ needs.package.outputs.name }}
+      VERSION: ${{ needs.package.outputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -52,7 +78,7 @@ jobs:
         run: |
           sha256sum -c "$CANDIDATE.tar.gz.sha256"
           tar -xzf "$CANDIDATE.tar.gz"
-          test "$("./$CANDIDATE/tinydot" version)" = 0.1.1-verification
+          test "$("./$CANDIDATE/tinydot" version)" = "$VERSION"
           "./$CANDIDATE/tinydot" doctor
       - name: Build the pinned CPU workers
         run: |
@@ -132,3 +158,31 @@ jobs:
           path: cpu-benchmark.json
           if-no-files-found: error
           retention-days: 7
+
+  stage-release-assets:
+    if: ${{ inputs.draft_release_tag != '' }}
+    needs: [package, verify]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      CANDIDATE: ${{ needs.package.outputs.name }}
+      DRAFT_RELEASE_TAG: ${{ inputs.draft_release_tag }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-candidate
+      - name: Upload checked assets to the matching draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          archive="$CANDIDATE.tar.gz"
+          sha256sum -c "$archive.sha256"
+          target=$(gh release view "$DRAFT_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --json isDraft,targetCommitish --jq 'select(.isDraft) | .targetCommitish')
+          if test "$target" != "$GITHUB_SHA"; then
+            echo 'The draft release must target this workflow commit by full SHA.' >&2
+            exit 1
+          fi
+          gh release upload "$DRAFT_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" "$archive" "$archive.sha256"

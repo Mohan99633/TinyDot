@@ -37,4 +37,6 @@ The check uses a fresh temporary store. It downloads the pinned artifact, measur
 
 ## Build the archive from source
 
-From a source checkout on Linux x86-64, prepare the Go, CGO, and Node.js toolchain, then run `make install-web` followed by `make package-linux VERSION=0.1.0-rc.1`. The archive and SHA-256 file appear in `bin/`. Build on the oldest glibc version you plan to support and verify the archive on that target.
+From a source checkout on Linux x86-64, prepare the Go, CGO, and Node.js toolchain, then run `make install-web` followed by `make package-linux VERSION=0.1.1`. The archive and SHA-256 file appear in `bin/`. Build on the oldest glibc version you plan to support and verify the archive on that target.
+
+To stage assets on GitHub, create a draft targeting the full source commit SHA. Run `Verify Linux release candidate` at that commit with the draft tag in `draft_release_tag`. The workflow builds the version from the tag, verifies the archive and pinned public model, runs the CPU benchmark, and uploads the checked archive and checksum to the draft for review.
