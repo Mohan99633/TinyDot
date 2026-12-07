@@ -1,0 +1,75 @@
+name: Publish TinyDot v0.1.0
+
+on:
+  push:
+    branches: [release/v0.1.0-publish]
+
+permissions:
+  contents: read
+
+env:
+  VERIFIED_SOURCE: f484fd98251ce5f7cfaf483afdba0fc337f2b773
+  ARCHIVE: tinydot-0.1.0-linux-x86_64.tar.gz
+
+jobs:
+  package:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.VERIFIED_SOURCE }}
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.4'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Build and verify the approved archive
+        run: |
+          test "$(git rev-parse HEAD)" = "$VERIFIED_SOURCE"
+          make install-web
+          make package-linux VERSION=0.1.0
+          cd bin
+          sha256sum -c "$ARCHIVE.sha256"
+          tar -xzf "$ARCHIVE"
+          test "$(./tinydot-0.1.0-linux-x86_64/tinydot version)" = 0.1.0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-release-files
+          path: |
+            bin/${{ env.ARCHIVE }}
+            bin/${{ env.ARCHIVE }}.sha256
+          if-no-files-found: error
+          retention-days: 7
+  publish:
+    if: github.repository == 'Mohan99633/TinyDot'
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-release-files
+      - name: Verify and publish the existing draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          draft="repos/$GH_REPO/releases/471581056"
+          sha256sum -c "$ARCHIVE.sha256"
+          gh api "$draft" | jq -e --arg target "$VERIFIED_SOURCE" \
+            '.draft and .tag_name == "v0.1.0" and .target_commitish == $target and (.assets | length == 0)'
+          gh release upload v0.1.0 "$ARCHIVE" "$ARCHIVE.sha256"
+          for path in "$ARCHIVE" "$ARCHIVE.sha256"; do
+            digest=$(sha256sum "$path" | cut -d ' ' -f1)
+            gh api "$draft/assets" | jq -e --arg name "$path" --arg digest "sha256:$digest" \
+              'any(.[]; .name == $name and .state == "uploaded" and .digest == $digest)'
+          done
+          gh release edit v0.1.0 --draft=false
+          gh api "$draft" | jq -e '.draft == false and .published_at != null'
