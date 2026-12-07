@@ -7,6 +7,7 @@ import http.client
 import json
 import os
 from pathlib import Path
+import platform
 import socket
 import subprocess
 import tempfile
@@ -51,7 +52,43 @@ def check_web_chat(port, model, chromium):
             browser.close()
 
 
-def check_chat(binary, env, model, chromium):
+def check_chat_stream(port, model, cancel_after_text=False):
+    request = {
+        "model": model,
+        "messages": [{"role": "user", "content": "Explain how a compass works."}],
+        "max_tokens": 512 if cancel_after_text else 48,
+        "stream": True,
+    }
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=130)
+    try:
+        conn.request("POST", "/v1/chat/completions", json.dumps(request), {"Content-Type": "application/json"})
+        with conn.getresponse() as response:
+            if response.status != 200 or response.headers.get_content_type() != "text/event-stream":
+                raise RuntimeError(f"Chat stream returned HTTP {response.status} without a valid event stream")
+            characters = 0
+            finished = False
+            while line := response.readline(512 << 10):
+                if not line.startswith(b"data:"):
+                    continue
+                payload = line[5:].strip()
+                if payload == b"[DONE]":
+                    if characters and finished:
+                        return characters
+                    break
+                event = json.loads(payload)
+                if "error" in event:
+                    raise RuntimeError(f"Chat stream failed: {event['error']['message']}")
+                choice = event["choices"][0]
+                characters += len(choice["delta"].get("content", ""))
+                if cancel_after_text and characters:
+                    return characters
+                finished = finished or choice["finish_reason"] is not None
+            raise RuntimeError("Chat stream ended before a complete text reply")
+    finally:
+        conn.close()
+
+
+def check_chat(binary, env, model, chromium, streaming):
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         port = listener.getsockname()[1]
@@ -72,6 +109,10 @@ def check_chat(binary, env, model, chromium):
                 raise RuntimeError("Configure a compatible llama-completion via TINYDOT_LLAMA")
             if b"<title>TinyDot</title>" not in request(port, "/"):
                 raise RuntimeError("The TinyDot Web UI was unavailable")
+            result = {"version": health["version"]}
+            if streaming:
+                result["streamedChatCharacters"] = check_chat_stream(port, model)
+                result["disconnectedAfterCharacters"] = check_chat_stream(port, model, cancel_after_text=True)
             answer = json.loads(request(port, "/v1/chat/completions", {
                 "model": model,
                 "messages": [{"role": "user", "content": "Explain how a compass works."}],
@@ -80,7 +121,9 @@ def check_chat(binary, env, model, chromium):
             choice = answer["choices"][0]
             if answer["model"] != model or not choice["message"]["content"].strip():
                 raise RuntimeError("The chat API did not return a reply from the installed model")
-            result = {"version": health["version"], "chatFinishReason": choice["finish_reason"]}
+            result["chatFinishReason"] = choice["finish_reason"]
+            if streaming:
+                result["chatRecoveredAfterDisconnect"] = True
             if chromium is not None:
                 result["browserChatCharacters"] = check_web_chat(port, model, chromium)
             return result
@@ -93,7 +136,7 @@ def check_chat(binary, env, model, chromium):
                 server.wait()
 
 
-def verify(binary, manifest_path, local_artifact, chromium, store=None):
+def verify(binary, manifest_path, local_artifact, chromium, store=None, streaming=False):
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     model = manifest["id"]
     artifact = manifest["artifact"]
@@ -119,9 +162,11 @@ def verify(binary, manifest_path, local_artifact, chromium, store=None):
         )
         if not text.strip():
             raise RuntimeError("The CLI returned no model output")
-        chat = check_chat(binary, env, model, chromium)
+        chat = check_chat(binary, env, model, chromium, streaming)
     return {
         **chat,
+        "platform": platform.system(),
+        "architecture": platform.machine(),
         "model": model,
         "revision": manifest.get("revision"),
         "installation": "download" if local_artifact is None else "local import",
@@ -138,10 +183,11 @@ def main():
     parser.add_argument("--local-artifact", type=Path, help="import a supplied file to verify inference only")
     parser.add_argument("--chromium", type=Path, help="check a Web UI chat turn with Playwright and this browser")
     parser.add_argument("--store", type=Path, help="create a new store at this path and retain the artifact for follow-up checks")
+    parser.add_argument("--streaming", action="store_true", help="check streamed chat and a new request after disconnect")
     args = parser.parse_args()
     try:
         result = verify(args.binary.resolve(), args.manifest.resolve(), args.local_artifact, args.chromium,
-                        args.store.resolve() if args.store is not None else None)
+                        args.store.resolve() if args.store is not None else None, streaming=args.streaming)
     except (AssertionError, OSError, ValueError, KeyError, IndexError, ImportError, RuntimeError, subprocess.SubprocessError) as error:
         parser.exit(1, f"Release model check failed: {error}\n")
     print(json.dumps(result, indent=2))

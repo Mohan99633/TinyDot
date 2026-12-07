@@ -1,0 +1,90 @@
+name: Verify native CPU inference
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/verify-native-cpu.yml
+      - cmd/tinydot/**
+      - examples/smollm2-135m-instruct-q4_0.json
+      - internal/artifact/**
+      - internal/backend/llama*.go
+      - internal/core/**
+      - internal/server/openai_chat.go
+      - internal/server/openai_text.go
+      - scripts/verify-release-model.py
+
+permissions:
+  contents: read
+
+jobs:
+  native-cpu:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-latest
+            extension: ''
+          - runner: windows-latest
+            extension: .exe
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    env:
+      CGO_ENABLED: '1'
+      LLAMA_REVISION: b97ebdc98f6053604a19d861c08d8087601b96e0
+      TINYDOT_BINARY: bin/tinydot${{ matrix.extension }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.4'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build TinyDot with the embedded UI
+        run: |
+          npm --prefix web ci --no-fund
+          npm --prefix web run build
+          go build -trimpath -o "$TINYDOT_BINARY" ./cmd/tinydot
+          "./$TINYDOT_BINARY" doctor
+      - name: Build the pinned CPU worker
+        run: |
+          git clone --depth 1 --branch b8999 https://github.com/ggml-org/llama.cpp.git "$RUNNER_TEMP/llama.cpp"
+          test "$(git -C "$RUNNER_TEMP/llama.cpp" rev-parse HEAD)" = "$LLAMA_REVISION"
+          cmake -S "$RUNNER_TEMP/llama.cpp" -B "$RUNNER_TEMP/llama-build" \
+            -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF \
+            -DGGML_METAL=OFF -DLLAMA_OPENSSL=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF \
+            -DLLAMA_BUILD_SERVER=OFF -DLLAMA_BUILD_WEBUI=OFF
+          cmake --build "$RUNNER_TEMP/llama-build" --config Release --target llama-completion --parallel 4
+      - name: Verify pinned model download, native chat, and recovery after disconnect
+        run: |
+          worker=$(find "$RUNNER_TEMP/llama-build/bin" -type f -name 'llama-completion${{ matrix.extension }}' -print -quit)
+          test -n "$worker"
+          export TINYDOT_LLAMA="$(python -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).resolve())' "$worker")"
+          python -B scripts/verify-release-model.py "$TINYDOT_BINARY" examples/smollm2-135m-instruct-q4_0.json \
+            --streaming | tee native-cpu-verification.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path('native-cpu-verification.json').read_text())
+          print(f"::notice title=Native CPU inference verified::"
+                f"{report['platform']} {report['architecture']}. Verified {report['verifiedArtifactBytes']} model bytes. "
+                f"CLI, streamed chat, and a new request after client disconnect passed.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-cpu-${{ matrix.runner }}
+          path: native-cpu-verification.json
+          if-no-files-found: error
+          retention-days: 7
