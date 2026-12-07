@@ -15,6 +15,21 @@ Time to first text measures the arrival of the first content event over loopback
 
 The manual GitHub Actions workflow `Verify Linux release candidate` uses the packaged runtime and the pinned SmolLM2 GGUF after download and verification. It builds the pinned `llama-completion` and `llama-server` workers and runs ten repetitions per mode with three concurrent clients in the warm batch. The workflow uploads `public-model-cpu-benchmark` when the benchmark produces a report, including runs with failed requests. Model files stay in the runner's temporary store. [Hosted verification workflow](../../.github/workflows/verify-linux-release.yml)
 
+## Pinned SmolLM2 measurements
+
+The hosted Ubuntu 24.04 verification job at `f9f371d` used SmolLM2-135M-Instruct Q4_0, the pinned 91,893,088-byte GGUF, and the packaged Linux x86-64 runtime. It verified the download and passed CLI, API, and Chromium chat checks before benchmarking. All 100 benchmark requests succeeded. [GitHub Actions run and benchmark annotations](https://github.com/Mohan99633/TinyDot/actions/runs/47906438405/job/146932260387)
+
+| Worker | Scenario | Successful requests | Median first text | Median completion | Median output bytes/s | Median sampled peak RSS |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Per request | Cold | 10/10 | 246.21 ms | 901.67 ms | 683.20 | 239,514 KiB |
+| Per request | Warm | 10/10 | 244.28 ms | 906.53 ms | 677.10 | 240,662 KiB |
+| Per request | Concurrent warm | 30/30 | 1,157.46 ms | 1,817.57 ms | 346.65 | 242,506 KiB |
+| Resident | Cold | 10/10 | 319.46 ms | 1,392.90 ms | 457.34 | 242,968 KiB |
+| Resident | Warm | 10/10 | 60.97 ms | 1,129.33 ms | 536.04 | 244,134 KiB |
+| Resident | Concurrent warm | 30/30 | 1,183.42 ms | 2,225.15 ms | 270.36 | 246,342 KiB |
+
+The resident worker delivered first text about four times sooner for warm serial requests. Per-request mode completed requests sooner in each scenario on this model and runner. The comparison supports keeping resident mode opt-in for now. GitHub retained the full JSON report, and Cloud blocked download from GitHub's artifact storage. The table uses the GitHub check annotations.
+
 ## Fixture measurements
 
 Ten repetitions per mode on Cloud Linux x86-64, AMD EPYC 9V74, four runtime threads, with the pinned llama.cpp build and the 120,896-byte F32 bigram fixture. The prompt was “Explain how a compass works.” with a 128-token limit. The concurrent batch used three clients. These measurements validate the harness and characterize this fixture only.
