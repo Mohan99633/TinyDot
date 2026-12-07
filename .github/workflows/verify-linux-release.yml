@@ -108,6 +108,21 @@ jobs:
             --runs 10 --concurrency 3 --max-tokens 128 > "$report" || status=$?
           if test -s "$report"; then
             mv "$report" cpu-benchmark.json
+            python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path('cpu-benchmark.json').read_text())
+          for mode, worker in report['modes'].items():
+              for scenario, group in worker['measurements'].items():
+                  sample = group['median']
+                  print(f"::notice title=CPU benchmark {mode} {scenario}::"
+                        f"{sample['successes']} succeeded, {sample['failures']} failed. "
+                        f"Median first text {sample['firstTextMs']} ms, "
+                        f"completion {sample['completionMs']} ms, "
+                        f"throughput {sample['outputBytesPerSecond']} bytes/s, "
+                        f"peak RSS {sample['medianPeakRSSKiB']} KiB.")
+          PY
           fi
           exit "$status"
       - uses: actions/upload-artifact@v4
