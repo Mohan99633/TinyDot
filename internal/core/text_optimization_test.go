@@ -2,8 +2,10 @@ package core
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -11,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/Mohan99633/TinyDot/internal/artifact"
+	"github.com/Mohan99633/TinyDot/internal/backend"
 	"github.com/Mohan99633/TinyDot/internal/manifest"
 )
 
@@ -124,4 +127,92 @@ func TestSelectTextModelPreservesPinAndRanksFittingVariants(t *testing.T) {
 			}
 		})
 	}
+
+	originalPath, err := store.Blob(original.Artifact.SHA256)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pressureBudget := insufficientBudget - 512
+	for _, test := range []struct {
+		name     string
+		profile  TextOptimization
+		after    *uint64
+		selected manifest.Manifest
+		admitted bool
+	}{
+		{"exact fits after eviction", OptimizeExact, &fullBudget, original, true},
+		{"auto finds a fitting variant after eviction", OptimizeAuto, &mediumBudget, mid, true},
+		{"still insufficient after eviction", OptimizeAuto, &insufficientBudget, original, false},
+		{"resampling failure retains known budget", OptimizeAuto, nil, original, false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			worker := &admissionWorker{loaded: originalPath}
+			runtime := NewRuntime(store, worker, dir)
+			runtime.availableMemory = func() *uint64 {
+				if worker.evictions == 0 {
+					return &pressureBudget
+				}
+				return test.after
+			}
+			var plan TextPlan
+			var reports int
+			_, err := runtime.GenerateOptimizedText(ctx, original.ID, "hello", 8, test.profile, func(value TextPlan) {
+				plan = value
+				reports++
+			})
+			if test.admitted && err != nil || !test.admitted && !errors.Is(err, ErrMemory) {
+				t.Fatalf("unexpected admission outcome: %v", err)
+			}
+			budget := test.after
+			if budget == nil {
+				budget = &pressureBudget
+			}
+			if worker.evictions != 1 || reports != 1 || plan.Estimate.Model != test.selected.ID ||
+				plan.Estimate.AvailableBytes == nil || *plan.Estimate.AvailableBytes != *budget ||
+				plan.Estimate.Fits == nil || *plan.Estimate.Fits != test.admitted {
+				t.Fatalf("unexpected plan %+v after %d evictions and %d reports", plan, worker.evictions, reports)
+			}
+			if test.admitted && filepath.Base(worker.generated) != test.selected.Artifact.SHA256 || !test.admitted && worker.generated != "" {
+				t.Fatalf("unexpected worker dispatch to %q", worker.generated)
+			}
+		})
+	}
+	t.Run("low memory reuses the selected resident artifact", func(t *testing.T) {
+		lowPath, err := store.Blob(low.Artifact.SHA256)
+		if err != nil {
+			t.Fatal(err)
+		}
+		worker := &admissionWorker{loaded: lowPath}
+		runtime := NewRuntime(store, worker, dir).WithTextOptimization(OptimizeLowMemory)
+		runtime.availableMemory = func() *uint64 { return &fullBudget }
+		for range 2 {
+			_, err := runtime.Generate(ctx, original.ID, "hello", 8)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if worker.evictions != 0 || worker.generated != lowPath {
+				t.Fatalf("dispatch = %q, evictions = %d", worker.generated, worker.evictions)
+			}
+		}
+	})
+}
+
+type admissionWorker struct {
+	loaded    string
+	evictions int
+	generated string
+}
+
+func (w *admissionWorker) KeepArtifact(path string) bool {
+	if w.loaded == "" || w.loaded == path {
+		return false
+	}
+	w.loaded = ""
+	w.evictions++
+	return true
+}
+
+func (w *admissionWorker) Generate(_ context.Context, request backend.TextRequest) (backend.TextResult, error) {
+	w.generated = request.Artifact
+	return backend.TextResult{Text: "fixture response"}, nil
 }

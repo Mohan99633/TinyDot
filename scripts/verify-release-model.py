@@ -1,6 +1,7 @@
 """Verify a pinned TinyDot model from a fresh store through the CLI, chat API, and optional Web UI."""
 
 import argparse
+from contextlib import nullcontext
 import hashlib
 import http.client
 import json
@@ -92,12 +93,15 @@ def check_chat(binary, env, model, chromium):
                 server.wait()
 
 
-def verify(binary, manifest_path, local_artifact, chromium):
+def verify(binary, manifest_path, local_artifact, chromium, store=None):
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     model = manifest["id"]
     artifact = manifest["artifact"]
-    with tempfile.TemporaryDirectory(prefix="tinydot-release-model-") as directory:
-        env = {**os.environ, "TINYDOT_HOME": directory}
+    if store is not None:
+        store.mkdir(mode=0o700)
+    store_context = tempfile.TemporaryDirectory(prefix="tinydot-release-model-") if store is None else nullcontext(store)
+    with store_context as directory:
+        env = {**os.environ, "TINYDOT_HOME": str(directory)}
         env.pop("TINYDOT_LLAMA_SERVER", None)
         if local_artifact is None:
             install = ["pull", manifest_path]
@@ -133,9 +137,11 @@ def main():
     parser.add_argument("manifest", type=Path)
     parser.add_argument("--local-artifact", type=Path, help="import a supplied file to verify inference only")
     parser.add_argument("--chromium", type=Path, help="check a Web UI chat turn with Playwright and this browser")
+    parser.add_argument("--store", type=Path, help="create a new store at this path and retain the artifact for follow-up checks")
     args = parser.parse_args()
     try:
-        result = verify(args.binary.resolve(), args.manifest.resolve(), args.local_artifact, args.chromium)
+        result = verify(args.binary.resolve(), args.manifest.resolve(), args.local_artifact, args.chromium,
+                        args.store.resolve() if args.store is not None else None)
     except (AssertionError, OSError, ValueError, KeyError, IndexError, ImportError, RuntimeError, subprocess.SubprocessError) as error:
         parser.exit(1, f"Release model check failed: {error}\n")
     print(json.dumps(result, indent=2))

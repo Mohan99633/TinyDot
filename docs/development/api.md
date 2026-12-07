@@ -8,6 +8,7 @@ The UI and these endpoints share the runtime origin. The native API is versioned
 | `GET /api/v1/hardware` | OS, CPU, and available memory and storage information where reported |
 | `GET /api/v1/models` | Local model manifests |
 | `POST /api/v1/models/pull` | Install a pinned GGUF manifest and stream progress as newline-delimited JSON. |
+| `DELETE /api/v1/models/resident` | Release the idle resident CPU worker and reclaim its memory. |
 | `GET /api/v1/registry/search?q=…` | Up to 16 public Hugging Face metadata results. Sends the search term to Hugging Face. |
 | `POST /api/v1/audio/speech` | Offline speech synthesis. Accepts `{"text":"…","voice":"en-us","format":"wav"}` and returns audio bytes. |
 | `POST /api/v1/audio/transcriptions` | Offline English transcription. Accepts a raw audio body and returns `{"text":"…"}`. |
@@ -43,6 +44,12 @@ Transcription accepts mono or stereo 16-bit PCM WAV at 8–48 kHz. With FFmpeg e
 curl -H 'Content-Type: audio/wav' --data-binary @recording.wav \
   http://localhost:8080/api/v1/audio/transcriptions
 ```
+
+## Resident model unloading
+
+Send `DELETE /api/v1/models/resident` to unload the current resident CPU model. Add `?model=MODEL` to unload only if the resident artifact matches the installed ID. If the daemon selected a smaller variant, use that variant's ID or omit the filter.
+
+The response is `{"unloaded":true}` after the worker exits, or `{"unloaded":false}` if there is no matching resident worker. An unknown model ID returns 404. Active or queued text generation returns 409. The installed files stay on disk, and the next request can load the model again.
 
 ## Model pulls
 

@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 env:
-  CANDIDATE: tinydot-0.1.0-verification-linux-x86_64
+  CANDIDATE: tinydot-0.1.1-verification-linux-x86_64
   LLAMA_REVISION: b97ebdc98f6053604a19d861c08d8087601b96e0
 
 jobs:
@@ -27,7 +27,7 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: make install-web
-      - run: make package-linux VERSION=0.1.0-verification
+      - run: make package-linux VERSION=0.1.1-verification
       - uses: actions/upload-artifact@v4
         with:
           name: linux-candidate
@@ -40,8 +40,11 @@ jobs:
   verify:
     needs: package
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           name: linux-candidate
@@ -49,16 +52,16 @@ jobs:
         run: |
           sha256sum -c "$CANDIDATE.tar.gz.sha256"
           tar -xzf "$CANDIDATE.tar.gz"
-          test "$("./$CANDIDATE/tinydot" version)" = 0.1.0-verification
+          test "$("./$CANDIDATE/tinydot" version)" = 0.1.1-verification
           "./$CANDIDATE/tinydot" doctor
-      - name: Build the pinned CPU worker
+      - name: Build the pinned CPU workers
         run: |
           git clone --depth 1 --branch b8999 https://github.com/ggml-org/llama.cpp.git "$RUNNER_TEMP/llama.cpp"
           test "$(git -C "$RUNNER_TEMP/llama.cpp" rev-parse HEAD)" = "$LLAMA_REVISION"
           cmake -S "$RUNNER_TEMP/llama.cpp" -B "$RUNNER_TEMP/llama-build" \
             -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF \
-            -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DLLAMA_BUILD_WEBUI=OFF
-          cmake --build "$RUNNER_TEMP/llama-build" --target llama-completion --parallel 4
+            -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=ON -DLLAMA_BUILD_WEBUI=OFF
+          cmake --build "$RUNNER_TEMP/llama-build" --target llama-completion llama-server --parallel 4
       - name: Configure the optional browser check
         run: |
           python3 -m venv "$RUNNER_TEMP/browser-check"
@@ -70,7 +73,8 @@ jobs:
           browser=$(command -v google-chrome)
           cd "$CANDIDATE"
           if ! "$RUNNER_TEMP/browser-check/bin/python" scripts/verify-release-model.py \
-            ./tinydot examples/smollm2-135m-instruct-q4_0.json --chromium "$browser" > model-verification.json 2> verification.log; then
+            ./tinydot examples/smollm2-135m-instruct-q4_0.json --chromium "$browser" \
+            --store "$RUNNER_TEMP/release-model" > model-verification.json 2> verification.log; then
             cat verification.log >&2
             python3 - <<'PY'
           import pathlib
@@ -90,5 +94,26 @@ jobs:
         with:
           name: public-model-verification
           path: ${{ env.CANDIDATE }}/model-verification.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Benchmark the pinned public model on CPU
+        run: |
+          digest=$(python3 -c 'import json, sys; print(json.load(sys.stdin)["verifiedSHA256"])' < "$CANDIDATE/model-verification.json")
+          report="$RUNNER_TEMP/cpu-benchmark.json"
+          status=0
+          python3 -B benchmarks/chat.py "./$CANDIDATE/tinydot" "$CANDIDATE/examples/smollm2-135m-instruct-q4_0.json" \
+            "$RUNNER_TEMP/release-model/blobs/sha256/$digest" \
+            --completion-worker "$RUNNER_TEMP/llama-build/bin/llama-completion" \
+            --resident-worker "$RUNNER_TEMP/llama-build/bin/llama-server" \
+            --runs 10 --concurrency 3 --max-tokens 128 > "$report" || status=$?
+          if test -s "$report"; then
+            mv "$report" cpu-benchmark.json
+          fi
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && hashFiles('cpu-benchmark.json') != '' }}
+        with:
+          name: public-model-cpu-benchmark
+          path: cpu-benchmark.json
           if-no-files-found: error
           retention-days: 7

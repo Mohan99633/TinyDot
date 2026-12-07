@@ -29,7 +29,7 @@ var version = "0.0.1-dev"
 
 const help = `TinyDot — All AI. All Local.
 
-  tinydot serve [--host 127.0.0.1] [--port 8080] [--keep-alive 30s]
+  tinydot serve [--host 127.0.0.1] [--port 8080] [--keep-alive 30s] [--optimize exact|auto|low-memory]
   tinydot doctor
   tinydot search QUERY
   tinydot list
@@ -39,6 +39,7 @@ const help = `TinyDot — All AI. All Local.
   tinydot pull MANIFEST
   tinydot run [--max-tokens 128] [--optimize exact|auto|low-memory] MODEL PROMPT
   tinydot chat [--max-tokens 128] MODEL MESSAGE
+  tinydot unload [--port 8080] [MODEL]
   tinydot speak [--model espeak-ng] [--voice VOICE] [--format wav] TEXT > speech.wav
   tinydot transcribe [--model pocketsphinx] AUDIO
   tinydot version
@@ -71,6 +72,8 @@ func run(ctx context.Context, args []string) error {
 	case "version", "--version":
 		fmt.Println(version)
 		return nil
+	case "unload":
+		return unload(ctx, args)
 	case "speak":
 		flags := flag.NewFlagSet("speak", flag.ContinueOnError)
 		model := flags.String("model", backend.ESpeakModel, "speech model: espeak-ng or piper-amy")
@@ -165,6 +168,7 @@ func run(ctx context.Context, args []string) error {
 		flags.StringVar(&options.AllowedHost, "allowed-host", "", "exact HTTP hostname for remote access")
 		flags.BoolVar(&options.AllowRemote, "allow-remote", false, "authorize non-loopback binding")
 		flags.DurationVar(&keepAlive, "keep-alive", 30*time.Second, "idle time before unloading the configured resident text worker")
+		flags.StringVar(&optimization, "optimize", string(core.OptimizeExact), "CPU optimization profile: exact, auto, or low-memory")
 		if err := flags.Parse(args); err != nil {
 			return err
 		}
@@ -223,7 +227,7 @@ func run(ctx context.Context, args []string) error {
 		}
 	}
 	profile := core.TextOptimization(optimization)
-	if (action == "run" || optimization != "") && !profile.Valid() {
+	if (action == "run" || action == "serve" || optimization != "") && !profile.Valid() {
 		return errors.New("--optimize must be exact, auto, or low-memory")
 	}
 	store, err := artifact.Open(data)
@@ -303,7 +307,7 @@ func run(ctx context.Context, args []string) error {
 			options.CompressedSpeechAvailable = compressed
 		}
 		options.Transcribers, options.CompressedAudioAvailable = configuredTranscription()
-		runtime := core.NewRuntime(store, textWorker, data)
+		runtime := core.NewRuntime(store, textWorker, data).WithTextOptimization(profile)
 		return server.Run(ctx, server.Handler(runtime, web.Assets(), options), options)
 	}
 	runtime := core.NewRuntime(store, worker, data)

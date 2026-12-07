@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.1.1-rc.1
+
+- Added daemon CPU optimization profiles and explicit resident model unloading through the CLI and native API.
+- Fixed resident worker socket reuse failures, preserved loaded models after valid empty completions, and reused the worker across requests that select the same artifact.
+- Recheck available RAM and select the execution plan again after evicting a resident model.
+- Repair damaged cached GGUF files with verified replacements and reject existing model ID conflicts before transferring artifacts.
+
+## 0.1.0 (2026-12-07)
 
 - Added the local CLI and HTTP runtime, Linux hardware diagnostics, SQLite model inventory, manifest validation, and verified GGUF install with resumable downloads.
 - Added an opt-in CPU llama.cpp worker and an embedded React workspace for inventory, hardware, public model discovery, and text generation.

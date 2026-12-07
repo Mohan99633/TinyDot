@@ -24,6 +24,8 @@ type Store struct {
 	db   *sql.DB
 }
 
+var errArtifactContent = errors.New("invalid artifact content")
+
 func Open(root string) (*Store, error) {
 	if err := os.MkdirAll(filepath.Join(root, "blobs", "sha256"), 0700); err != nil {
 		return nil, err
@@ -110,6 +112,18 @@ func (s *Store) install(ctx context.Context, m manifest.Manifest, local string, 
 	if err := m.Validate(); err != nil {
 		return err
 	}
+	raw, err := json.Marshal(m)
+	if err != nil {
+		return err
+	}
+	var registered string
+	err = s.db.QueryRowContext(ctx, `SELECT manifest FROM models WHERE id = ?`, m.ID).Scan(&registered)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	if err == nil && registered != string(raw) {
+		return fmt.Errorf("model ID %q already refers to another manifest", m.ID)
+	}
 	path, err := s.Blob(m.Artifact.SHA256)
 	if err != nil {
 		return err
@@ -125,7 +139,7 @@ func (s *Store) install(ctx context.Context, m manifest.Manifest, local string, 
 	defer lock.Close()
 
 	if err := verify(ctx, path, m.Artifact); err != nil {
-		if !errors.Is(err, os.ErrNotExist) {
+		if !errors.Is(err, os.ErrNotExist) && !errors.Is(err, errArtifactContent) {
 			return fmt.Errorf("cached artifact failed verification: %w", err)
 		}
 		partial := path + ".part"
@@ -163,16 +177,16 @@ func (s *Store) install(ctx context.Context, m manifest.Manifest, local string, 
 			}
 			return fmt.Errorf("artifact verification: %w", err)
 		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		if err := os.Rename(partial, path); err != nil {
 			return err
 		}
 	} else if report != nil {
 		report(PullProgress{Stage: PullCached, Received: m.Artifact.Bytes, Total: m.Artifact.Bytes})
 	}
-	raw, err := json.Marshal(m)
-	if err != nil {
-		return err
-	}
+	// The ID may have been registered by another process during the transfer.
 	result, err := s.db.ExecContext(ctx, `INSERT INTO models (id,manifest) VALUES (?,?)
 		ON CONFLICT(id) DO UPDATE SET manifest = excluded.manifest WHERE models.manifest = excluded.manifest`, m.ID, string(raw))
 	if err != nil {
@@ -233,6 +247,9 @@ func copyLocal(ctx context.Context, source, target string, size int64) error {
 }
 
 func verify(ctx context.Context, path string, a manifest.Artifact) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	in, err := os.Open(path)
 	if err != nil {
 		return err
@@ -242,12 +259,18 @@ func verify(ctx context.Context, path string, a manifest.Artifact) error {
 	if err != nil {
 		return err
 	}
-	if !info.Mode().IsRegular() || info.Size() != a.Bytes {
-		return errors.New("unexpected artifact size or file type")
+	if !info.Mode().IsRegular() {
+		return errors.New("artifact must be a regular file")
+	}
+	if info.Size() != a.Bytes {
+		return fmt.Errorf("%w: unexpected file size", errArtifactContent)
 	}
 	var magic [4]byte
-	if _, err := io.ReadFull(in, magic[:]); err != nil || string(magic[:]) != "GGUF" {
-		return errors.New("artifact does not have a GGUF header")
+	if _, err := io.ReadFull(in, magic[:]); err != nil {
+		return err
+	}
+	if string(magic[:]) != "GGUF" {
+		return fmt.Errorf("%w: expected a GGUF header", errArtifactContent)
 	}
 	hash := sha256.New()
 	hash.Write(magic[:])
@@ -256,7 +279,7 @@ func verify(ctx context.Context, path string, a manifest.Artifact) error {
 		return err
 	}
 	if n+4 != a.Bytes || hex.EncodeToString(hash.Sum(nil)) != a.SHA256 {
-		return errors.New("artifact checksum mismatch")
+		return fmt.Errorf("%w: SHA-256 checksum mismatch", errArtifactContent)
 	}
 	return nil
 }

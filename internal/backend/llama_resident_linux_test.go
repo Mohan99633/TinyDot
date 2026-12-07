@@ -71,6 +71,15 @@ func TestResidentLlamaLifecycle(t *testing.T) {
 	if generate("a.gguf") != first {
 		t.Fatal("repeated inference did not reuse the loaded worker")
 	}
+	emptyCtx, cancelEmpty := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancelEmpty()
+	_, err = l.Generate(emptyCtx, TextRequest{Artifact: "a.gguf", Prompt: "empty", MaxTokens: 8})
+	if !errors.Is(err, errEmptyCompletion) || current() != first {
+		t.Fatalf("empty completion should return an error and retain the worker: %v", err)
+	}
+	if generate("a.gguf") != first {
+		t.Fatal("inference after an empty completion did not reuse the worker")
+	}
 	second := generate("b.gguf")
 	if second == first {
 		t.Fatal("artifact switch reused the wrong worker")
@@ -89,6 +98,11 @@ func TestResidentLlamaLifecycle(t *testing.T) {
 		t.Fatalf("active cancellation did not release worker: delta=%t, err=%v", called, err)
 	}
 	last := generate("b.gguf")
+	if l.UnloadArtifact("a.gguf") || current() != last || !l.UnloadArtifact("b.gguf") || l.UnloadArtifact("") {
+		t.Fatal("explicit unload must affect only the matching loaded worker")
+	}
+	assertReleased(last)
+	last = generate("b.gguf")
 	closeWorker()
 	assertReleased(last)
 }
@@ -105,8 +119,16 @@ func TestResidentLlamaChild(t *testing.T) {
 		t.Fatal(err)
 	}
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /health", func(http.ResponseWriter, *http.Request) {})
+	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
+		if !r.Close {
+			http.Error(w, "expected a single-use connection", http.StatusBadRequest)
+		}
+	})
 	mux.HandleFunc("POST /completion", func(w http.ResponseWriter, r *http.Request) {
+		if !r.Close {
+			http.Error(w, "expected a single-use connection", http.StatusBadRequest)
+			return
+		}
 		var req struct {
 			Prompt      string `json:"prompt"`
 			CachePrompt *bool  `json:"cache_prompt"`
@@ -116,7 +138,9 @@ func TestResidentLlamaChild(t *testing.T) {
 			return
 		}
 		w.Header().Set("Content-Type", "text/event-stream")
-		fmt.Fprint(w, "data: {\"content\":\"  This reply came from the fixture worker.\",\"stop\":false}\n\n")
+		if req.Prompt != "empty" {
+			fmt.Fprint(w, "data: {\"content\":\"  This reply came from the fixture worker.\",\"stop\":false}\n\n")
+		}
 		if req.Prompt == "block" {
 			w.(http.Flusher).Flush()
 			<-r.Context().Done()

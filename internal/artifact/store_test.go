@@ -53,8 +53,57 @@ func TestImportVerifiesAndDeduplicates(t *testing.T) {
 	if err := store.Install(ctx, duplicate, file); err == nil {
 		t.Fatal("installed a different manifest under an existing ID")
 	}
+	conflictBlob, err := store.Blob(duplicate.Artifact.SHA256)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(conflictBlob); !os.IsNotExist(err) {
+		t.Fatalf("conflicting ID staged an artifact: %v", err)
+	}
 	if original, err := store.Model(ctx, "fixture"); err != nil || original.Artifact.SHA256 != m.Artifact.SHA256 {
 		t.Fatalf("original model was lost: %v, %v", original, err)
+	}
+}
+
+func TestReimportRepairsCorruptCachedBlob(t *testing.T) {
+	ctx := t.Context()
+	root := t.TempDir()
+	store, err := Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	payload, corrupt := []byte("GGUFright"), []byte("GGUFwrong")
+	model := sample(payload)
+	source := filepath.Join(root, "fixture.gguf")
+	write := func(path string, data []byte) {
+		t.Helper()
+		if err := os.WriteFile(path, data, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(source, payload)
+	if err := store.Install(ctx, model, source); err != nil {
+		t.Fatal(err)
+	}
+	blob, err := store.Blob(model.Artifact.SHA256)
+	if err != nil {
+		t.Fatal(err)
+	}
+	write(blob, corrupt)
+	write(source, corrupt)
+	if err := store.Install(ctx, model, source); err == nil {
+		t.Fatal("accepted an invalid replacement")
+	}
+	if got, err := os.ReadFile(blob); err != nil || string(got) != string(corrupt) {
+		t.Fatalf("invalid replacement changed the existing blob: %q, %v", got, err)
+	}
+	write(source, payload)
+	if err := store.Install(ctx, model, source); err != nil {
+		t.Fatal(err)
+	}
+	if err := verify(ctx, blob, model.Artifact); err != nil {
+		t.Fatal(err)
 	}
 }
 

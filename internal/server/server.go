@@ -75,6 +75,7 @@ func Handler(runtime core.Runtime, assets fs.FS, options Options) http.Handler {
 	})
 	if runtime.Store != nil {
 		mux.HandleFunc("POST /api/v1/models/pull", pullHandler(runtime.Store.Pull))
+		mux.HandleFunc("DELETE /api/v1/models/resident", unloadHandler(runtime))
 		mux.HandleFunc("GET /v1/models", openAIListModels(runtime.Store))
 		mux.HandleFunc("GET /v1/models/{model}", openAIGetModel(runtime.Store))
 		mux.HandleFunc("POST /v1/completions", openAICompletions(runtime))

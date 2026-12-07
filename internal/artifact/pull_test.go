@@ -139,4 +139,20 @@ func TestPullReportsVerificationBeforePublishingAndCacheReuse(t *testing.T) {
 	if !slices.Equal(updates, []PullStage{PullVerifying, PullCached}) {
 		t.Fatalf("unexpected stages: %v", updates)
 	}
+	if err := os.WriteFile(blob, []byte("GGUF"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(blob+".part", []byte(payload), 0600); err != nil {
+		t.Fatal(err)
+	}
+	var stages []PullStage
+	if err := s.Pull(ctx, m, func(p PullProgress) { stages = append(stages, p.Stage) }); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(stages, []PullStage{PullVerifying}) {
+		t.Fatalf("unexpected repair stages: %v", stages)
+	}
+	if err := verify(ctx, blob, m.Artifact); err != nil {
+		t.Fatal(err)
+	}
 }

@@ -84,11 +84,13 @@ func (l *residentLlama) Generate(ctx context.Context, request TextRequest) (Text
 		}
 	}
 	result, err := residentCompletion(ctx, l.child.client, request)
-	if err != nil || ctx.Err() != nil {
+	if contextErr := ctx.Err(); contextErr != nil {
 		l.stopLocked()
-		if ctx.Err() != nil {
-			return TextResult{}, ctx.Err()
-		}
+		return TextResult{}, contextErr
+	}
+	// A valid terminal event can end a generation without producing text.
+	if err != nil && !errors.Is(err, errEmptyCompletion) {
+		l.stopLocked()
 		return TextResult{}, err
 	}
 	var timer *time.Timer
@@ -100,7 +102,7 @@ func (l *residentLlama) Generate(ctx context.Context, request TextRequest) (Text
 		}
 	})
 	l.idle = timer
-	return result, nil
+	return result, err
 }
 
 // KeepArtifact removes an idle worker for another artifact before RAM is
@@ -113,6 +115,16 @@ func (l *residentLlama) KeepArtifact(artifact string) bool {
 		return true
 	}
 	return false
+}
+
+func (l *residentLlama) UnloadArtifact(artifact string) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.child == nil || (artifact != "" && l.child.artifact != artifact) {
+		return false
+	}
+	l.stopLocked()
+	return true
 }
 
 func (l *residentLlama) close() {
@@ -161,7 +173,11 @@ func (l *residentLlama) startLocked(ctx context.Context, artifact string) error 
 				DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
 					return dialer.DialContext(ctx, "unix", filepath.Join(dir, socket))
 				},
-				MaxConnsPerHost: 1, MaxResponseHeaderBytes: 32 << 10,
+				// The resident process keeps the model loaded across connections.
+				// A fresh socket avoids reusing one the worker is closing.
+				DisableKeepAlives:      true,
+				MaxConnsPerHost:        1,
+				MaxResponseHeaderBytes: 32 << 10,
 			},
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		},

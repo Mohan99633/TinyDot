@@ -25,6 +25,8 @@ The following is a local-import manifest template. Replace the zero digest and s
 
 For local imports, compute the size and digest for a file you trust. For a remote install, obtain the size and SHA-256 independently from the trusted revision metadata. Add top-level `source` and a 40-character commit `revision`, and set `artifact.url` to the HTTPS Hugging Face repository’s `/resolve/<revision>/filename.gguf` path. Use `tinydot pull model.json`. It reports transferred bytes and percentage on stderr, followed by SHA-256 verification. Use Ctrl+C to stop a pull. Rerun the same command to resume any saved partial download when the host honors the requested byte range. If the host restarts the transfer, the displayed byte count starts from zero. A download at 100% still needs to pass verification before installation. A model ID already registered with a different manifest is rejected.
 
+To repair a damaged cached artifact, rerun `pull` with the same pinned manifest or `import` with the same manifest and a verified local GGUF. TinyDot stages a replacement and checks its size, GGUF header, and SHA-256 before replacing the cached blob. Installed model IDs that share the digest use the repaired blob.
+
 TinyDot verifies size, the GGUF signature, and SHA-256 before publishing the artifact. The worker validates the actual model at load. Bring a manifest and a local file, or use a public pinned download. Always use the model’s terms to determine whether you may run or redistribute it.
 
 In the Web UI, open **Installed models**, choose a trusted JSON manifest under **Pull a model**, and start the pull. The inventory refreshes after verification and installation. Cancel the pull or leave the view to stop the current request. Retry with the same manifest to resume any saved partial transfer. For detailed pull errors, use the CLI.
@@ -40,13 +42,16 @@ Give each verified variant a distinct model ID. To opt a set of variants into se
 ```sh
 tinydot estimate --optimize auto model:f16
 tinydot run --optimize low-memory model:f16 'Once upon a time'
+tinydot serve --optimize low-memory
 ```
 
-- `exact` uses the requested ID. It is the default for `run` and the behavior of the HTTP APIs.
+- `exact` uses the requested ID. It is the default for `run` and `serve`.
 - `auto` keeps the requested variant if it fits. If the estimate exceeds available RAM, it selects the largest smaller variant that fits within the same group.
 - `low-memory` selects the smallest fitting variant in the group. The requested variant can remain the selection if no smaller one qualifies.
 
 When available RAM is unknown, the planner keeps the requested ID. If no variant fits a known budget, the existing memory admission check rejects the request. `estimate --optimize` reports the selection, pinned revision, reason, and memory budget as JSON. `run --optimize` reports automatic decisions on stderr and writes the generated text to stdout. Both use installed artifacts. Size determines the ranking within a group and provides no measurement of quality or speed.
+
+On `serve`, the selected profile applies to text and chat requests from HTTP clients and the embedded Web UI. Responses continue to identify the requested model ID. The resident worker reuses the process when consecutive requests select the same artifact.
 
 ### Chat-capable models
 

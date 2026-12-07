@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/Mohan99633/TinyDot/internal/artifact"
 	"github.com/Mohan99633/TinyDot/internal/backend"
@@ -37,6 +38,10 @@ func TestManagementContract(t *testing.T) {
 		{"GET", "/api/v1/health", "", `"status":"ready"`, 200},
 		{"GET", "/api/v1/hardware", "", `"logicalCpus"`, 200},
 		{"GET", "/api/v1/models", "", "[]", 200},
+		{"DELETE", "/api/v1/models/resident", "", `"unloaded":false`, 200},
+		{"DELETE", "/api/v1/models/resident?model=missing", "", "model is not installed", 404},
+		{"DELETE", "/api/v1/models/resident?model=", "", "expected a single valid model ID", 400},
+		{"DELETE", "/api/v1/models/resident?model=a&model=b", "", "expected a single valid model ID", 400},
 		{"GET", "/api/v1/registry/search?q=a", "", "search requires", 400},
 		{"POST", "/api/v1/generate", `{"model":"missing","prompt":"hello","maxTokens":4}`, "model is not installed", 404},
 		{"POST", "/api/v1/generate", `{"model":"x","unknown":42}`, "invalid generation request", 400},
@@ -51,6 +56,70 @@ func TestManagementContract(t *testing.T) {
 			t.Errorf("%s %s: status %d, body %s", tt.method, tt.path, res.Code, res.Body)
 		}
 	}
+}
+
+type unloadFixture struct {
+	generationTestWorker
+	loaded string
+}
+
+func (w *unloadFixture) UnloadArtifact(path string) bool {
+	if w.loaded == "" || (path != "" && path != w.loaded) {
+		return false
+	}
+	w.loaded = ""
+	return true
+}
+
+func TestResidentUnloadProtectsActiveGeneration(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	started, release := make(chan struct{}), make(chan struct{})
+	worker := &unloadFixture{generationTestWorker: func(ctx context.Context, _ backend.TextRequest) (string, error) {
+		close(started)
+		select {
+		case <-release:
+			return "complete", nil
+		case <-ctx.Done():
+			return "", ctx.Err()
+		}
+	}}
+	runtime := streamingRuntime(t, worker)
+	model, _ := pullFixture()
+	var err error
+	worker.loaded, err = runtime.Store.Blob(model.Artifact.SHA256)
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler := Handler(runtime, fstest.MapFS{}, Options{Host: "127.0.0.1"})
+	finished := make(chan error, 1)
+	go func() {
+		_, err := runtime.Generate(ctx, model.ID, "hello", 8)
+		finished <- err
+	}()
+	select {
+	case <-started:
+	case <-ctx.Done():
+		t.Fatal("generation did not start")
+	}
+	unload := func(origin string, status int, body string) {
+		t.Helper()
+		req := httptest.NewRequest(http.MethodDelete, "http://127.0.0.1/api/v1/models/resident?model="+model.ID, nil)
+		req.Header.Set("Origin", origin)
+		res := httptest.NewRecorder()
+		handler.ServeHTTP(res, req)
+		if res.Code != status || !strings.Contains(res.Body.String(), body) {
+			t.Fatalf("unload returned %d, %s", res.Code, res.Body)
+		}
+	}
+	unload("", http.StatusConflict, "retry when the worker is idle")
+	close(release)
+	if err := <-finished; err != nil {
+		t.Fatal(err)
+	}
+	unload("https://outside.test", http.StatusForbidden, "cross-origin")
+	unload("", http.StatusOK, `"unloaded":true`)
+	unload("", http.StatusOK, `"unloaded":false`)
 }
 
 func TestHostOriginAndRemoteAuthentication(t *testing.T) {

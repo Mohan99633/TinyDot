@@ -12,16 +12,54 @@ import (
 )
 
 var ErrMemory = errors.New("available memory is below the preliminary CPU admission estimate")
+var ErrTextActive = errors.New("text generation is active or queued; retry when the worker is idle")
 
 type Runtime struct {
-	Store   *artifact.Store
-	DataDir string
-	worker  backend.TextWorker
-	text    *textAdmission
+	Store            *artifact.Store
+	DataDir          string
+	worker           backend.TextWorker
+	text             *textAdmission
+	availableMemory  func() *uint64
+	textOptimization TextOptimization
 }
 
 func NewRuntime(store *artifact.Store, worker backend.TextWorker, dataDir string) Runtime {
-	return Runtime{Store: store, DataDir: dataDir, worker: worker, text: &textAdmission{}}
+	return Runtime{
+		Store: store, DataDir: dataDir, worker: worker, text: &textAdmission{},
+		availableMemory: hardware.AvailableMemory, textOptimization: OptimizeExact,
+	}
+}
+
+func (r Runtime) WithTextOptimization(profile TextOptimization) Runtime {
+	r.textOptimization = profile
+	return r
+}
+
+// UnloadText releases the resident worker for id, or the current resident worker when id is empty.
+func (r Runtime) UnloadText(ctx context.Context, id string) (bool, error) {
+	var path string
+	if id != "" {
+		model, err := r.Store.Model(ctx, id)
+		if err != nil {
+			return false, err
+		}
+		path, err = r.Store.Blob(model.Artifact.SHA256)
+		if err != nil {
+			return false, err
+		}
+	}
+	resident, ok := r.worker.(interface{ UnloadArtifact(string) bool })
+	if !ok {
+		return false, nil
+	}
+	if !r.text.acquireIdle() {
+		return false, ErrTextActive
+	}
+	defer r.text.release()
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
+	return resident.UnloadArtifact(path), nil
 }
 
 func (r Runtime) Generate(ctx context.Context, id, prompt string, maxTokens int) (string, error) {
@@ -42,7 +80,7 @@ func (r Runtime) Complete(ctx context.Context, id, prompt string, maxTokens int,
 }
 
 func (r Runtime) completeModel(ctx context.Context, model manifest.Manifest, request backend.TextRequest) (backend.TextResult, error) {
-	return r.executeText(ctx, model, request, OptimizeExact, nil)
+	return r.executeText(ctx, model, request, r.textOptimization, nil)
 }
 
 func (r Runtime) executeText(ctx context.Context, model manifest.Manifest, request backend.TextRequest, optimization TextOptimization, report func(TextPlan)) (backend.TextResult, error) {
@@ -59,32 +97,28 @@ func (r Runtime) executeText(ctx context.Context, model manifest.Manifest, reque
 	if err := ctx.Err(); err != nil {
 		return backend.TextResult{}, err
 	}
-	resident, canEvict := r.worker.(interface{ KeepArtifact(string) bool })
-	if canEvict {
-		path, err := r.Store.Blob(model.Artifact.SHA256)
-		if err != nil {
-			return backend.TextResult{}, err
-		}
-		resident.KeepArtifact(path)
-	}
-	plan, path, err := r.selectTextModel(ctx, model, optimization, hardware.AvailableMemory())
+	plan, path, err := r.selectTextModel(ctx, model, optimization, r.availableMemory())
 	if err != nil {
 		return backend.TextResult{}, err
+	}
+	keepArtifact := path
+	if plan.Estimate.Fits != nil && !*plan.Estimate.Fits {
+		keepArtifact = ""
+	}
+	if resident, ok := r.worker.(interface{ KeepArtifact(string) bool }); ok && resident.KeepArtifact(keepArtifact) {
+		if available := r.availableMemory(); available != nil {
+			plan, path, err = r.selectTextModel(ctx, model, optimization, available)
+			if err != nil {
+				return backend.TextResult{}, err
+			}
+		}
 	}
 	if report != nil {
 		report(plan)
 	}
 	estimate := plan.Estimate
 	if estimate.Fits != nil && !*estimate.Fits {
-		available := *estimate.AvailableBytes
-		if canEvict && resident.KeepArtifact("") {
-			if free := hardware.AvailableMemory(); free != nil {
-				available = *free
-			}
-		}
-		if available < estimate.EstimatedBytes {
-			return backend.TextResult{}, fmt.Errorf("%w (%d bytes estimated, %d available)", ErrMemory, estimate.EstimatedBytes, available)
-		}
+		return backend.TextResult{}, fmt.Errorf("%w (%d bytes estimated, %d available)", ErrMemory, estimate.EstimatedBytes, *estimate.AvailableBytes)
 	}
 	request.Artifact = path
 	return r.worker.Generate(ctx, request)

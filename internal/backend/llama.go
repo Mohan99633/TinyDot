@@ -27,9 +27,10 @@ const (
 )
 
 var (
-	ErrBusy           = errors.New("the CPU worker is busy; retry after the current request")
-	ErrUnavailable    = errors.New("llama-completion is unavailable; configure a trusted CPU build")
-	ErrInvalidRequest = errors.New("invalid generation request")
+	ErrBusy            = errors.New("the CPU worker is busy; retry after the current request")
+	ErrUnavailable     = errors.New("llama-completion is unavailable; configure a trusted CPU build")
+	ErrInvalidRequest  = errors.New("invalid generation request")
+	errEmptyCompletion = errors.New("llama.cpp exited without generated text")
 )
 
 // TextWorker is the first modality of TinyDot's versioned worker contract.
@@ -145,7 +146,7 @@ func finishLlamaText(raw []byte, stops []string, reason string) (TextResult, err
 		output = ""
 	}
 	if output == "" {
-		return TextResult{}, errors.New("llama.cpp exited without generated text")
+		return TextResult{}, errEmptyCompletion
 	}
 	return TextResult{Text: output, FinishReason: reason}, nil
 }

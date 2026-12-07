@@ -26,6 +26,16 @@ type textAdmission struct {
 	waiting list.List // chan struct{}
 }
 
+func (a *textAdmission) acquireIdle() bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.active {
+		return false
+	}
+	a.active = true
+	return true
+}
+
 func (a *textAdmission) acquire(ctx context.Context) error {
 	a.mu.Lock()
 	if err := ctx.Err(); err != nil {
