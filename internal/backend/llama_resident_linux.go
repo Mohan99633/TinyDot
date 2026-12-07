@@ -159,7 +159,7 @@ func (l *residentLlama) startLocked(ctx context.Context, artifact string) error 
 		"-ctk", "f16", "-ctv", "f16", "--parallel", "1", "--cache-ram", "0", "--no-cache-prompt",
 		"--offline", "--no-warmup", "--no-webui", "--no-slots", "--log-disable")
 	cmd.Dir = dir
-	cmd.Env = workerEnv()
+	cmd.Env = llamaWorkerEnv(dir)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Pdeathsig: syscall.SIGKILL}
 	if err := cmd.Start(); err != nil {
 		_ = os.RemoveAll(dir)

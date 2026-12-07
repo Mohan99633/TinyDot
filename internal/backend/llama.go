@@ -119,7 +119,7 @@ func (l *Llama) Generate(ctx context.Context, request TextRequest) (TextResult, 
 	cmd := exec.CommandContext(ctx, l.executable, args...)
 	cmd.Dir = temp
 	cmd.WaitDelay = 2 * time.Second
-	cmd.Env = workerEnv()
+	cmd.Env = llamaWorkerEnv(temp)
 	stdout := &boundedOutput{limit: 64 << 10}
 	cmd.Stdout = stdout
 	if request.OnDelta != nil {
@@ -149,6 +149,11 @@ func finishLlamaText(raw []byte, stops []string, reason string) (TextResult, err
 		return TextResult{}, errEmptyCompletion
 	}
 	return TextResult{Text: output, FinishReason: reason}, nil
+}
+
+func llamaWorkerEnv(dir string) []string {
+	// llama.cpp resolves its cache even when reading a local model offline.
+	return append(workerEnv(), "LLAMA_CACHE="+dir)
 }
 
 func workerEnv() []string {

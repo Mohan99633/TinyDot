@@ -3,9 +3,23 @@ package backend
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
+
+func TestLlamaWorkerUsesPrivateCache(t *testing.T) {
+	t.Setenv("LLAMA_CACHE", "parent-cache")
+	t.Setenv("HF_TOKEN", "parent-token")
+	dir := t.TempDir()
+	env := llamaWorkerEnv(dir)
+	if !slices.Contains(env, "LLAMA_CACHE="+dir) {
+		t.Fatalf("worker cache was not set to the private directory: %v", env)
+	}
+	if slices.Contains(env, "LLAMA_CACHE=parent-cache") || slices.Contains(env, "HF_TOKEN=parent-token") {
+		t.Fatal("worker inherited parent cache or credentials")
+	}
+}
 
 func TestUnavailableBackend(t *testing.T) {
 	worker := NewLlama(filepath.Join(t.TempDir(), "missing"))
