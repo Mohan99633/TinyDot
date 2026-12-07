@@ -63,7 +63,7 @@ Linux x86-64 Debian 13 Cloud environment, four Go runtime threads, 32 GiB effect
 - The [first hosted CI run](https://github.com/Mohan99633/TinyDot/actions/runs/47666432451) passed on macOS. Windows stopped at the formatting check. A checkout with `core.autocrlf=true` reproduced the failure locally, and explicit LF attributes fixed it in a clean clone. Linux passed tests and packaging and stopped at `govulncheck` with standard-library findings. CI now pins Go 1.27.4, matching the locally validated archive build.
 - The [second hosted verification](https://github.com/Mohan99633/TinyDot/actions/runs/47667330808) downloaded the pinned SmolLM2 artifact and verified 91,893,088 bytes and its SHA-256. Plain CLI completion returned no text. The release check now uses `tinydot chat` to render the declared template, with browser and API checks remaining in the same workflow. The [second hosted CI run](https://github.com/Mohan99633/TinyDot/actions/runs/47667330705) passed on macOS and Windows. Linux passed tests and packaging and stopped at the online advisory scan. CI now scans against OSV records from the official Go vulnerability repository.
 - At commit `f484fd9`, the [hosted release workflow](https://github.com/Mohan99633/TinyDot/actions/runs/47668084230) passed. It built the Linux archive on Ubuntu 22.04, checked it on Ubuntu 24.04, pulled and independently verified the pinned SmolLM2 GGUF, and generated output through the CLI chat command, chat API, and Chromium Web UI. The [hosted CI matrix](https://github.com/Mohan99633/TinyDot/actions/runs/47668083244) passed on Linux, macOS, and Windows. GitHub recorded the verification artifact. Cloud returned HTTP 403 on the separate report download, so the hosted job conclusion and verified steps supply the evidence here.
-- `govulncheck` passed for the Linux source and packaged binary against the official Go advisory snapshot at `c8b90fd56ef6e6e3b3f787985e125b4a3d784360`. The source scan reported `GO-2026-5024` as a module-only finding in the Windows portion of `golang.org/x/sys`. The npm audit returned zero vulnerabilities. Native inference on macOS and Windows and GPU performance remain unverified.
+- `govulncheck` passed for the Linux source and packaged binary against the official Go advisory snapshot at `c8b90fd56ef6e6e3b3f787985e125b4a3d784360`. The source scan reported `GO-2026-5024` as a module-only finding in the Windows portion of `golang.org/x/sys`. The npm audit returned zero vulnerabilities. GPU performance remains unverified.
 
 ## Core baseline
 
@@ -87,7 +87,11 @@ The local Linux x86-64 candidate `0.1.1-rc.1` built twice with the same SHA-256 
 
 Hosted CI passed on Linux, macOS, and Windows at `f9f371d`. Hosted release verification passed packaging, pinned SmolLM2 download and checksum, CLI chat, API chat, Chromium chat, and all 100 CPU benchmark requests. Resident mode improved time to first text for warm serial requests. Per-request mode had shorter completion times in all three scenarios. [Hosted benchmark results](docs/development/cpu-baseline.md#pinned-smollm2-measurements) [Hosted CI matrix](https://github.com/Mohan99633/TinyDot/actions/runs/47906438074)
 
-1. Review the Linux candidate and its recorded CPU measurements before authorizing a release.
-2. Use the measurements to guide scheduler changes and validate acceleration on supported hardware.
+The Linux x86-64 archive shipped as v0.1.1. The published archive and checksum were downloaded and verified. [v0.1.1 release](https://github.com/Mohan99633/TinyDot/releases/tag/v0.1.1)
+
+The first macOS and Windows CPU smoke runs found a crash during llama.cpp startup. The pinned worker resolves a cache directory even for local offline inference. TinyDot now sets `LLAMA_CACHE` to the worker's private temporary directory. At `4ce51d2`, Apple Silicon macOS and Windows x86-64 passed the pinned SmolLM2 download and checksum, CLI chat, streamed chat, and a fresh request after client disconnect. [Native inference workflow](https://github.com/Mohan99633/TinyDot/actions/runs/47914144283)
+
+1. Validate macOS and Windows packaging and clean installs beyond the source-build smoke checks.
+2. Add local CPU embeddings and validate acceleration on supported hardware.
 
 See the [compatibility matrix](docs/development/compatibility.md), [threat model](SECURITY.md), and [roadmap](ROADMAP.md).

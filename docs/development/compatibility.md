@@ -2,11 +2,11 @@
 
 | Model category | Backend | Current evidence |
 | --- | --- | --- |
-| Llama GGUF text completion | llama.cpp `b8999` | Locally trained, 120,896-byte bigram GGUF executed on Linux x86-64 CPU. Public pretrained end-to-end validation is pending. |
+| Llama GGUF text and chat | llama.cpp `b8999` | Pinned SmolLM2-135M-Instruct Q4_0 passed on Linux x86-64 CPU, macOS arm64 CPU, and Windows x86-64 CPU. The native macOS and Windows checks covered download, checksum, CLI chat, streamed API chat, and recovery after a client disconnect. |
 | Speech synthesis | eSpeak NG 1.52.0 | US and UK English tested on Linux x86-64 CPU. WAV output uses rule-based synthesis. MP3 and FLAC encoding verified with optional FFmpeg 7.1.5. |
 | Neural speech synthesis | Piper Amy VITS via sherpa-onnx 1.12.40 | Pinned 16 kHz US English model generated real PCM on Linux x86-64 CPU. |
 | Speech recognition | PocketSphinx 5.0.4 | Bundled US English model transcribed the upstream goforward recording exactly on Linux x86-64 CPU from WAV, MP3, FLAC, Ogg Vorbis, and Ogg Opus. Compressed input used FFmpeg 7.1.5. Broader recognition accuracy is unverified. |
 | Neural speech recognition | Quantized Whisper tiny.en via sherpa-onnx 1.12.40 | Two English speech recordings verified on Linux x86-64 CPU. Accepts recordings up to 60 seconds with quiet-point segmentation for audio longer than 30 seconds. |
 | Other modalities | Pending | No validated adapter in this increment. |
 
-Linux x86-64 CPU is the current validation target. The core reports platform basics on other targets. Native build CI is defined for macOS and Windows; its hosted runs must be checked before claiming compatibility. GPU capabilities remain unverified and the current worker always selects CPU.
+Linux x86-64 has a published archive. The macOS and Windows checks built from source on hosted runners with a fresh model store. Those checks cover CPU text inference. Native installers, speech worker validation, and accelerator validation on macOS and Windows remain open. [Linux release verification](https://github.com/Mohan99633/TinyDot/actions/runs/47909034556) · [macOS and Windows native checks](https://github.com/Mohan99633/TinyDot/actions/runs/47914144283)
