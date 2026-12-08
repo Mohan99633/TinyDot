@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "bge-small-en-v1.5:q4_k_m",
+  "name": "BGE Small English v1.5 (Q4_K_M)",
+  "publisher": "BAAI",
+  "source": "https://huggingface.co/CompendiumLabs/bge-small-en-v1.5-gguf",
+  "revision": "d32f8c040ea3b516330eeb75b72bcc2d3a780ab7",
+  "architecture": "bert",
+  "task": "embeddings",
+  "backend": "llama.cpp",
+  "license": "MIT",
+  "quantization": "Q4_K_M",
+  "artifact": {
+    "format": "gguf",
+    "bytes": 24808576,
+    "sha256": "363a0a4855dff6c653e06efe3209157debcf7f74e52d0d7c71e2747cd523043e",
+    "url": "https://huggingface.co/CompendiumLabs/bge-small-en-v1.5-gguf/resolve/d32f8c040ea3b516330eeb75b72bcc2d3a780ab7/bge-small-en-v1.5-q4_k_m.gguf"
+  }
+}

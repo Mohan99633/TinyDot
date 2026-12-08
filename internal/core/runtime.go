@@ -18,6 +18,7 @@ type Runtime struct {
 	Store            *artifact.Store
 	DataDir          string
 	worker           backend.TextWorker
+	embedder         backend.EmbeddingWorker
 	text             *textAdmission
 	availableMemory  func() *uint64
 	textOptimization TextOptimization

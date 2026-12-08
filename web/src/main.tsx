@@ -17,7 +17,7 @@ type Hardware = {
   os: string; architecture: string; logicalCpus: number; runtimeThreads: number; cpuModel?: string;
   memoryTotal?: number; memoryAvailable?: number; diskAvailable?: number; acceleratorStatus: string
 }
-type Model = { id: string; name: string; license: string; quantization: string; chatTemplate?: 'chatml' | 'llama3' | ''; artifact: { bytes: number } }
+type Model = { id: string; name: string; license: string; quantization: string; task: 'text-generation' | 'embeddings'; chatTemplate?: 'chatml' | 'llama3' | ''; artifact: { bytes: number } }
 type HubModel = { id: string; pipeline_tag?: string; downloads?: number }
 
 const navigation = [
@@ -65,6 +65,7 @@ function App() {
   const [generating, setGenerating] = useState(false)
   const [copied, setCopied] = useState(false)
   const activeGeneration = useRef<AbortController | null>(null)
+  const textModels = models?.filter(model => model.task === 'text-generation') ?? []
 
   async function refresh(signal?: AbortSignal) {
     setLoading(true)
@@ -76,7 +77,8 @@ function App() {
       setHardware(nextHardware)
       setModels(nextModels)
       setRuntimeError('')
-      setSelected(current => nextModels.some(model => model.id === current) ? current : nextModels[0]?.id || '')
+      const generative = nextModels.filter(model => model.task === 'text-generation')
+      setSelected(current => generative.some(model => model.id === current) ? current : generative[0]?.id || '')
     } catch (error) {
       if (signal?.aborted) return
       setHealth(undefined)
@@ -172,8 +174,8 @@ function App() {
     </div>
     return <ul className="model-list">{models.map(model => <li key={model.id}>
       <div className="list-icon"><Box size={19} /></div>
-      <div><strong>{model.name}</strong><small>{model.quantization} · {model.license} · {size(model.artifact.bytes)}</small></div>
-      <button className="button secondary" onClick={() => { setSelected(model.id); setView('Generate') }}>Run <ArrowRight size={14} /></button>
+      <div><strong>{model.name}</strong><small>{model.quantization} · {model.license} · {size(model.artifact.bytes)}{model.task === 'embeddings' ? ' · Embeddings' : ''}</small></div>
+      {model.task === 'text-generation' && <button className="button secondary" onClick={() => { setSelected(model.id); setView('Generate') }}>Run <ArrowRight size={14} /></button>}
     </li>)}</ul>
   }
 
@@ -243,12 +245,12 @@ function App() {
         {view === 'Speech' && <><Speech espeak={!!(health?.espeakSpeechAvailable ?? health?.speechAvailable)} piper={!!health?.piperSpeechAvailable} compressed={!!health?.compressedSpeechAvailable} /><Transcription pocket={!!(health?.pocketSphinxAvailable ?? health?.transcriptionAvailable)} whisper={!!health?.whisperAvailable} compressed={!!health?.compressedAudioAvailable} /></>}
         {view === 'Generate' && <section className="panel view-panel">
           <div className="panel-header"><h2>Text generation</h2><Terminal size={19} /></div>
-          {!models?.length && notice('Import a model to start generating.')}
+          {textModels.length === 0 && notice('Import a text-generation model to start generating.')}
           {health && !health.inferenceAvailable && notice('Configure a trusted llama-completion executable to enable generation.')}
           <form className="generate-form" onSubmit={generate}>
-            <label>Model<select value={selected} onChange={event => setSelected(event.target.value)} disabled={!models?.length || generating}>
-              {!models?.length && <option value="">No models installed</option>}
-              {models?.map(model => <option key={model.id} value={model.id}>{model.name}</option>)}</select></label>
+            <label>Model<select value={selected} onChange={event => setSelected(event.target.value)} disabled={textModels.length === 0 || generating}>
+              {textModels.length === 0 && <option value="">No text-generation models installed</option>}
+              {textModels.map(model => <option key={model.id} value={model.id}>{model.name}</option>)}</select></label>
             <label>Prompt<textarea value={prompt} onChange={event => setPrompt(event.target.value)} maxLength={8192} rows={5} placeholder="Enter a prompt" required /></label>
             <div className="form-actions">{generating ? <button type="button" className="button secondary" onClick={event => { event.preventDefault(); activeGeneration.current?.abort() }}><X size={16} /> Cancel</button> :
               <button type="submit" className="button primary" disabled={!selected || !health?.inferenceAvailable || !prompt.trim()}><Play size={16} /> Generate</button>}</div>

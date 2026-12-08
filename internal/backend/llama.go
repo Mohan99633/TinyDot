@@ -63,6 +63,10 @@ func NewLlama(executable string) *Llama {
 	if executable == "" {
 		executable = "llama-completion"
 	}
+	return &Llama{executable: resolveWorkerExecutable(executable), slot: make(chan struct{}, 1), threads: min(4, runtime.GOMAXPROCS(0))}
+}
+
+func resolveWorkerExecutable(executable string) string {
 	path, err := exec.LookPath(executable)
 	if err == nil {
 		path, err = filepath.Abs(path)
@@ -70,7 +74,7 @@ func NewLlama(executable string) *Llama {
 	if err != nil {
 		path = ""
 	}
-	return &Llama{executable: path, slot: make(chan struct{}, 1), threads: min(4, runtime.GOMAXPROCS(0))}
+	return path
 }
 
 func (l *Llama) Available() bool { return l.executable != "" }

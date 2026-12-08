@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added CPU embeddings for installed BERT GGUF models through `/v1/embeddings` with string and batch input.
+
 ## 0.1.1 (2026-12-07)
 
 - Added daemon CPU optimization profiles and explicit resident model unloading through the CLI and native API.

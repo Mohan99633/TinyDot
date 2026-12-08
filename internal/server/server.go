@@ -60,7 +60,7 @@ func (o Options) Validate() error {
 func Handler(runtime core.Runtime, assets fs.FS, options Options) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/v1/health", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, 200, map[string]any{"status": "ready", "version": options.Version, "inferenceAvailable": options.BackendAvailable, "speechAvailable": options.Speaker != nil, "espeakSpeechAvailable": options.ESpeakSpeechAvailable, "piperSpeechAvailable": options.PiperSpeechAvailable, "transcriptionAvailable": options.Transcribers.PocketSphinx != nil || options.Transcribers.Whisper != nil, "pocketSphinxAvailable": options.Transcribers.PocketSphinx != nil, "whisperAvailable": options.Transcribers.Whisper != nil, "compressedAudioAvailable": options.CompressedAudioAvailable, "compressedSpeechAvailable": options.CompressedSpeechAvailable})
+		writeJSON(w, 200, map[string]any{"status": "ready", "version": options.Version, "inferenceAvailable": options.BackendAvailable, "embeddingsAvailable": runtime.EmbeddingsAvailable(), "speechAvailable": options.Speaker != nil, "espeakSpeechAvailable": options.ESpeakSpeechAvailable, "piperSpeechAvailable": options.PiperSpeechAvailable, "transcriptionAvailable": options.Transcribers.PocketSphinx != nil || options.Transcribers.Whisper != nil, "pocketSphinxAvailable": options.Transcribers.PocketSphinx != nil, "whisperAvailable": options.Transcribers.Whisper != nil, "compressedAudioAvailable": options.CompressedAudioAvailable, "compressedSpeechAvailable": options.CompressedSpeechAvailable})
 	})
 	mux.HandleFunc("GET /api/v1/hardware", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, hardware.Detect(runtime.DataDir))
@@ -80,6 +80,7 @@ func Handler(runtime core.Runtime, assets fs.FS, options Options) http.Handler {
 		mux.HandleFunc("GET /v1/models/{model}", openAIGetModel(runtime.Store))
 		mux.HandleFunc("POST /v1/completions", openAICompletions(runtime))
 		mux.HandleFunc("POST /v1/chat/completions", openAIChatCompletions(runtime))
+		mux.HandleFunc("POST /v1/embeddings", openAIEmbeddings(runtime))
 	}
 	mux.HandleFunc("GET /api/v1/registry/search", func(w http.ResponseWriter, r *http.Request) {
 		query := strings.TrimSpace(r.URL.Query().Get("q"))

@@ -46,6 +46,7 @@ const help = `TinyDot — All AI. All Local.
 
 Set TINYDOT_HOME for model data, TINYDOT_LLAMA for llama-completion, and TINYDOT_ESPEAK for eSpeak NG.
 Set TINYDOT_LLAMA_SERVER for an opt-in resident CPU worker on Linux when using serve.
+Set TINYDOT_LLAMA_EMBEDDING for the optional CPU embeddings endpoint when using serve.
 Configure TINYDOT_STT_PYTHON for PocketSphinx or TINYDOT_WHISPER_PYTHON and TINYDOT_WHISPER_MODEL_DIR for Whisper.
 `
 
@@ -308,6 +309,9 @@ func run(ctx context.Context, args []string) error {
 		}
 		options.Transcribers, options.CompressedAudioAvailable = configuredTranscription()
 		runtime := core.NewRuntime(store, textWorker, data).WithTextOptimization(profile)
+		if embedder := backend.NewLlamaEmbedding(os.Getenv("TINYDOT_LLAMA_EMBEDDING")); embedder.Available() {
+			runtime = runtime.WithEmbeddingWorker(embedder)
+		}
 		return server.Run(ctx, server.Handler(runtime, web.Assets(), options), options)
 	}
 	runtime := core.NewRuntime(store, worker, data)

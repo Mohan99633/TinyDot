@@ -11,8 +11,8 @@
     "publisher": { "type": "string", "minLength": 1, "maxLength": 128 },
     "source": { "type": "string" },
     "revision": { "type": "string" },
-    "architecture": { "const": "llama" },
-    "task": { "const": "text-generation" },
+    "architecture": { "enum": ["llama", "bert"] },
+    "task": { "enum": ["text-generation", "embeddings"] },
     "backend": { "const": "llama.cpp" },
     "license": { "type": "string", "minLength": 1, "maxLength": 128 },
     "chatTemplate": { "enum": ["", "chatml", "llama3"] },
@@ -30,6 +30,13 @@
       }
     }
   },
+  "allOf": [
+    {
+      "if": { "properties": { "task": { "const": "embeddings" } } },
+      "then": { "properties": { "architecture": { "const": "bert" }, "chatTemplate": { "const": "" }, "variantGroup": { "const": "" } } },
+      "else": { "properties": { "architecture": { "const": "llama" } } }
+    }
+  ],
   "if": {
     "anyOf": [
       { "properties": { "artifact": { "required": ["url"] } }, "required": ["artifact"] },

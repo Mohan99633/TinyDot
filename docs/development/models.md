@@ -31,6 +31,10 @@ TinyDot verifies size, the GGUF signature, and SHA-256 before publishing the art
 
 In the Web UI, open **Installed models**, choose a trusted JSON manifest under **Pull a model**, and start the pull. The inventory refreshes after verification and installation. Cancel the pull or leave the view to stop the current request. Retry with the same manifest to resume any saved partial transfer. For detailed pull errors, use the CLI.
 
+### Embedding manifests
+
+Set `task` to `embeddings` and `architecture` to `bert` for a CLS-pooled BERT GGUF. Use the existing import and pull commands to verify and install the artifact. The pinned BGE model is available as a manifest example. [BGE Small English v1.5 Q4_K_M](../../examples/bge-small-en-v1.5-q4_k_m.json)
+
 ### CPU memory estimates
 
 Run `tinydot estimate MODEL` for the installed model's admission budget and available RAM, when the operating system reports it. The command reads local metadata without starting llama.cpp. It counts the full artifact size and a 512 MiB reserve. For little-endian GGUF v2 and v3 Llama models with supported scalar attention metadata, it also counts an F16 key/value cache at the worker's 2,048-token context length. For unsupported or incomplete metadata, `attentionCacheBytes` is omitted and the artifact and reserve still apply. `fits` compares the estimate with an available-memory snapshot. Actual peak memory can vary with the model and backend.

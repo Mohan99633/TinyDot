@@ -51,6 +51,9 @@ func (r Runtime) GenerateOptimizedText(ctx context.Context, id, prompt string, m
 }
 
 func (r Runtime) selectTextModel(ctx context.Context, model manifest.Manifest, optimization TextOptimization, available *uint64) (TextPlan, string, error) {
+	if model.Task != manifest.TextGeneration {
+		return TextPlan{}, "", fmt.Errorf("%w: model is not a text-generation model", backend.ErrInvalidRequest)
+	}
 	if !optimization.Valid() {
 		return TextPlan{}, "", fmt.Errorf("unknown optimization profile %q", optimization)
 	}

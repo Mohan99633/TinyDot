@@ -71,6 +71,20 @@ The compatible routes use the same loopback base URL and remote Bearer authentic
 | `GET /v1/models/{model}` | Returns one installed text model's metadata. |
 | `POST /v1/completions` | Completes one string prompt using the requested installed model. Set `stream: true` for server-sent events. |
 | `POST /v1/chat/completions` | Completes text chat with a model whose local manifest declares `chatTemplate`. Supports buffered replies and SSE. |
+| `POST /v1/embeddings` | Returns normalized vectors from an installed BERT embeddings model. |
+
+### Embeddings
+
+Send one text string or an array of up to 16 text strings. Each string accepts up to 2,048 UTF-8 bytes and must fit the worker's 512-token context. The response preserves input order and model ID. Set `encoding_format` to `float` for numeric arrays or `base64` for encoded little-endian float32 vectors. BGE Small English v1.5 returns 384 dimensions. Token-array inputs, output dimension overrides, and token usage counts are outside this subset.
+
+```sh
+curl --json '{"model":"bge-small-en-v1.5:q4_k_m","input":["A compass points north.","Bread dough rises."],"encoding_format":"float"}' \
+  http://localhost:8080/v1/embeddings
+```
+
+Embeddings share the bounded CPU inference queue with text generation. Client disconnect cancels queued or running work. The runtime uses local assets and starts the worker in offline mode. Configure the worker before sending requests. [Embedding worker setup](setup.md#optional-cpu-embedding-worker)
+
+### Text completions and chat
 
 The completion request accepts `model`, a string `prompt`, optional `max_tokens` (1–512, default 128), optional `n: 1`, and optional `stream`. Unsupported fields are rejected. The plain completion endpoint accepts one string prompt. Sampling overrides and token usage counts are outside the current text API subset. Model `created` is zero when the local inventory has no creation timestamp.
 

@@ -13,8 +13,10 @@ import (
 const MaxBytes = 64 << 10
 
 const (
-	ChatML     = "chatml"
-	Llama3Chat = "llama3"
+	ChatML         = "chatml"
+	Llama3Chat     = "llama3"
+	TextGeneration = "text-generation"
+	Embeddings     = "embeddings"
 )
 
 var (
@@ -76,8 +78,12 @@ func (m Manifest) Validate() error {
 			return errors.New("name, publisher, license, and quantization must each contain 1–128 bytes")
 		}
 	}
-	if m.Architecture != "llama" || m.Task != "text-generation" || m.Backend != "llama.cpp" || m.Artifact.Format != "gguf" {
-		return errors.New("this version accepts llama text-generation models in GGUF format")
+	if m.Backend != "llama.cpp" || m.Artifact.Format != "gguf" ||
+		!(m.Task == TextGeneration && m.Architecture == "llama" || m.Task == Embeddings && m.Architecture == "bert") {
+		return errors.New("expected a llama text-generation or bert embeddings model in GGUF format")
+	}
+	if m.Task == Embeddings && (m.ChatTemplate != "" || m.VariantGroup != "") {
+		return errors.New("embedding models cannot declare a chat template or a text variant group")
 	}
 	switch m.ChatTemplate {
 	case "", ChatML, Llama3Chat:

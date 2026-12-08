@@ -1,0 +1,71 @@
+name: Verify CPU embeddings
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/verify-embeddings.yml
+      - examples/bge-small-en-v1.5-q4_k_m.json
+      - internal/backend/embedding*.go
+      - internal/core/embedding.go
+      - internal/server/openai_embedding*.go
+      - scripts/verify-embeddings.py
+
+permissions:
+  contents: read
+
+jobs:
+  embeddings:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    env:
+      LLAMA_REVISION: b97ebdc98f6053604a19d861c08d8087601b96e0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.4'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: make install-web build
+      - name: Build pinned CPU embedding worker
+        run: |
+          git clone --depth 1 --branch b8999 https://github.com/ggml-org/llama.cpp.git "$RUNNER_TEMP/llama.cpp"
+          test "$(git -C "$RUNNER_TEMP/llama.cpp" rev-parse HEAD)" = "$LLAMA_REVISION"
+          cmake -S "$RUNNER_TEMP/llama.cpp" -B "$RUNNER_TEMP/llama-build" \
+            -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF \
+            -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=ON -DLLAMA_BUILD_SERVER=OFF -DLLAMA_BUILD_WEBUI=OFF
+          cmake --build "$RUNNER_TEMP/llama-build" --target llama-embedding --parallel 4
+      - name: Verify pinned BGE single and batched inference
+        run: |
+          export TINYDOT_LLAMA_EMBEDDING="$RUNNER_TEMP/llama-build/bin/llama-embedding"
+          if ! python3 -B scripts/verify-embeddings.py ./bin/tinydot examples/bge-small-en-v1.5-q4_k_m.json \
+            > embeddings-verification.json 2> embeddings-verification.log; then
+            cat embeddings-verification.log >&2
+            python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          log = Path('embeddings-verification.log').read_text(errors='replace')
+          lines = [line for line in log.splitlines() if line.startswith(('tinydot:', 'Embedding verification failed:', 'time='))]
+          detail = re.sub(r'https?://[^\s]+', '[URL redacted]', ' | '.join(lines))[:900].replace('%', '%25')
+          print(f'::error title=BGE verification failed::{detail or "See the verification step log."}')
+          PY
+            exit 1
+          fi
+          cat embeddings-verification.json
+          echo '::notice title=BGE CPU embeddings verified::Pinned download and checksum, single and batched 384-dimensional vectors, normalization, and input order passed.'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cpu-embeddings-verification
+          path: embeddings-verification.json
+          if-no-files-found: error
+          retention-days: 7

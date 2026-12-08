@@ -1,0 +1,123 @@
+package backend
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"math"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+)
+
+var ErrEmbeddingUnavailable = errors.New("llama-embedding is unavailable; set TINYDOT_LLAMA_EMBEDDING to a trusted CPU build")
+
+type EmbeddingRequest struct {
+	Artifact string
+	Inputs   []string
+}
+
+func (r EmbeddingRequest) Validate() error {
+	if len(r.Inputs) < 1 || len(r.Inputs) > 16 {
+		return fmt.Errorf("%w: expected 1–16 embedding inputs", ErrInvalidRequest)
+	}
+	for _, input := range r.Inputs {
+		if len(input) > 2048 || strings.TrimSpace(input) == "" || !utf8.ValidString(input) || strings.ContainsRune(input, 0) {
+			return fmt.Errorf("%w: each embedding input must contain 1–2048 bytes of nonempty UTF-8 text without NUL", ErrInvalidRequest)
+		}
+	}
+	return nil
+}
+
+type EmbeddingWorker interface {
+	Embed(context.Context, EmbeddingRequest) ([][]float64, error)
+}
+
+type LlamaEmbedding struct{ executable string }
+
+func NewLlamaEmbedding(executable string) *LlamaEmbedding {
+	return &LlamaEmbedding{executable: resolveWorkerExecutable(executable)}
+}
+
+func (w *LlamaEmbedding) Available() bool { return w.executable != "" }
+
+func (w *LlamaEmbedding) Embed(ctx context.Context, request EmbeddingRequest) ([][]float64, error) {
+	if err := request.Validate(); err != nil {
+		return nil, err
+	}
+	if !w.Available() {
+		return nil, ErrEmbeddingUnavailable
+	}
+	ctx, cancel := context.WithTimeout(ctx, textExecutionTimeout)
+	defer cancel()
+	dir, err := os.MkdirTemp("", "tinydot-embedding-")
+	if err != nil {
+		return nil, err
+	}
+	defer os.RemoveAll(dir)
+	separator := "<" + rand.Text() + ">"
+	for slices.ContainsFunc(request.Inputs, func(input string) bool { return strings.Contains(input, separator) }) {
+		separator = "<" + rand.Text() + ">"
+	}
+	input := filepath.Join(dir, "inputs.txt")
+	if err := os.WriteFile(input, []byte(strings.Join(request.Inputs, separator)), 0600); err != nil {
+		return nil, err
+	}
+	cmd := exec.CommandContext(ctx, w.executable, "-m", request.Artifact, "--binary-file", input,
+		"-c", "512", "-b", "512", "-ub", "512", "-t", strconv.Itoa(min(4, runtime.GOMAXPROCS(0))), "-ngl", "0",
+		"--pooling", "cls", "--embd-normalize", "2", "--embd-output-format", "array", "--embd-separator", separator,
+		"--no-escape", "--offline", "--no-warmup")
+	cmd.Dir = dir
+	cmd.Env = llamaWorkerEnv(dir)
+	cmd.WaitDelay = 2 * time.Second
+	output := &boundedOutput{limit: 1 << 20}
+	cmd.Stdout, cmd.Stderr = output, io.Discard
+	if err := cmd.Run(); err != nil {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		return nil, fmt.Errorf("llama.cpp embedding failed: %w", err)
+	}
+	return decodeEmbeddings(output.Bytes(), len(request.Inputs))
+}
+
+func decodeEmbeddings(data []byte, count int) ([][]float64, error) {
+	invalid := errors.New("llama.cpp returned invalid embedding vectors")
+	var rows [][]*float64
+	if err := json.Unmarshal(data, &rows); err != nil || len(rows) != count || count == 0 {
+		return nil, invalid
+	}
+	dimensions := len(rows[0])
+	if dimensions < 1 || dimensions > 4096 {
+		return nil, invalid
+	}
+	vectors := make([][]float64, count)
+	for i, row := range rows {
+		if len(row) != dimensions {
+			return nil, invalid
+		}
+		vector := make([]float64, dimensions)
+		var norm float64
+		for j, component := range row {
+			if component == nil {
+				return nil, invalid
+			}
+			vector[j] = *component
+			norm += *component * *component
+		}
+		if math.Abs(norm-1) > 1e-3 {
+			return nil, invalid
+		}
+		vectors[i] = vector
+	}
+	return vectors, nil
+}
