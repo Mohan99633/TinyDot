@@ -95,7 +95,9 @@ The first multimodal addition is local BERT GGUF embeddings through `/v1/embeddi
 
 The first cross-platform BGE run isolated an Apple Silicon result that failed vector validation. TinyDot disables llama.cpp weight repacking for embeddings. The repeat at `1bad3c6` passed on Linux x86-64, macOS arm64, and Windows x86-64 CPU, including numeric agreement between the base64 and float responses. [Three-platform embedding check](https://github.com/Mohan99633/TinyDot/actions/runs/48055988830)
 
-1. Validate macOS and Windows packaging and clean installs beyond the source-build smoke checks.
-2. Validate acceleration on supported hardware.
+Native installer builds are available for Apple Silicon macOS and Windows x86-64. At `d02ce66`, clean hosted installs passed checksum and installed-version checks, pinned SmolLM2 CLI and streamed API chat, and recovery after disconnect. Windows also passed MSI removal. The packages are unsigned review artifacts. [Installer verification and artifacts](https://github.com/Mohan99633/TinyDot/actions/runs/48058718640) · [Native installer guide](docs/development/native-installers.md)
+
+1. Review the v0.2 CPU scope and package distribution.
+2. Validate acceleration on supported hardware and continue multimodal expansion.
 
 See the [compatibility matrix](docs/development/compatibility.md), [threat model](SECURITY.md), and [roadmap](ROADMAP.md).
