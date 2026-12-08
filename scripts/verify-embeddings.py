@@ -1,13 +1,16 @@
 """Verify local BGE embeddings against a fresh TinyDot store."""
 
 import argparse
+import base64
 import hashlib
 import http.client
 import json
 import math
 import os
 from pathlib import Path
+import platform
 import socket
+import struct
 import subprocess
 import tempfile
 import time
@@ -28,13 +31,18 @@ def request(port, path, payload=None):
         client.close()
 
 
-def embed(port, model, inputs, count):
-    result = request(port, "/v1/embeddings", {"model": model, "input": inputs, "encoding_format": "float"})
+def embed(port, model, inputs, count, encoding="float"):
+    result = request(port, "/v1/embeddings", {"model": model, "input": inputs, "encoding_format": encoding})
     if result["object"] != "list" or result["model"] != model or len(result["data"]) != count:
         raise RuntimeError("Unexpected embedding response envelope")
     vectors = []
     for index, item in enumerate(result["data"]):
         vector = item["embedding"]
+        if encoding == "base64":
+            raw = base64.b64decode(vector, validate=True)
+            if len(raw) != 384 * 4:
+                raise RuntimeError("Expected one little-endian float32 per BGE vector component")
+            vector = struct.unpack("<384f", raw)
         if item["object"] != "embedding" or item["index"] != index or len(vector) != 384:
             raise RuntimeError("Expected ordered 384-dimensional BGE vectors")
         if not math.isclose(sum(value * value for value in vector), 1, abs_tol=1e-3):
@@ -75,10 +83,18 @@ def verify(binary, manifest_path, local_artifact):
                     raise RuntimeError("Configure the pinned worker via TINYDOT_LLAMA_EMBEDDING")
                 text = "A compass points toward magnetic north.\nUse it to find your heading."
                 single, = embed(port, model, text, 1)
-                different, repeated = embed(port, model, ["Bread dough rises with yeast.", text], 2)
-                similarity = lambda a, b: math.fsum(x * y for x, y in zip(a, b))
+                batch = ["Bread dough rises with yeast.", text]
+                different, repeated = embed(port, model, batch, 2)
+                encoded = embed(port, model, batch, 2, encoding="base64")
+
+                def similarity(a, b):
+                    return math.fsum(x * y for x, y in zip(a, b))
+
                 if similarity(single, repeated) < 0.999 or similarity(single, different) > 0.99:
                     raise RuntimeError("Expected repeated text to match across batches and different text to differ")
+                for vector, decoded in zip((different, repeated), encoded):
+                    if any(not math.isclose(a, b, abs_tol=1e-5) for a, b in zip(vector, decoded)):
+                        raise RuntimeError("Base64 and float responses differ for the same input")
             finally:
                 daemon.terminate()
                 try:
@@ -87,7 +103,9 @@ def verify(binary, manifest_path, local_artifact):
                     daemon.kill()
                     daemon.wait()
     return {"model": model, "revision": manifest.get("revision"), "sha256": digest, "bytes": artifact["bytes"],
-            "dimensions": 384, "singleAndBatchPassed": True, "installation": "download" if local_artifact is None else "local import"}
+            "platform": platform.system(), "architecture": platform.machine(), "dimensions": 384,
+            "singleAndBatchPassed": True, "base64MatchesFloat": True,
+            "installation": "download" if local_artifact is None else "local import"}
 
 
 def main():
@@ -98,7 +116,7 @@ def main():
     args = parser.parse_args()
     try:
         print(json.dumps(verify(args.binary.resolve(), args.manifest.resolve(), args.local_artifact), indent=2))
-    except (OSError, ValueError, KeyError, RuntimeError, subprocess.SubprocessError) as error:
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError, subprocess.SubprocessError) as error:
         parser.exit(1, f"Embedding verification failed: {error}\n")
 
 

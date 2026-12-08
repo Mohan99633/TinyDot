@@ -16,13 +16,25 @@ permissions:
 
 jobs:
   embeddings:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            extension: ''
+          - runner: macos-latest
+            extension: ''
+          - runner: windows-latest
+            extension: .exe
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
     defaults:
       run:
         shell: bash
     env:
+      CGO_ENABLED: '1'
       LLAMA_REVISION: b97ebdc98f6053604a19d861c08d8087601b96e0
+      TINYDOT_BINARY: bin/tinydot${{ matrix.extension }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,22 +47,35 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - run: make install-web build
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build TinyDot with the embedded UI
+        run: |
+          npm --prefix web ci --no-fund
+          npm --prefix web run build
+          go build -trimpath -o "$TINYDOT_BINARY" ./cmd/tinydot
       - name: Build pinned CPU embedding worker
         run: |
           git clone --depth 1 --branch b8999 https://github.com/ggml-org/llama.cpp.git "$RUNNER_TEMP/llama.cpp"
           test "$(git -C "$RUNNER_TEMP/llama.cpp" rev-parse HEAD)" = "$LLAMA_REVISION"
           cmake -S "$RUNNER_TEMP/llama.cpp" -B "$RUNNER_TEMP/llama-build" \
-            -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF \
-            -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=ON -DLLAMA_BUILD_SERVER=OFF -DLLAMA_BUILD_WEBUI=OFF
-          cmake --build "$RUNNER_TEMP/llama-build" --target llama-embedding --parallel 4
+            -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF \
+            -DGGML_METAL=OFF -DLLAMA_OPENSSL=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=ON \
+            -DLLAMA_BUILD_SERVER=OFF -DLLAMA_BUILD_WEBUI=OFF
+          cmake --build "$RUNNER_TEMP/llama-build" --config Release --target llama-embedding --parallel 4
       - name: Verify pinned BGE single and batched inference
         run: |
-          export TINYDOT_LLAMA_EMBEDDING="$RUNNER_TEMP/llama-build/bin/llama-embedding"
-          if ! python3 -B scripts/verify-embeddings.py ./bin/tinydot examples/bge-small-en-v1.5-q4_k_m.json \
+          worker=$(find "$RUNNER_TEMP/llama-build/bin" -type f -name 'llama-embedding${{ matrix.extension }}' -print -quit)
+          if [[ -z "$worker" ]]; then
+            echo '::error title=Embedding worker missing::llama-embedding was not found in the CMake output.'
+            exit 1
+          fi
+          export TINYDOT_LLAMA_EMBEDDING="$(python -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).resolve())' "$worker")"
+          if ! python -B scripts/verify-embeddings.py "$TINYDOT_BINARY" examples/bge-small-en-v1.5-q4_k_m.json \
             > embeddings-verification.json 2> embeddings-verification.log; then
             cat embeddings-verification.log >&2
-            python3 - <<'PY'
+            python - <<'PY'
           import re
           from pathlib import Path
 
@@ -62,10 +87,18 @@ jobs:
             exit 1
           fi
           cat embeddings-verification.json
-          echo '::notice title=BGE CPU embeddings verified::Pinned download and checksum, single and batched 384-dimensional vectors, normalization, and input order passed.'
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path('embeddings-verification.json').read_text())
+          print(f"::notice title=BGE CPU embeddings verified::{report['platform']} {report['architecture']}. "
+                f"Verified {report['bytes']} model bytes. Single and batched {report['dimensions']}-dimensional vectors, "
+                "normalization, input order, and float/base64 equivalence passed.")
+          PY
       - uses: actions/upload-artifact@v4
         with:
-          name: cpu-embeddings-verification
+          name: cpu-embeddings-${{ matrix.runner }}
           path: embeddings-verification.json
           if-no-files-found: error
           retention-days: 7
