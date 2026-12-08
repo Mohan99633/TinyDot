@@ -97,7 +97,7 @@ The first cross-platform BGE run isolated an Apple Silicon result that failed ve
 
 Native installer builds are available for Apple Silicon macOS and Windows x86-64. At `d02ce66`, clean hosted installs passed checksum and installed-version checks, pinned SmolLM2 CLI and streamed API chat, and recovery after disconnect. Windows also passed MSI removal. The packages are unsigned review artifacts. [Installer verification and artifacts](https://github.com/Mohan99633/TinyDot/actions/runs/48058718640) · [Native installer guide](docs/development/native-installers.md)
 
-Offline English OCR is available through `tinydot ocr`, the native `/api/v1/ocr` endpoint, and the embedded Web UI. Linux Tesseract 5.5.0 passed PNG and JPEG recognition in a fresh store. Desktop and mobile Chromium passed the live OCR workflow. A traced CLI request made no IPv4 or IPv6 connection attempts. [OCR setup](docs/development/setup.md#optional-ocr-worker) · [API](docs/development/api.md#optical-character-recognition)
+Offline English OCR is available through `tinydot ocr`, the native `/api/v1/ocr` endpoint, and the embedded Web UI. Linux Tesseract 5.5.0 passed PNG and JPEG recognition in a fresh store. Desktop and mobile Chromium passed the live OCR workflow. A controlled Chromium test verified that cancellation reaped the worker and that an explicit retry completed. A traced CLI request made no IPv4 or IPv6 connection attempts. [OCR setup](docs/development/setup.md#optional-ocr-worker) · [API](docs/development/api.md#optical-character-recognition)
 
 1. Review the v0.2 CPU scope and package distribution.
 2. Validate acceleration on supported hardware and continue multimodal expansion with vision-language models and reranking.

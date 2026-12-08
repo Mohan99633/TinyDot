@@ -52,7 +52,7 @@ export function OCR({ available }: { available: boolean }) {
       </label>
       {file && !validFile && <p className="notice" role="status">Choose a nonempty PNG or JPEG up to 8 MiB.</p>}
       <div className="form-actions">{busy ?
-        <button type="button" className="button secondary" onClick={() => active.current?.abort()}><X size={16} /> Cancel</button> :
+        <button type="button" className="button secondary" onClick={event => { event.preventDefault(); active.current?.abort() }}><X size={16} /> Cancel</button> :
         <button type="submit" className="button primary" disabled={!available || !validFile}><ScanText size={16} /> Extract text</button>}
       </div>
     </form>
