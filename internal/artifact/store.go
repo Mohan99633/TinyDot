@@ -99,16 +99,20 @@ func (s *Store) Blob(hash string) (string, error) {
 }
 
 func (s *Store) Install(ctx context.Context, m manifest.Manifest, local string) error {
-	return s.install(ctx, m, local, nil)
+	return s.install(ctx, m, []string{local}, nil)
 }
 
 // Pull downloads and installs a pinned artifact. report is optional and runs
 // synchronously while the artifact lock is held.
 func (s *Store) Pull(ctx context.Context, m manifest.Manifest, report func(PullProgress)) error {
-	return s.install(ctx, m, "", report)
+	return s.install(ctx, m, nil, report)
 }
 
-func (s *Store) install(ctx context.Context, m manifest.Manifest, local string, report func(PullProgress)) error {
+func (s *Store) InstallVision(ctx context.Context, m manifest.Manifest, model, projector string) error {
+	return s.install(ctx, m, []string{model, projector}, nil)
+}
+
+func (s *Store) install(ctx context.Context, m manifest.Manifest, local []string, report func(PullProgress)) error {
 	if err := m.Validate(); err != nil {
 		return err
 	}
@@ -124,7 +128,53 @@ func (s *Store) install(ctx context.Context, m manifest.Manifest, local string, 
 	if err == nil && registered != string(raw) {
 		return fmt.Errorf("model ID %q already refers to another manifest", m.ID)
 	}
-	path, err := s.Blob(m.Artifact.SHA256)
+	assets := []manifest.Artifact{m.Artifact}
+	if m.Projector != nil {
+		assets = append(assets, *m.Projector)
+	}
+	if local != nil && len(local) != len(assets) {
+		return errors.New("import requires one local file for each manifest artifact")
+	}
+	var completed int64
+	for i, a := range assets {
+		var source string
+		if local != nil {
+			source = local[i]
+		}
+		progress := report
+		if report != nil && len(assets) > 1 {
+			progress = func(p PullProgress) {
+				p.Total = m.TotalBytes()
+				p.Received += completed
+				if i < len(assets)-1 {
+					p.Stage = PullDownloading
+				}
+				report(p)
+			}
+		}
+		if err := s.installBlob(ctx, a, source, progress); err != nil {
+			if i == 1 {
+				return fmt.Errorf("projector: %w", err)
+			}
+			return err
+		}
+		completed += a.Bytes
+	}
+	// The ID may have been registered by another process during the transfer.
+	result, err := s.db.ExecContext(ctx, `INSERT INTO models (id,manifest) VALUES (?,?)
+		ON CONFLICT(id) DO UPDATE SET manifest = excluded.manifest WHERE models.manifest = excluded.manifest`, m.ID, string(raw))
+	if err != nil {
+		return err
+	}
+	count, err := result.RowsAffected()
+	if err == nil && count == 0 {
+		return fmt.Errorf("model ID %q already refers to another manifest", m.ID)
+	}
+	return err
+}
+
+func (s *Store) installBlob(ctx context.Context, a manifest.Artifact, local string, report func(PullProgress)) error {
+	path, err := s.Blob(a.SHA256)
 	if err != nil {
 		return err
 	}
@@ -138,18 +188,18 @@ func (s *Store) install(ctx context.Context, m manifest.Manifest, local string, 
 	}
 	defer lock.Close()
 
-	if err := verify(ctx, path, m.Artifact); err != nil {
+	if err := verify(ctx, path, a); err != nil {
 		if !errors.Is(err, os.ErrNotExist) && !errors.Is(err, errArtifactContent) {
 			return fmt.Errorf("cached artifact failed verification: %w", err)
 		}
 		partial := path + ".part"
-		needed := uint64(m.Artifact.Bytes)
+		needed := uint64(a.Bytes)
 		if local == "" {
-			if m.Artifact.URL == "" {
+			if a.URL == "" {
 				return errors.New("manifest has no download URL; import a local file")
 			}
 			if info, err := os.Stat(partial); err == nil {
-				if !info.Mode().IsRegular() || info.Size() > m.Artifact.Bytes {
+				if !info.Mode().IsRegular() || info.Size() > a.Bytes {
 					return errors.New("invalid partial artifact on disk")
 				}
 				needed -= uint64(info.Size())
@@ -162,16 +212,16 @@ func (s *Store) install(ctx context.Context, m manifest.Manifest, local string, 
 		if local == "" {
 			client := downloadClient()
 			defer client.CloseIdleConnections()
-			if err := fetch(ctx, client, m.Artifact, partial, report); err != nil {
+			if err := fetch(ctx, client, a, partial, report); err != nil {
 				return err
 			}
-		} else if err := copyLocal(ctx, local, partial, m.Artifact.Bytes); err != nil {
+		} else if err := copyLocal(ctx, local, partial, a.Bytes); err != nil {
 			return err
 		}
 		if report != nil {
-			report(PullProgress{Stage: PullVerifying, Received: m.Artifact.Bytes, Total: m.Artifact.Bytes})
+			report(PullProgress{Stage: PullVerifying, Received: a.Bytes, Total: a.Bytes})
 		}
-		if err := verify(ctx, partial, m.Artifact); err != nil {
+		if err := verify(ctx, partial, a); err != nil {
 			if ctx.Err() == nil {
 				_ = os.Remove(partial)
 			}
@@ -184,19 +234,9 @@ func (s *Store) install(ctx context.Context, m manifest.Manifest, local string, 
 			return err
 		}
 	} else if report != nil {
-		report(PullProgress{Stage: PullCached, Received: m.Artifact.Bytes, Total: m.Artifact.Bytes})
+		report(PullProgress{Stage: PullCached, Received: a.Bytes, Total: a.Bytes})
 	}
-	// The ID may have been registered by another process during the transfer.
-	result, err := s.db.ExecContext(ctx, `INSERT INTO models (id,manifest) VALUES (?,?)
-		ON CONFLICT(id) DO UPDATE SET manifest = excluded.manifest WHERE models.manifest = excluded.manifest`, m.ID, string(raw))
-	if err != nil {
-		return err
-	}
-	count, err := result.RowsAffected()
-	if err == nil && count == 0 {
-		return fmt.Errorf("model ID %q already refers to another manifest", m.ID)
-	}
-	return err
+	return nil
 }
 
 type cancellableReader struct {

@@ -12,12 +12,16 @@
     "source": { "type": "string" },
     "revision": { "type": "string" },
     "architecture": { "enum": ["llama", "bert", "jina-bert-v2"] },
-    "task": { "enum": ["text-generation", "embeddings", "reranking"] },
+    "task": { "enum": ["text-generation", "embeddings", "reranking", "vision-language"] },
     "backend": { "const": "llama.cpp" },
     "license": { "type": "string", "minLength": 1, "maxLength": 128 },
     "chatTemplate": { "enum": ["", "chatml", "llama3"] },
     "quantization": { "type": "string", "minLength": 1, "maxLength": 128 },
     "variantGroup": { "type": "string", "pattern": "^([a-z0-9][a-z0-9._:-]{0,79})?$" },
+    "artifact": { "$ref": "#/$defs/artifact" },
+    "projector": { "$ref": "#/$defs/artifact" }
+  },
+  "$defs": {
     "artifact": {
       "type": "object",
       "additionalProperties": false,
@@ -33,7 +37,20 @@
   "oneOf": [
     { "properties": { "task": { "const": "text-generation" }, "architecture": { "const": "llama" } } },
     { "properties": { "task": { "const": "embeddings" }, "architecture": { "const": "bert" }, "chatTemplate": { "const": "" }, "variantGroup": { "const": "" } } },
-    { "properties": { "task": { "const": "reranking" }, "architecture": { "const": "jina-bert-v2" }, "chatTemplate": { "const": "" }, "variantGroup": { "const": "" } } }
+    { "properties": { "task": { "const": "reranking" }, "architecture": { "const": "jina-bert-v2" }, "chatTemplate": { "const": "" }, "variantGroup": { "const": "" } } },
+    { "properties": { "task": { "const": "vision-language" }, "architecture": { "const": "llama" }, "chatTemplate": { "const": "" }, "variantGroup": { "const": "" } } }
+  ],
+  "allOf": [
+    {
+      "if": { "properties": { "task": { "const": "vision-language" } } },
+      "then": {
+        "required": ["projector"],
+        "if": { "properties": { "artifact": { "required": ["url"] } } },
+        "then": { "properties": { "projector": { "required": ["url"] } } },
+        "else": { "properties": { "projector": { "not": { "required": ["url"] } } } }
+      },
+      "else": { "not": { "required": ["projector"] } }
+    }
   ],
   "if": {
     "anyOf": [

@@ -18,6 +18,7 @@ const (
 	TextGeneration = "text-generation"
 	Embeddings     = "embeddings"
 	Reranking      = "reranking"
+	VisionLanguage = "vision-language"
 )
 
 var (
@@ -34,20 +35,21 @@ type Artifact struct {
 }
 
 type Manifest struct {
-	SchemaVersion int      `json:"schemaVersion"`
-	ID            string   `json:"id"`
-	Name          string   `json:"name"`
-	Publisher     string   `json:"publisher"`
-	Source        string   `json:"source,omitempty"`
-	Revision      string   `json:"revision,omitempty"`
-	Architecture  string   `json:"architecture"`
-	Task          string   `json:"task"`
-	Backend       string   `json:"backend"`
-	License       string   `json:"license"`
-	Quantization  string   `json:"quantization"`
-	VariantGroup  string   `json:"variantGroup,omitempty"`
-	ChatTemplate  string   `json:"chatTemplate,omitempty"`
-	Artifact      Artifact `json:"artifact"`
+	SchemaVersion int       `json:"schemaVersion"`
+	ID            string    `json:"id"`
+	Name          string    `json:"name"`
+	Publisher     string    `json:"publisher"`
+	Source        string    `json:"source,omitempty"`
+	Revision      string    `json:"revision,omitempty"`
+	Architecture  string    `json:"architecture"`
+	Task          string    `json:"task"`
+	Backend       string    `json:"backend"`
+	License       string    `json:"license"`
+	Quantization  string    `json:"quantization"`
+	VariantGroup  string    `json:"variantGroup,omitempty"`
+	ChatTemplate  string    `json:"chatTemplate,omitempty"`
+	Artifact      Artifact  `json:"artifact"`
+	Projector     *Artifact `json:"projector,omitempty"`
 }
 
 func ValidID(id string) bool       { return modelID.MatchString(id) }
@@ -79,10 +81,10 @@ func (m Manifest) Validate() error {
 			return errors.New("name, publisher, license, and quantization must each contain 1–128 bytes")
 		}
 	}
-	if m.Backend != "llama.cpp" || m.Artifact.Format != "gguf" ||
+	if m.Backend != "llama.cpp" ||
 		!(m.Task == TextGeneration && m.Architecture == "llama" || m.Task == Embeddings && m.Architecture == "bert" ||
-			m.Task == Reranking && m.Architecture == "jina-bert-v2") {
-		return errors.New("expected a GGUF model for llama text generation, bert embeddings, or jina-bert-v2 reranking")
+			m.Task == Reranking && m.Architecture == "jina-bert-v2" || m.Task == VisionLanguage && m.Architecture == "llama") {
+		return errors.New("expected a GGUF model for llama text generation, bert embeddings, jina-bert-v2 reranking, or llama vision-language")
 	}
 	if m.Task != TextGeneration && (m.ChatTemplate != "" || m.VariantGroup != "") {
 		return errors.New("chat templates and text variant groups require a text-generation model")
@@ -92,8 +94,19 @@ func (m Manifest) Validate() error {
 	default:
 		return errors.New("chatTemplate must be chatml or llama3 when provided")
 	}
-	if !ValidDigest(m.Artifact.SHA256) || m.Artifact.Bytes < 4 || m.Artifact.Bytes > 1<<40 {
-		return errors.New("artifact requires a lowercase SHA-256 and a size between 4 bytes and 1 TiB")
+	if err := m.Artifact.validate(); err != nil {
+		return err
+	}
+	if (m.Projector != nil) != (m.Task == VisionLanguage) {
+		return errors.New("a projector is required for vision-language models and allowed only for that task")
+	}
+	if m.Projector != nil {
+		if err := m.Projector.validate(); err != nil {
+			return fmt.Errorf("projector: %w", err)
+		}
+		if m.Projector.SHA256 == m.Artifact.SHA256 || (m.Projector.URL == "") != (m.Artifact.URL == "") {
+			return errors.New("vision models require distinct model and projector artifacts with matching URL availability")
+		}
 	}
 	if m.VariantGroup != "" && !ValidID(m.VariantGroup) {
 		return errors.New("variantGroup must be a valid model ID when provided")
@@ -105,12 +118,36 @@ func (m Manifest) Validate() error {
 	if err != nil || !hubURL(source) || source.RawQuery != "" || len(strings.Split(strings.Trim(source.Path, "/"), "/")) != 2 || !revision.MatchString(m.Revision) {
 		return errors.New("remote artifacts and variant groups require a Hugging Face repository and a full commit revision")
 	}
-	if m.Artifact.URL == "" {
+	prefix := strings.TrimSuffix(source.Path, "/") + "/resolve/" + m.Revision + "/"
+	if err := m.Artifact.validateURL(prefix); err != nil {
+		return err
+	}
+	if m.Projector != nil {
+		return m.Projector.validateURL(prefix)
+	}
+	return nil
+}
+
+func (m Manifest) TotalBytes() int64 {
+	if m.Projector != nil {
+		return m.Artifact.Bytes + m.Projector.Bytes
+	}
+	return m.Artifact.Bytes
+}
+
+func (a Artifact) validate() error {
+	if a.Format != "gguf" || !ValidDigest(a.SHA256) || a.Bytes < 4 || a.Bytes > 1<<40 {
+		return errors.New("artifact requires GGUF format, a lowercase SHA-256, and a size between 4 bytes and 1 TiB")
+	}
+	return nil
+}
+
+func (a Artifact) validateURL(prefix string) error {
+	if a.URL == "" {
 		return nil
 	}
-	artifact, err := url.Parse(m.Artifact.URL)
-	prefix := strings.TrimSuffix(source.Path, "/") + "/resolve/" + m.Revision + "/"
-	if err != nil || !hubURL(artifact) || artifact.RawQuery != "" || !strings.HasPrefix(artifact.Path, prefix) || !strings.HasSuffix(artifact.Path, ".gguf") || strings.Contains(artifact.Path, "\\") {
+	artifact, err := url.Parse(a.URL)
+	if err != nil || !hubURL(artifact) || artifact.RawQuery != "" || !strings.HasPrefix(artifact.Path, prefix) || !strings.HasSuffix(artifact.Path, ".gguf") || strings.ContainsRune(artifact.Path, '\\') {
 		return errors.New("artifact URL must identify a GGUF file at the pinned repository revision")
 	}
 	for _, part := range strings.Split(strings.TrimPrefix(artifact.Path, prefix), "/") {

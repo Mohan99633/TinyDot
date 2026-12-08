@@ -49,7 +49,7 @@ func (r Runtime) acquireEncoder(ctx context.Context, model manifest.Manifest) er
 		r.text.release()
 		return err
 	}
-	needed := uint64(model.Artifact.Bytes) + textMemoryReserve
+	needed := uint64(model.TotalBytes()) + textMemoryReserve
 	if available := r.availableMemory(); available != nil && *available < needed {
 		if resident, ok := r.worker.(interface{ KeepArtifact(string) bool }); ok && resident.KeepArtifact("") {
 			if refreshed := r.availableMemory(); refreshed != nil {

@@ -49,15 +49,19 @@ func (r OCRRequest) validate() error {
 	if len(r.Image) == 0 || len(r.Image) > MaxOCRImageBytes {
 		return fmt.Errorf("%w: expected an image up to 8 MiB", ErrInvalidRequest)
 	}
-	config, format, err := image.DecodeConfig(bytes.NewReader(r.Image))
+	return validateImage(r.Image, r.MediaType, maxOCRDimension)
+}
+
+func validateImage(data []byte, mediaType string, maxDimension int) error {
+	config, format, err := image.DecodeConfig(bytes.NewReader(data))
 	if err != nil || (format != "png" && format != "jpeg") {
 		return fmt.Errorf("%w: expected a valid PNG or JPEG image", ErrInvalidRequest)
 	}
-	if r.MediaType != "" && r.MediaType != "image/"+format {
+	if mediaType != "" && mediaType != "image/"+format {
 		return fmt.Errorf("%w: image data does not match its Content-Type", ErrInvalidRequest)
 	}
-	if config.Width < 1 || config.Height < 1 || config.Width > maxOCRDimension || config.Height > maxOCRDimension {
-		return fmt.Errorf("%w: image dimensions must be between 1 and 4096 pixels per side", ErrInvalidRequest)
+	if config.Width < 1 || config.Height < 1 || config.Width > maxDimension || config.Height > maxDimension {
+		return fmt.Errorf("%w: image dimensions must be between 1 and %d pixels per side", ErrInvalidRequest, maxDimension)
 	}
 	return nil
 }

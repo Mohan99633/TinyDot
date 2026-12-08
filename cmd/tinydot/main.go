@@ -35,7 +35,7 @@ const help = `TinyDot — All AI. All Local.
   tinydot list
   tinydot show MODEL
   tinydot estimate [--optimize exact|auto|low-memory] MODEL
-  tinydot import MANIFEST GGUF
+  tinydot import MANIFEST GGUF [PROJECTOR_GGUF]
   tinydot pull MANIFEST
   tinydot run [--max-tokens 128] [--optimize exact|auto|low-memory] MODEL PROMPT
   tinydot chat [--max-tokens 128] MODEL MESSAGE
@@ -48,6 +48,7 @@ const help = `TinyDot — All AI. All Local.
 Set TINYDOT_HOME for model data, TINYDOT_LLAMA for llama-completion, and TINYDOT_ESPEAK for eSpeak NG.
 Set TINYDOT_LLAMA_SERVER for an opt-in resident CPU worker on Linux when using serve.
 Set TINYDOT_LLAMA_EMBEDDING for optional CPU embeddings and reranking when using serve.
+Set TINYDOT_LLAMA_MTMD for optional CPU image understanding when using serve.
 Set TINYDOT_TESSERACT for optional offline OCR of English text.
 Configure TINYDOT_STT_PYTHON for PocketSphinx or TINYDOT_WHISPER_PYTHON and TINYDOT_WHISPER_MODEL_DIR for Whisper.
 `
@@ -223,8 +224,8 @@ func run(ctx context.Context, args []string) error {
 			return errors.New("usage: tinydot pull MANIFEST")
 		}
 	case "import":
-		if len(args) != 2 {
-			return errors.New("usage: tinydot import MANIFEST GGUF")
+		if len(args) < 2 || len(args) > 3 {
+			return errors.New("usage: tinydot import MANIFEST GGUF [PROJECTOR_GGUF]")
 		}
 	case "list":
 		if len(args) != 0 {
@@ -277,7 +278,9 @@ func run(ctx context.Context, args []string) error {
 		if err != nil {
 			return err
 		}
-		if action == "import" {
+		if action == "import" && len(args) == 3 {
+			err = store.InstallVision(ctx, model, args[1], args[2])
+		} else if action == "import" {
 			err = store.Install(ctx, model, args[1])
 		} else {
 			err = store.Pull(ctx, model, pullReporter(os.Stderr))
@@ -318,6 +321,9 @@ func run(ctx context.Context, args []string) error {
 		runtime := core.NewRuntime(store, textWorker, data).WithTextOptimization(profile)
 		if embedder := backend.NewLlamaEmbedding(os.Getenv("TINYDOT_LLAMA_EMBEDDING")); embedder.Available() {
 			runtime = runtime.WithEmbeddingWorker(embedder).WithRerankWorker(embedder)
+		}
+		if vision := backend.NewLlamaVision(os.Getenv("TINYDOT_LLAMA_MTMD")); vision.Available() {
+			runtime = runtime.WithVisionWorker(vision)
 		}
 		return server.Run(ctx, server.Handler(runtime, web.Assets(), options), options)
 	}

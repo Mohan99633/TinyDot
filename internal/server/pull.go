@@ -58,7 +58,7 @@ func pullHandler(pull pullModel) http.HandlerFunc {
 			return
 		}
 
-		serveEvents(w, r, pullEvent{Stage: "starting", Model: model.ID, Total: model.Artifact.Bytes}, pullEvent{Stage: "heartbeat"}, func(ctx context.Context, emit func(any)) {
+		serveEvents(w, r, pullEvent{Stage: "starting", Model: model.ID, Total: model.TotalBytes()}, pullEvent{Stage: "heartbeat"}, func(ctx context.Context, emit func(any)) {
 			streamPull(ctx, pull, model, emit)
 		})
 	}
@@ -84,5 +84,5 @@ func streamPull(ctx context.Context, pull pullModel, model manifest.Manifest, em
 		emit(pullEvent{Stage: "error", Model: model.ID, Error: "Model pull failed. Check artifact access, available storage, and the manifest checksum."})
 		return
 	}
-	emit(pullEvent{Stage: "installed", Model: model.ID, Received: model.Artifact.Bytes, Total: model.Artifact.Bytes})
+	emit(pullEvent{Stage: "installed", Model: model.ID, Received: model.TotalBytes(), Total: model.TotalBytes()})
 }

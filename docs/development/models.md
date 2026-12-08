@@ -39,6 +39,10 @@ Set `task` to `embeddings` and `architecture` to `bert` for a CLS-pooled BERT GG
 
 Set `task` to `reranking` and `architecture` to `jina-bert-v2` for a compatible GGUF rank classifier. Use `tinydot pull` to verify and install the pinned example. [Jina Reranker v1 Tiny English Q4_K_M](../../examples/jina-reranker-v1-tiny-en-q4_k_m.json)
 
+### Vision-language manifests
+
+Set `task` to `vision-language` and `architecture` to `llama` for the supported SmolVLM GGUF pairing. Declare the text model in `artifact` and the vision projector in `projector`. Each needs its own size and SHA-256. URLs for a pull must point to the same pinned Hugging Face revision. The inventory registers the model after verifying both artifacts. Retry an interrupted pull to reuse verified or partial downloads. For offline installation use `tinydot import MANIFEST MODEL_GGUF PROJECTOR_GGUF`. [SmolVLM 256M Instruct Q8_0](../../examples/smolvlm-256m-instruct-q8_0.json)
+
 ### CPU memory estimates
 
 Run `tinydot estimate MODEL` for the installed model's admission budget and available RAM, when the operating system reports it. The command reads local metadata without starting llama.cpp. It counts the full artifact size and a 512 MiB reserve. For little-endian GGUF v2 and v3 Llama models with supported scalar attention metadata, it also counts an F16 key/value cache at the worker's 2,048-token context length. For unsupported or incomplete metadata, `attentionCacheBytes` is omitted and the artifact and reserve still apply. `fits` compares the estimate with an available-memory snapshot. Actual peak memory can vary with the model and backend.

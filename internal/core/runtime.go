@@ -20,6 +20,7 @@ type Runtime struct {
 	worker           backend.TextWorker
 	embedder         backend.EmbeddingWorker
 	reranker         backend.RerankWorker
+	vision           backend.VisionWorker
 	text             *textAdmission
 	availableMemory  func() *uint64
 	textOptimization TextOptimization

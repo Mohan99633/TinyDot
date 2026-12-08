@@ -101,6 +101,8 @@ Offline English OCR is available through `tinydot ocr`, the native `/api/v1/ocr`
 
 CPU reranking is available through `/v1/rerank` with the pinned Jina BERT GGUF manifest and the existing `llama-embedding` executable. Hosted Linux x86-64 verified the 33,257,824-byte artifact against the pinned SHA-256 and ranked the relevant passage first over HTTP. Local fixture tests cover sorting, stable ties, result limits, and request and model validation. The Cloud proxy denied the artifact CDN connection. Native macOS and Windows reranking validation is pending. [Hosted reranking check](https://github.com/Mohan99633/TinyDot/actions/runs/48078754336/job/147520736348) · [Reranking API](docs/development/api.md#reranking)
 
+Single-image CPU understanding is available through `/api/v1/vision` using the pinned SmolVLM 256M Instruct model and projector. Local fixture tests cover image validation, digest rejection, and model registration only after both artifacts verify. The hosted Linux workflow exercises the pinned pair through HTTP. [Image understanding API](docs/development/api.md#image-understanding)
+
 1. Review the v0.2 CPU scope and package distribution.
 2. Validate acceleration on supported hardware and continue multimodal expansion with vision-language models.
 

@@ -18,7 +18,7 @@ type Hardware = {
   os: string; architecture: string; logicalCpus: number; runtimeThreads: number; cpuModel?: string;
   memoryTotal?: number; memoryAvailable?: number; diskAvailable?: number; acceleratorStatus: string
 }
-type Model = { id: string; name: string; license: string; quantization: string; task: 'text-generation' | 'embeddings' | 'reranking'; chatTemplate?: 'chatml' | 'llama3' | ''; artifact: { bytes: number } }
+type Model = { id: string; name: string; license: string; quantization: string; task: 'text-generation' | 'embeddings' | 'reranking' | 'vision-language'; chatTemplate?: 'chatml' | 'llama3' | ''; artifact: { bytes: number }; projector?: { bytes: number } }
 type HubModel = { id: string; pipeline_tag?: string; downloads?: number }
 
 const navigation = [
@@ -176,7 +176,7 @@ function App() {
     </div>
     return <ul className="model-list">{models.map(model => <li key={model.id}>
       <div className="list-icon"><Box size={19} /></div>
-      <div><strong>{model.name}</strong><small>{model.quantization} · {model.license} · {size(model.artifact.bytes)}{model.task === 'embeddings' && ' · Embeddings'}{model.task === 'reranking' && ' · Reranking'}</small></div>
+      <div><strong>{model.name}</strong><small>{model.quantization} · {model.license} · {size(model.artifact.bytes + (model.projector?.bytes ?? 0))}{model.task === 'embeddings' && ' · Embeddings'}{model.task === 'reranking' && ' · Reranking'}{model.task === 'vision-language' && ' · Vision'}</small></div>
       {model.task === 'text-generation' && <button className="button secondary" onClick={() => { setSelected(model.id); setView('Generate') }}>Run <ArrowRight size={14} /></button>}
     </li>)}</ul>
   }

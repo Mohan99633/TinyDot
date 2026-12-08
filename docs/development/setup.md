@@ -81,6 +81,16 @@ The same executable supports reranking. Pull the pinned Jina model into the loca
 ./bin/tinydot pull examples/jina-reranker-v1-tiny-en-q4_k_m.json
 ```
 
+## Optional CPU vision worker
+
+From the same pinned llama.cpp checkout, build `llama-mtmd-cli`. TinyDot pulls the pinned SmolVLM model and its vision projector, about 279 MB combined. Inference uses the installed pair offline. [Image understanding API](api.md#image-understanding)
+
+```sh
+cmake --build build --target llama-mtmd-cli --parallel 4
+./bin/tinydot pull examples/smolvlm-256m-instruct-q8_0.json
+TINYDOT_LLAMA_MTMD=/absolute/path/to/llama-mtmd-cli ./bin/tinydot serve
+```
+
 ## Optional OCR worker
 
 Install Tesseract and its English language data using your OS package manager. Set `TINYDOT_TESSERACT` to the absolute path of the executable. TinyDot reads the image locally and returns the recognized text as JSON.

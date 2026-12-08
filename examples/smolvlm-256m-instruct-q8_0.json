@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "smolvlm-256m-instruct:q8_0",
+  "name": "SmolVLM 256M Instruct (Q8_0)",
+  "publisher": "Hugging Face",
+  "source": "https://huggingface.co/ggml-org/SmolVLM-256M-Instruct-GGUF",
+  "revision": "b9e4379657e1450d04d02eec8e345667265b0a00",
+  "architecture": "llama",
+  "task": "vision-language",
+  "backend": "llama.cpp",
+  "license": "Apache-2.0",
+  "quantization": "Q8_0",
+  "artifact": {
+    "format": "gguf",
+    "bytes": 175054528,
+    "sha256": "2a31195d3769c0b0fd0a4906201666108834848db768af11de1d2cef7cd35e65",
+    "url": "https://huggingface.co/ggml-org/SmolVLM-256M-Instruct-GGUF/resolve/b9e4379657e1450d04d02eec8e345667265b0a00/SmolVLM-256M-Instruct-Q8_0.gguf"
+  },
+  "projector": {
+    "format": "gguf",
+    "bytes": 103769856,
+    "sha256": "7e943f7c53f0382a6fc41b6ee0c2def63ba4fded9ab8ed039cc9e2ab905e0edd",
+    "url": "https://huggingface.co/ggml-org/SmolVLM-256M-Instruct-GGUF/resolve/b9e4379657e1450d04d02eec8e345667265b0a00/mmproj-SmolVLM-256M-Instruct-Q8_0.gguf"
+  }
+}

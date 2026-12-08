@@ -72,6 +72,17 @@ curl --no-buffer --json @model.json http://localhost:8080/api/v1/models/pull
 
 Progress events include `stage`, `model`, `received` bytes, and `total` bytes. Stages include `starting`, `downloading`, `verifying`, and `cached`. Ignore `heartbeat` events. A second active HTTP pull returns 429. Disconnecting cancels the pull; retry with the same manifest to resume any saved partial transfer.
 
+## Image understanding
+
+`POST /api/v1/vision` answers one text prompt about one image with an installed vision-language model. Send `application/json` with `model`, `prompt`, and `image` as a standard base64 string. Use PNG or JPEG up to 4 MiB and 1,024 pixels per side. Prompts are limited to 1,024 UTF-8 bytes. `maxTokens` defaults to 64 and accepts 1 through 128. The response contains `model` and `text`.
+
+```sh
+python3 -c 'import base64,json,pathlib,sys; print(json.dumps({"model":"smolvlm-256m-instruct:q8_0","prompt":"What color is the object?","image":base64.b64encode(pathlib.Path(sys.argv[1]).read_bytes()).decode()}))' sample.png |
+  curl --json @- http://127.0.0.1:8080/api/v1/vision
+```
+
+The local model and projector run in an isolated CPU subprocess. Image requests share the CPU queue with chat, embeddings, and reranking. Client disconnect cancels pending or running inference. [Vision worker setup](setup.md#optional-cpu-vision-worker)
+
 ## OpenAI-compatible text
 
 The compatible routes use the same loopback base URL and remote Bearer authentication as the audio routes below.
