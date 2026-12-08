@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Added CPU embeddings for installed BERT GGUF models through `/v1/embeddings` with string and batch input.
+- Added offline CPU reranking for installed Jina BERT GGUF models through `/v1/rerank`.
 - Added optional offline English OCR for PNG and JPEG through the CLI, native API, and Web UI.
 - Added native macOS arm64 `.pkg` and Windows x86-64 `.msi` builds with checksums and hosted clean-install CPU chat verification.
 

@@ -57,6 +57,22 @@ func (w *LlamaEmbedding) Embed(ctx context.Context, request EmbeddingRequest) ([
 	if !w.Available() {
 		return nil, ErrEmbeddingUnavailable
 	}
+	output, err := w.encode(ctx, request.Artifact, request.Inputs, "--pooling", "cls", "--embd-normalize", "2", "--embd-output-format", "array")
+	if err != nil {
+		return nil, err
+	}
+	return decodeEmbeddings(output, len(request.Inputs))
+}
+
+func encoderSeparator(inputs []string) string {
+	separator := "<" + rand.Text() + ">"
+	for slices.ContainsFunc(inputs, func(input string) bool { return strings.Contains(input, separator) }) {
+		separator = "<" + rand.Text() + ">"
+	}
+	return separator
+}
+
+func (w *LlamaEmbedding) encode(ctx context.Context, artifact string, inputs []string, args ...string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, textExecutionTimeout)
 	defer cancel()
 	dir, err := os.MkdirTemp("", "tinydot-embedding-")
@@ -64,18 +80,15 @@ func (w *LlamaEmbedding) Embed(ctx context.Context, request EmbeddingRequest) ([
 		return nil, err
 	}
 	defer os.RemoveAll(dir)
-	separator := "<" + rand.Text() + ">"
-	for slices.ContainsFunc(request.Inputs, func(input string) bool { return strings.Contains(input, separator) }) {
-		separator = "<" + rand.Text() + ">"
-	}
+	separator := encoderSeparator(inputs)
 	input := filepath.Join(dir, "inputs.txt")
-	if err := os.WriteFile(input, []byte(strings.Join(request.Inputs, separator)), 0600); err != nil {
+	if err := os.WriteFile(input, []byte(strings.Join(inputs, separator)), 0600); err != nil {
 		return nil, err
 	}
-	cmd := exec.CommandContext(ctx, w.executable, "-m", request.Artifact, "--binary-file", input,
+	common := []string{"-m", artifact, "--binary-file", input,
 		"-c", "512", "-b", "512", "-ub", "512", "-t", strconv.Itoa(min(4, runtime.GOMAXPROCS(0))), "-ngl", "0",
-		"--pooling", "cls", "--embd-normalize", "2", "--embd-output-format", "array", "--embd-separator", separator,
-		"--no-escape", "--no-repack", "--offline", "--no-warmup")
+		"--embd-separator", separator, "--no-escape", "--no-repack", "--offline", "--no-warmup"}
+	cmd := exec.CommandContext(ctx, w.executable, append(common, args...)...)
 	cmd.Dir = dir
 	cmd.Env = llamaWorkerEnv(dir)
 	cmd.WaitDelay = 2 * time.Second
@@ -85,9 +98,9 @@ func (w *LlamaEmbedding) Embed(ctx context.Context, request EmbeddingRequest) ([
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}
-		return nil, fmt.Errorf("llama.cpp embedding failed: %w", err)
+		return nil, fmt.Errorf("llama.cpp encoder failed: %w", err)
 	}
-	return decodeEmbeddings(output.Bytes(), len(request.Inputs))
+	return output.Bytes(), nil
 }
 
 func decodeEmbeddings(data []byte, count int) ([][]float64, error) {

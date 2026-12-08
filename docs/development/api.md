@@ -95,6 +95,17 @@ curl --json '{"model":"bge-small-en-v1.5:q4_k_m","input":["A compass points nort
 
 Embeddings share the bounded CPU inference queue with text generation. Client disconnect cancels queued or running work. The runtime uses local assets and starts the worker in offline mode. Configure the worker before sending requests. [Embedding worker setup](setup.md#optional-cpu-embedding-worker)
 
+### Reranking
+
+`POST /v1/rerank` scores documents against a query with an installed reranking model. Send a query of up to 512 UTF-8 bytes and 1 to 16 documents of up to 1,536 UTF-8 bytes each. Each query and document pair must fit the worker's 512-token context.
+
+```sh
+curl --json '{"model":"jina-reranker-v1-tiny-en:q4_k_m","query":"What tool points north?","documents":["Bread dough rises.","A compass points north."],"top_n":1}' \
+  http://localhost:8080/v1/rerank
+```
+
+The response contains the model ID and `results` sorted by descending `relevance_score`. Each result's `index` is its zero-based position in the original input. Ties preserve input order. Omit `top_n` for all results or set it to an integer from 1 through the number of documents. Scores depend on the model. The request uses the shared CPU queue, and the worker processes the installed artifact offline. [CPU worker setup](setup.md#optional-cpu-embedding-worker)
+
 ### Text completions and chat
 
 The completion request accepts `model`, a string `prompt`, optional `max_tokens` (1–512, default 128), optional `n: 1`, and optional `stream`. Unsupported fields are rejected. The plain completion endpoint accepts one string prompt. Sampling overrides and token usage counts are outside the current text API subset. Model `created` is zero when the local inventory has no creation timestamp.

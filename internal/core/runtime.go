@@ -19,6 +19,7 @@ type Runtime struct {
 	DataDir          string
 	worker           backend.TextWorker
 	embedder         backend.EmbeddingWorker
+	reranker         backend.RerankWorker
 	text             *textAdmission
 	availableMemory  func() *uint64
 	textOptimization TextOptimization

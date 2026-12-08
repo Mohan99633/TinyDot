@@ -17,6 +17,7 @@ const (
 	Llama3Chat     = "llama3"
 	TextGeneration = "text-generation"
 	Embeddings     = "embeddings"
+	Reranking      = "reranking"
 )
 
 var (
@@ -79,11 +80,12 @@ func (m Manifest) Validate() error {
 		}
 	}
 	if m.Backend != "llama.cpp" || m.Artifact.Format != "gguf" ||
-		!(m.Task == TextGeneration && m.Architecture == "llama" || m.Task == Embeddings && m.Architecture == "bert") {
-		return errors.New("expected a llama text-generation or bert embeddings model in GGUF format")
+		!(m.Task == TextGeneration && m.Architecture == "llama" || m.Task == Embeddings && m.Architecture == "bert" ||
+			m.Task == Reranking && m.Architecture == "jina-bert-v2") {
+		return errors.New("expected a GGUF model for llama text generation, bert embeddings, or jina-bert-v2 reranking")
 	}
-	if m.Task == Embeddings && (m.ChatTemplate != "" || m.VariantGroup != "") {
-		return errors.New("embedding models cannot declare a chat template or a text variant group")
+	if m.Task != TextGeneration && (m.ChatTemplate != "" || m.VariantGroup != "") {
+		return errors.New("chat templates and text variant groups require a text-generation model")
 	}
 	switch m.ChatTemplate {
 	case "", ChatML, Llama3Chat:

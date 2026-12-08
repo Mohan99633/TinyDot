@@ -46,7 +46,7 @@ func openAIEmbeddings(runtime core.Runtime) http.HandlerFunc {
 		}
 		vectors, err := runtime.Embed(r.Context(), request.Model, inputs)
 		if err != nil {
-			status, message := embeddingFailure(err)
+			status, message := encoderFailure(err, "embedding")
 			openAIFailure(w, status, message)
 			return
 		}
@@ -70,7 +70,7 @@ func openAIEmbeddings(runtime core.Runtime) http.HandlerFunc {
 	}
 }
 
-func embeddingFailure(err error) (int, string) {
+func encoderFailure(err error, operation string) (int, string) {
 	switch {
 	case errors.Is(err, os.ErrNotExist):
 		return 404, "model is not installed; import or pull it first"
@@ -78,12 +78,12 @@ func embeddingFailure(err error) (int, string) {
 		return 400, err.Error()
 	case errors.Is(err, core.ErrTextQueueFull), errors.Is(err, core.ErrTextQueueTimeout):
 		return 429, err.Error()
-	case errors.Is(err, backend.ErrEmbeddingUnavailable), errors.Is(err, core.ErrMemory):
+	case errors.Is(err, backend.ErrEmbeddingUnavailable), errors.Is(err, backend.ErrRerankerUnavailable), errors.Is(err, core.ErrMemory):
 		return 503, err.Error()
 	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
-		return 504, "embedding request cancelled or timed out"
+		return 504, operation + " request cancelled or timed out"
 	default:
-		slog.Warn("embedding failed", "error", err)
-		return 502, "local embedding worker failed; check the model and its input token limit"
+		slog.Warn(operation+" failed", "error", err)
+		return 502, "local " + operation + " worker failed; check the model and its input token limit"
 	}
 }

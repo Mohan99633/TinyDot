@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "jina-reranker-v1-tiny-en:q4_k_m",
+  "name": "Jina Reranker v1 Tiny English (Q4_K_M)",
+  "publisher": "Jina AI",
+  "source": "https://huggingface.co/gpustack/jina-reranker-v1-tiny-en-GGUF",
+  "revision": "34fdafe5a08b64246bcbfdbf0b8a23f818baf8e3",
+  "architecture": "jina-bert-v2",
+  "task": "reranking",
+  "backend": "llama.cpp",
+  "license": "Apache-2.0",
+  "quantization": "Q4_K_M",
+  "artifact": {
+    "format": "gguf",
+    "bytes": 33257824,
+    "sha256": "4a31ab756f72581e1b457c10228abb3fa9778b15726191db5353339ed8f96aba",
+    "url": "https://huggingface.co/gpustack/jina-reranker-v1-tiny-en-GGUF/resolve/34fdafe5a08b64246bcbfdbf0b8a23f818baf8e3/jina-reranker-v1-tiny-en-Q4_K_M.gguf"
+  }
+}

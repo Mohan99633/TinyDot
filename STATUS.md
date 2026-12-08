@@ -99,7 +99,9 @@ Native installer builds are available for Apple Silicon macOS and Windows x86-64
 
 Offline English OCR is available through `tinydot ocr`, the native `/api/v1/ocr` endpoint, and the embedded Web UI. Linux Tesseract 5.5.0 passed PNG and JPEG recognition in a fresh store. Desktop and mobile Chromium passed the live OCR workflow. A controlled Chromium test verified that cancellation reaped the worker and that an explicit retry completed. A traced CLI request made no IPv4 or IPv6 connection attempts. [OCR setup](docs/development/setup.md#optional-ocr-worker) · [API](docs/development/api.md#optical-character-recognition)
 
+CPU reranking is available through `/v1/rerank` with the pinned Jina BERT GGUF manifest and the existing `llama-embedding` executable. Local fixture tests cover sorting, stable ties, result limits, and request and model validation. The Cloud proxy denied the artifact CDN connection, so the pinned-model check runs in hosted Linux CI. [Reranking API](docs/development/api.md#reranking)
+
 1. Review the v0.2 CPU scope and package distribution.
-2. Validate acceleration on supported hardware and continue multimodal expansion with vision-language models and reranking.
+2. Validate acceleration on supported hardware and continue multimodal expansion with vision-language models.
 
 See the [compatibility matrix](docs/development/compatibility.md), [threat model](SECURITY.md), and [roadmap](ROADMAP.md).

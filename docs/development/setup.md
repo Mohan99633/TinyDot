@@ -75,6 +75,12 @@ TINYDOT_LLAMA_EMBEDDING=/absolute/path/to/llama-embedding ./bin/tinydot serve
 
 The opt-in worker runs on CPU and uses CLS pooling with L2 normalization for the BERT embeddings model. TinyDot disables llama.cpp weight repacking because the pinned BGE model returned invalid vectors with repacking enabled on Apple Silicon. [Embedding request format](api.md#embeddings)
 
+The same executable supports reranking. Pull the pinned Jina model into the local store before using `/v1/rerank`. [Reranking request format](api.md#reranking)
+
+```sh
+./bin/tinydot pull examples/jina-reranker-v1-tiny-en-q4_k_m.json
+```
+
 ## Optional OCR worker
 
 Install Tesseract and its English language data using your OS package manager. Set `TINYDOT_TESSERACT` to the absolute path of the executable. TinyDot reads the image locally and returns the recognized text as JSON.

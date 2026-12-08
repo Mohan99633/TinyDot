@@ -34,12 +34,20 @@ func (r Runtime) Embed(ctx context.Context, id string, inputs []string) ([][]flo
 	if err != nil {
 		return nil, err
 	}
-	if err := r.text.acquire(ctx); err != nil {
+	if err := r.acquireEncoder(ctx, model); err != nil {
 		return nil, err
 	}
 	defer r.text.release()
+	return r.embedder.Embed(ctx, request)
+}
+
+func (r Runtime) acquireEncoder(ctx context.Context, model manifest.Manifest) error {
+	if err := r.text.acquire(ctx); err != nil {
+		return err
+	}
 	if err := ctx.Err(); err != nil {
-		return nil, err
+		r.text.release()
+		return err
 	}
 	needed := uint64(model.Artifact.Bytes) + textMemoryReserve
 	if available := r.availableMemory(); available != nil && *available < needed {
@@ -49,8 +57,9 @@ func (r Runtime) Embed(ctx context.Context, id string, inputs []string) ([][]flo
 			}
 		}
 		if *available < needed {
-			return nil, fmt.Errorf("%w (%d bytes estimated, %d available)", ErrMemory, needed, *available)
+			r.text.release()
+			return fmt.Errorf("%w (%d bytes estimated, %d available)", ErrMemory, needed, *available)
 		}
 	}
-	return r.embedder.Embed(ctx, request)
+	return nil
 }

@@ -35,6 +35,10 @@ In the Web UI, open **Installed models**, choose a trusted JSON manifest under *
 
 Set `task` to `embeddings` and `architecture` to `bert` for a CLS-pooled BERT GGUF. Use the existing import and pull commands to verify and install the artifact. The pinned BGE model is available as a manifest example. [BGE Small English v1.5 Q4_K_M](../../examples/bge-small-en-v1.5-q4_k_m.json)
 
+### Reranking manifests
+
+Set `task` to `reranking` and `architecture` to `jina-bert-v2` for a compatible GGUF rank classifier. Use `tinydot pull` to verify and install the pinned example. [Jina Reranker v1 Tiny English Q4_K_M](../../examples/jina-reranker-v1-tiny-en-q4_k_m.json)
+
 ### CPU memory estimates
 
 Run `tinydot estimate MODEL` for the installed model's admission budget and available RAM, when the operating system reports it. The command reads local metadata without starting llama.cpp. It counts the full artifact size and a 512 MiB reserve. For little-endian GGUF v2 and v3 Llama models with supported scalar attention metadata, it also counts an F16 key/value cache at the worker's 2,048-token context length. For unsupported or incomplete metadata, `attentionCacheBytes` is omitted and the artifact and reserve still apply. `fits` compares the estimate with an available-memory snapshot. Actual peak memory can vary with the model and backend.
