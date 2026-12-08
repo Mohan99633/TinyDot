@@ -73,7 +73,7 @@ cmake --build build --target llama-embedding --parallel 4
 TINYDOT_LLAMA_EMBEDDING=/absolute/path/to/llama-embedding ./bin/tinydot serve
 ```
 
-The opt-in worker runs on CPU and uses CLS pooling with L2 normalization for the BERT embeddings model. [Embedding request format](api.md#embeddings)
+The opt-in worker runs on CPU and uses CLS pooling with L2 normalization for the BERT embeddings model. TinyDot disables llama.cpp weight repacking because the pinned BGE model returned invalid vectors with repacking enabled on Apple Silicon. [Embedding request format](api.md#embeddings)
 
 ## Optional speech worker
 

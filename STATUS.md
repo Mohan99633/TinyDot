@@ -93,7 +93,9 @@ The first macOS and Windows CPU smoke runs found a crash during llama.cpp startu
 
 The first multimodal addition is local BERT GGUF embeddings through `/v1/embeddings`. The hosted Linux check passed the pinned BGE Small English v1.5 Q4_K_M download, checksum, normalization, input ordering, and single and batched 384-dimensional output. Controlled tests covered cancellation and queue recovery. Chromium verified that installed embedding models stay visible in inventory and are excluded from the Generate selector. [Hosted embedding check](https://github.com/Mohan99633/TinyDot/actions/runs/48033944529) · [API setup](docs/development/api.md#embeddings)
 
+The first cross-platform BGE run isolated an Apple Silicon result that failed vector validation. TinyDot disables llama.cpp weight repacking for embeddings. The repeat at `1bad3c6` passed on Linux x86-64, macOS arm64, and Windows x86-64 CPU, including numeric agreement between the base64 and float responses. [Three-platform embedding check](https://github.com/Mohan99633/TinyDot/actions/runs/48055988830)
+
 1. Validate macOS and Windows packaging and clean installs beyond the source-build smoke checks.
-2. Validate embeddings on macOS and Windows and acceleration on supported hardware.
+2. Validate acceleration on supported hardware.
 
 See the [compatibility matrix](docs/development/compatibility.md), [threat model](SECURITY.md), and [roadmap](ROADMAP.md).
