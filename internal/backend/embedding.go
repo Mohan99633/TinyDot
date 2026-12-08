@@ -75,7 +75,7 @@ func (w *LlamaEmbedding) Embed(ctx context.Context, request EmbeddingRequest) ([
 	cmd := exec.CommandContext(ctx, w.executable, "-m", request.Artifact, "--binary-file", input,
 		"-c", "512", "-b", "512", "-ub", "512", "-t", strconv.Itoa(min(4, runtime.GOMAXPROCS(0))), "-ngl", "0",
 		"--pooling", "cls", "--embd-normalize", "2", "--embd-output-format", "array", "--embd-separator", separator,
-		"--no-escape", "--offline", "--no-warmup")
+		"--no-escape", "--no-repack", "--offline", "--no-warmup")
 	cmd.Dir = dir
 	cmd.Env = llamaWorkerEnv(dir)
 	cmd.WaitDelay = 2 * time.Second
@@ -91,31 +91,33 @@ func (w *LlamaEmbedding) Embed(ctx context.Context, request EmbeddingRequest) ([
 }
 
 func decodeEmbeddings(data []byte, count int) ([][]float64, error) {
-	invalid := errors.New("llama.cpp returned invalid embedding vectors")
 	var rows [][]*float64
-	if err := json.Unmarshal(data, &rows); err != nil || len(rows) != count || count == 0 {
-		return nil, invalid
+	if err := json.Unmarshal(data, &rows); err != nil {
+		return nil, errors.New("llama.cpp embedding output is not a JSON array of numeric vectors")
+	}
+	if len(rows) != count || count == 0 {
+		return nil, fmt.Errorf("llama.cpp returned %d embeddings for %d inputs", len(rows), count)
 	}
 	dimensions := len(rows[0])
 	if dimensions < 1 || dimensions > 4096 {
-		return nil, invalid
+		return nil, fmt.Errorf("llama.cpp returned an unsupported embedding width of %d", dimensions)
 	}
 	vectors := make([][]float64, count)
 	for i, row := range rows {
 		if len(row) != dimensions {
-			return nil, invalid
+			return nil, fmt.Errorf("llama.cpp embedding at index %d has inconsistent width", i)
 		}
 		vector := make([]float64, dimensions)
 		var norm float64
 		for j, component := range row {
 			if component == nil {
-				return nil, invalid
+				return nil, fmt.Errorf("llama.cpp embedding at index %d has a null component", i)
 			}
 			vector[j] = *component
 			norm += *component * *component
 		}
 		if math.Abs(norm-1) > 1e-3 {
-			return nil, invalid
+			return nil, fmt.Errorf("llama.cpp embedding at index %d is not L2 normalized", i)
 		}
 		vectors[i] = vector
 	}
