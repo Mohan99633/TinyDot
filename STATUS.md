@@ -91,7 +91,9 @@ The Linux x86-64 archive shipped as v0.1.1. The published archive and checksum w
 
 The first macOS and Windows CPU smoke runs found a crash during llama.cpp startup. The pinned worker resolves a cache directory even for local offline inference. TinyDot now sets `LLAMA_CACHE` to the worker's private temporary directory. At `4ce51d2`, Apple Silicon macOS and Windows x86-64 passed the pinned SmolLM2 download and checksum, CLI chat, streamed chat, and a fresh request after client disconnect. [Native inference workflow](https://github.com/Mohan99633/TinyDot/actions/runs/47914144283)
 
+The first multimodal addition is local BERT GGUF embeddings through `/v1/embeddings`. The hosted Linux check passed the pinned BGE Small English v1.5 Q4_K_M download, checksum, normalization, input ordering, and single and batched 384-dimensional output. Controlled tests covered cancellation and queue recovery. Chromium verified that installed embedding models stay visible in inventory and are excluded from the Generate selector. [Hosted embedding check](https://github.com/Mohan99633/TinyDot/actions/runs/48033944529) · [API setup](docs/development/api.md#embeddings)
+
 1. Validate macOS and Windows packaging and clean installs beyond the source-build smoke checks.
-2. Add local CPU embeddings and validate acceleration on supported hardware.
+2. Validate embeddings on macOS and Windows and acceleration on supported hardware.
 
 See the [compatibility matrix](docs/development/compatibility.md), [threat model](SECURITY.md), and [roadmap](ROADMAP.md).
