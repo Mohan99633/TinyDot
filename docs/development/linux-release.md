@@ -1,6 +1,6 @@
 # TinyDot for Linux x86-64
 
-The archive contains the TinyDot executable, embedded Web UI, model manifest example, and license notices. The executable needs a Linux x86-64 system with a compatible glibc. Obtain the optional inference executables and model files separately using `docs/development/setup.md` from the archive.
+The archive contains the TinyDot executable, embedded Web UI, pinned model manifests, and license notices. The executable needs a Linux x86-64 system with a compatible glibc. Obtain the optional inference executables and model files separately using `docs/development/setup.md` from the archive.
 
 ## Verify and start
 

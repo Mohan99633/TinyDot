@@ -24,8 +24,8 @@ cp LICENSE NOTICE SECURITY.md CHANGELOG.md "$package/"
 cp docs/development/linux-release.md "$package/README.md"
 cp docs/development/{api,compatibility,dependencies,models,setup,troubleshooting}.md "$package/docs/development/"
 cp schemas/model-v1.schema.json "$package/schemas/"
-cp examples/smollm2-135m-instruct-q4_0.json "$package/examples/"
-cp scripts/verify-release-model.py "$package/scripts/"
+cp examples/{smollm2-135m-instruct-q4_0,bge-small-en-v1.5-q4_k_m}.json "$package/examples/"
+cp scripts/{verify-release-model,verify-embeddings}.py "$package/scripts/"
 
 cp "$(go env GOROOT)/"{LICENSE,PATENTS} "$package/licenses/go/"
 go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}}{{end}}{{end}}' ./cmd/tinydot | sort -u | while IFS= read -r module; do
