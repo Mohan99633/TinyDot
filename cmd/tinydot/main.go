@@ -42,11 +42,13 @@ const help = `TinyDot — All AI. All Local.
   tinydot unload [--port 8080] [MODEL]
   tinydot speak [--model espeak-ng] [--voice VOICE] [--format wav] TEXT > speech.wav
   tinydot transcribe [--model pocketsphinx] AUDIO
+  tinydot ocr IMAGE
   tinydot version
 
 Set TINYDOT_HOME for model data, TINYDOT_LLAMA for llama-completion, and TINYDOT_ESPEAK for eSpeak NG.
 Set TINYDOT_LLAMA_SERVER for an opt-in resident CPU worker on Linux when using serve.
 Set TINYDOT_LLAMA_EMBEDDING for the optional CPU embeddings endpoint when using serve.
+Set TINYDOT_TESSERACT for optional offline OCR of English text.
 Configure TINYDOT_STT_PYTHON for PocketSphinx or TINYDOT_WHISPER_PYTHON and TINYDOT_WHISPER_MODEL_DIR for Whisper.
 `
 
@@ -75,6 +77,8 @@ func run(ctx context.Context, args []string) error {
 		return nil
 	case "unload":
 		return unload(ctx, args)
+	case "ocr":
+		return runOCR(ctx, args)
 	case "speak":
 		flags := flag.NewFlagSet("speak", flag.ContinueOnError)
 		model := flags.String("model", backend.ESpeakModel, "speech model: espeak-ng or piper-amy")
@@ -308,6 +312,9 @@ func run(ctx context.Context, args []string) error {
 			options.CompressedSpeechAvailable = compressed
 		}
 		options.Transcribers, options.CompressedAudioAvailable = configuredTranscription()
+		if ocr := backend.NewTesseract(os.Getenv("TINYDOT_TESSERACT")); ocr.Available() {
+			options.OCR = ocr
+		}
 		runtime := core.NewRuntime(store, textWorker, data).WithTextOptimization(profile)
 		if embedder := backend.NewLlamaEmbedding(os.Getenv("TINYDOT_LLAMA_EMBEDDING")); embedder.Available() {
 			runtime = runtime.WithEmbeddingWorker(embedder)

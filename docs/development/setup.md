@@ -75,6 +75,17 @@ TINYDOT_LLAMA_EMBEDDING=/absolute/path/to/llama-embedding ./bin/tinydot serve
 
 The opt-in worker runs on CPU and uses CLS pooling with L2 normalization for the BERT embeddings model. TinyDot disables llama.cpp weight repacking because the pinned BGE model returned invalid vectors with repacking enabled on Apple Silicon. [Embedding request format](api.md#embeddings)
 
+## Optional OCR worker
+
+Install Tesseract and its English language data using your OS package manager. Set `TINYDOT_TESSERACT` to the absolute path of the executable. TinyDot reads the image locally and returns the recognized text as JSON.
+
+```sh
+TINYDOT_TESSERACT=/usr/bin/tesseract ./bin/tinydot ocr page.png
+TINYDOT_TESSERACT=/usr/bin/tesseract ./bin/tinydot serve
+```
+
+In the Web UI, open **OCR** and upload a PNG or JPEG. The API accepts the same image formats. [OCR endpoint](api.md#optical-character-recognition)
+
 ## Optional speech worker
 
 Install eSpeak NG and its matching voice data from your OS package manager. TinyDot uses `espeak-ng` on PATH by default and accepts an explicit `TINYDOT_ESPEAK` executable path. Linux validation used eSpeak NG 1.52.0. To run the optional real worker test, set `TINYDOT_TEST_ESPEAK` to the executable path and run `go test -v ./internal/backend -run TestRealSpeech`.

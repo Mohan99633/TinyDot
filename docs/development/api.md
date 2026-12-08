@@ -12,6 +12,7 @@ The UI and these endpoints share the runtime origin. The native API is versioned
 | `GET /api/v1/registry/search?q=…` | Up to 16 public Hugging Face metadata results. Sends the search term to Hugging Face. |
 | `POST /api/v1/audio/speech` | Offline speech synthesis. Accepts `{"text":"…","voice":"en-us","format":"wav"}` and returns audio bytes. |
 | `POST /api/v1/audio/transcriptions` | Offline English transcription. Accepts a raw audio body and returns `{"text":"…"}`. |
+| `POST /api/v1/ocr` | Offline English text recognition from a raw PNG or JPEG. |
 | `POST /api/v1/generate` | Buffered local text completion. Returns `{"text":"…"}`. |
 | `POST /api/v1/generate/stream` | Local text completion with live newline-delimited JSON events. |
 
@@ -50,6 +51,16 @@ curl -H 'Content-Type: audio/wav' --data-binary @recording.wav \
 Send `DELETE /api/v1/models/resident` to unload the current resident CPU model. Add `?model=MODEL` to unload only if the resident artifact matches the installed ID. If the daemon selected a smaller variant, use that variant's ID or omit the filter.
 
 The response is `{"unloaded":true}` after the worker exits, or `{"unloaded":false}` if there is no matching resident worker. An unknown model ID returns 404. Active or queued text generation returns 409. The installed files stay on disk, and the next request can load the model again.
+
+## Optical character recognition
+
+Send a PNG or JPEG as the raw request body and set the matching `Content-Type`. The image may be up to 8 MiB and 4,096 pixels per side. TinyDot returns `{"text":"…"}`. A blank image can produce an empty string.
+
+```sh
+curl -H 'Content-Type: image/png' --data-binary @page.png http://localhost:8080/api/v1/ocr
+```
+
+The endpoint handles one OCR request at a time and ends the worker when the client disconnects or the 30-second deadline expires. It returns 429 while busy and 503 when `TINYDOT_TESSERACT` is unavailable. [OCR worker setup](setup.md#optional-ocr-worker)
 
 ## Model pulls
 

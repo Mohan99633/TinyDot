@@ -21,6 +21,7 @@ import (
 )
 
 type Options struct {
+	OCR                       backend.OCRWorker
 	ESpeakSpeechAvailable     bool
 	PiperSpeechAvailable      bool
 	Host                      string
@@ -60,7 +61,7 @@ func (o Options) Validate() error {
 func Handler(runtime core.Runtime, assets fs.FS, options Options) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/v1/health", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, 200, map[string]any{"status": "ready", "version": options.Version, "inferenceAvailable": options.BackendAvailable, "embeddingsAvailable": runtime.EmbeddingsAvailable(), "speechAvailable": options.Speaker != nil, "espeakSpeechAvailable": options.ESpeakSpeechAvailable, "piperSpeechAvailable": options.PiperSpeechAvailable, "transcriptionAvailable": options.Transcribers.PocketSphinx != nil || options.Transcribers.Whisper != nil, "pocketSphinxAvailable": options.Transcribers.PocketSphinx != nil, "whisperAvailable": options.Transcribers.Whisper != nil, "compressedAudioAvailable": options.CompressedAudioAvailable, "compressedSpeechAvailable": options.CompressedSpeechAvailable})
+		writeJSON(w, 200, map[string]any{"status": "ready", "version": options.Version, "inferenceAvailable": options.BackendAvailable, "embeddingsAvailable": runtime.EmbeddingsAvailable(), "ocrAvailable": options.OCR != nil, "speechAvailable": options.Speaker != nil, "espeakSpeechAvailable": options.ESpeakSpeechAvailable, "piperSpeechAvailable": options.PiperSpeechAvailable, "transcriptionAvailable": options.Transcribers.PocketSphinx != nil || options.Transcribers.Whisper != nil, "pocketSphinxAvailable": options.Transcribers.PocketSphinx != nil, "whisperAvailable": options.Transcribers.Whisper != nil, "compressedAudioAvailable": options.CompressedAudioAvailable, "compressedSpeechAvailable": options.CompressedSpeechAvailable})
 	})
 	mux.HandleFunc("GET /api/v1/hardware", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, hardware.Detect(runtime.DataDir))
@@ -99,6 +100,7 @@ func Handler(runtime core.Runtime, assets fs.FS, options Options) http.Handler {
 	mux.HandleFunc("POST /api/v1/generate/stream", streamGenerationHandler(runtime))
 	mux.HandleFunc("POST /api/v1/audio/speech", speechHandler(options.Speaker))
 	mux.HandleFunc("POST /api/v1/audio/transcriptions", transcriptionHandler(options.Transcribers))
+	mux.HandleFunc("POST /api/v1/ocr", ocrHandler(options.OCR))
 	mux.HandleFunc("POST /v1/audio/speech", openAISpeech(options.Speaker))
 	mux.HandleFunc("POST /v1/audio/transcriptions", openAITranscription(options.Transcribers))
 	mux.HandleFunc("/v1/", func(w http.ResponseWriter, r *http.Request) {

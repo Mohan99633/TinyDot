@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { Activity, ArrowRight, ArrowUpRight, AudioLines, Box, Check, ChevronRight, CircleAlert, Cpu, Database, Globe2, HardDrive, LayoutGrid, MemoryStick, MessageSquare, Moon, Play, RefreshCw, Search, Sun, Terminal, X } from 'lucide-react'
+import { Activity, ArrowRight, ArrowUpRight, AudioLines, Box, Check, ChevronRight, CircleAlert, Cpu, Database, Globe2, HardDrive, LayoutGrid, MemoryStick, MessageSquare, Moon, Play, RefreshCw, ScanText, Search, Sun, Terminal, X } from 'lucide-react'
 import { createRoot } from 'react-dom/client'
 import { Chat } from './Chat'
 import { Speech } from './Speech'
 import { Transcription } from './Transcription'
 import { ModelPull } from './ModelPull'
+import { OCR } from './OCR'
 import { readNDJSON } from './streams'
 import './style.css'
 
 type GenerationEvent = { stage: 'starting' | 'heartbeat' | 'delta' | 'completed' | 'error'; text?: string; error?: string }
 
-type View = 'Overview' | 'Installed models' | 'Model hub' | 'Generate' | 'Chat' | 'Speech'
-type Health = { status: string; version: string; inferenceAvailable: boolean; speechAvailable?: boolean; espeakSpeechAvailable?: boolean; piperSpeechAvailable?: boolean; compressedSpeechAvailable?: boolean; transcriptionAvailable?: boolean; pocketSphinxAvailable?: boolean; whisperAvailable?: boolean; compressedAudioAvailable?: boolean }
+type View = 'Overview' | 'Installed models' | 'Model hub' | 'Generate' | 'Chat' | 'Speech' | 'OCR'
+type Health = { status: string; version: string; inferenceAvailable: boolean; ocrAvailable?: boolean; speechAvailable?: boolean; espeakSpeechAvailable?: boolean; piperSpeechAvailable?: boolean; compressedSpeechAvailable?: boolean; transcriptionAvailable?: boolean; pocketSphinxAvailable?: boolean; whisperAvailable?: boolean; compressedAudioAvailable?: boolean }
 type Hardware = {
   os: string; architecture: string; logicalCpus: number; runtimeThreads: number; cpuModel?: string;
   memoryTotal?: number; memoryAvailable?: number; diskAvailable?: number; acceleratorStatus: string
@@ -27,6 +28,7 @@ const navigation = [
   { name: 'Generate', icon: Terminal },
   { name: 'Chat', icon: MessageSquare },
   { name: 'Speech', icon: AudioLines },
+  { name: 'OCR', icon: ScanText },
 ] as const
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
@@ -243,6 +245,7 @@ function App() {
         </section>}
         <div hidden={view !== 'Chat'}><Chat models={models} ready={!!health?.inferenceAvailable} onModels={() => setView('Installed models')} /></div>
         {view === 'Speech' && <><Speech espeak={!!(health?.espeakSpeechAvailable ?? health?.speechAvailable)} piper={!!health?.piperSpeechAvailable} compressed={!!health?.compressedSpeechAvailable} /><Transcription pocket={!!(health?.pocketSphinxAvailable ?? health?.transcriptionAvailable)} whisper={!!health?.whisperAvailable} compressed={!!health?.compressedAudioAvailable} /></>}
+        {view === 'OCR' && <OCR available={!!health?.ocrAvailable} />}
         {view === 'Generate' && <section className="panel view-panel">
           <div className="panel-header"><h2>Text generation</h2><Terminal size={19} /></div>
           {textModels.length === 0 && notice('Import a text-generation model to start generating.')}

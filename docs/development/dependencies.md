@@ -13,6 +13,7 @@
 | [eSpeak NG](https://github.com/espeak-ng/espeak-ng) | Optional external CPU speech synthesis worker | GPL-3.0-or-later. The executable and its voice data are installed separately. |
 
 | [PocketSphinx](https://github.com/cmusphinx/pocketsphinx) | Optional Python CPU speech recognition worker and bundled English acoustic assets | BSD-style upstream license. Review package notices before redistribution. |
+| [Tesseract](https://github.com/tesseract-ocr/tesseract) | Optional offline OCR worker with separately installed English language data | Apache-2.0. TinyDot packages ship the interface. Configure the worker and language data separately. |
 
 | [FFmpeg](https://ffmpeg.org/) | Optional external audio decoder and encoder | LGPL or GPL, depending on build configuration. TinyDot does not distribute the executable. |
 
