@@ -12,7 +12,10 @@ on:
       - internal/core/**
       - internal/server/openai_chat.go
       - internal/server/openai_text.go
+      - scripts/package-native.sh
+      - scripts/stage-package.sh
       - scripts/verify-release-model.py
+      - scripts/write-wix-manifest.py
 
 permissions:
   contents: read
@@ -25,8 +28,10 @@ jobs:
         include:
           - runner: macos-latest
             extension: ''
+            installer: macos-arm64.pkg
           - runner: windows-latest
             extension: .exe
+            installer: windows-x86_64.msi
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 25
     defaults:
@@ -35,7 +40,7 @@ jobs:
     env:
       CGO_ENABLED: '1'
       LLAMA_REVISION: b97ebdc98f6053604a19d861c08d8087601b96e0
-      TINYDOT_BINARY: bin/tinydot${{ matrix.extension }}
+      VERSION: '0.2.0'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -51,12 +56,52 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Build TinyDot with the embedded UI
+      - name: Install WiX for the Windows installer build
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $tools = Join-Path $env:RUNNER_TEMP 'tinydot-wix'
+          dotnet tool install wix --version 5.0.2 --tool-path $tools
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Add-Content -Path $env:GITHUB_PATH -Value $tools -Encoding utf8
+      - name: Build native installer and verify checksum
         run: |
           npm --prefix web ci --no-fund
           npm --prefix web run build
-          go build -trimpath -o "$TINYDOT_BINARY" ./cmd/tinydot
-          "./$TINYDOT_BINARY" doctor
+          bash scripts/package-native.sh "$VERSION"
+          python - "bin/tinydot-$VERSION-${{ matrix.installer }}" <<'PY'
+          import hashlib
+          from pathlib import Path
+          import sys
+
+          artifact = Path(sys.argv[1])
+          with artifact.open('rb') as source:
+              digest = hashlib.file_digest(source, 'sha256').hexdigest()
+          if artifact.with_suffix(artifact.suffix + '.sha256').read_text() != f'{digest}  {artifact.name}\n':
+              raise SystemExit('Installer checksum mismatch')
+          PY
+      - name: Install the Apple Silicon package
+        if: runner.os == 'macOS'
+        run: |
+          test ! -e /usr/local/bin/tinydot
+          sudo installer -pkg "bin/tinydot-$VERSION-macos-arm64.pkg" -target /
+          pkgutil --pkg-info org.tinydot.runtime
+          test "$(/usr/local/bin/tinydot version)" = "$VERSION"
+          echo 'TINYDOT_BINARY=/usr/local/bin/tinydot' >> "$GITHUB_ENV"
+          echo 'INSTALL_ROOT=/usr/local/share/tinydot' >> "$GITHUB_ENV"
+      - name: Install the Windows x86-64 MSI
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:ProgramFiles 'TinyDot'
+          $binary = Join-Path $root 'tinydot.exe'
+          if (Test-Path $binary) { throw 'TinyDot already exists on the clean runner.' }
+          $installer = (Resolve-Path "bin/tinydot-$env:VERSION-windows-x86_64.msi").Path
+          $install = Start-Process msiexec.exe -ArgumentList @('/i', "`"$installer`"", '/qn', '/norestart') -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "Windows Installer returned $($install.ExitCode)." }
+          if ((& $binary version) -ne $env:VERSION) { throw 'The installed TinyDot version does not match.' }
+          Add-Content -Path $env:GITHUB_ENV -Value "TINYDOT_BINARY=$binary" -Encoding utf8
+          Add-Content -Path $env:GITHUB_ENV -Value "INSTALL_ROOT=$root" -Encoding utf8
       - name: Build the pinned CPU worker
         run: |
           git clone --depth 1 --branch b8999 https://github.com/ggml-org/llama.cpp.git "$RUNNER_TEMP/llama.cpp"
@@ -74,7 +119,9 @@ jobs:
             exit 1
           fi
           export TINYDOT_LLAMA="$(python -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).resolve())' "$worker")"
-          if ! python -B scripts/verify-release-model.py "$TINYDOT_BINARY" examples/smollm2-135m-instruct-q4_0.json \
+          test -f "$INSTALL_ROOT/README.md"
+          test -f "$INSTALL_ROOT/licenses/npm/react/LICENSE"
+          if ! python -B "$INSTALL_ROOT/scripts/verify-release-model.py" "$TINYDOT_BINARY" "$INSTALL_ROOT/examples/smollm2-135m-instruct-q4_0.json" \
             --streaming > native-cpu-verification.json 2> native-cpu-verification.log; then
             cat native-cpu-verification.log >&2
             python - <<'PY'
@@ -96,13 +143,23 @@ jobs:
           from pathlib import Path
 
           report = json.loads(Path('native-cpu-verification.json').read_text())
-          print(f"::notice title=Native CPU inference verified::"
+          print(f"::notice title=Native installer and CPU inference verified::"
                 f"{report['platform']} {report['architecture']}. Verified {report['verifiedArtifactBytes']} model bytes. "
                 f"CLI, streamed chat, and a new request after client disconnect passed.")
           PY
+      - name: Verify the Windows MSI uninstall
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $installer = (Resolve-Path "bin/tinydot-$env:VERSION-windows-x86_64.msi").Path
+          $uninstall = Start-Process msiexec.exe -ArgumentList @('/x', "`"$installer`"", '/qn', '/norestart') -Wait -PassThru
+          if ($uninstall.ExitCode -ne 0 -or (Test-Path $env:TINYDOT_BINARY)) { throw 'TinyDot did not uninstall cleanly.' }
       - uses: actions/upload-artifact@v4
         with:
           name: native-cpu-${{ matrix.runner }}
-          path: native-cpu-verification.json
+          path: |
+            native-cpu-verification.json
+            bin/tinydot-${{ env.VERSION }}-${{ matrix.installer }}
+            bin/tinydot-${{ env.VERSION }}-${{ matrix.installer }}.sha256
           if-no-files-found: error
           retention-days: 7
