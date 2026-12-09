@@ -23,8 +23,14 @@ The release scope is local text generation and chat, text-to-speech, and speech-
 - The executable serves the API and Web UI on the same loopback port. The supported workflows pass their release checks, including cancellation, model unloading, and HTTP access controls.
 - The Linux archive starts from a clean environment and includes checksums, license notices, and setup instructions.
 
-## After v0.1
+## Remaining engineering phases
 
-1. Validate Windows and macOS packages and GPU and Apple Silicon backends on real hardware. Extend resource management with explicit model lifecycle commands, broader optimization profiles, and measured performance.
-2. Add embeddings, vision, image and video generation, and voice cloning. Expand speech coverage and model compatibility with licensed and reproducible fixtures.
-3. Add pipelines, plugin and SDK surfaces, contributor tools, and broader distribution support.
+The Linux CPU MVP and its v0.1.1 update have shipped. The current review work covers the v0.2 CPU increment. Finish its distribution and verification before expanding the supported release scope. [Current evidence](STATUS.md) · [Platform and model compatibility](docs/development/compatibility.md)
+
+| Phase | Evidence so far | Remaining completion gates |
+| --- | --- | --- |
+| 3. Hardware intelligence | CPU admission, memory pressure recovery, installed quantization selection, resident worker unloading, and a pinned CPU chat benchmark | Validate accelerator detection and offloading on supported devices. Measure resource use and document the behavior of each supported execution profile. |
+| 4. Multimodal expansion | Offline speech, OCR, embeddings, reranking, and single-image understanding with pinned models | Exercise supported workflows on their release platforms. Add real-model image generation, voice cloning, and broader audio coverage with licensed fixtures and reproducible checks. |
+| 5. Universal ecosystem | Pinned model manifests and documented local HTTP endpoints | Add pipeline execution and its editor, a backend plugin SDK, community manifest workflows, and supported developer SDKs. |
+| 6. Advanced computation | CPU baseline for comparing future backends | Implement and validate video and music generation, advanced audio processing, additional accelerators, and multi-GPU inference. |
+| 7. Production maturity | Published Linux archives and unsigned macOS and Windows installers tested on hosted runners | Complete release packaging and signing, compatibility testing on real hardware, stable API coverage, security review, performance comparisons, and release documentation. |

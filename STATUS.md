@@ -1,8 +1,8 @@
 # TinyDot status
 
-**Current milestone:** The Phase 2 Linux x86-64 CPU MVP shipped as [TinyDot v0.1.0](https://github.com/Mohan99633/TinyDot/releases/tag/v0.1.0) on December 7, 2026. The release tag points to verified commit `f484fd9`. An [approved GitHub Actions run](https://github.com/Mohan99633/TinyDot/actions/runs/47778369152) built the Linux archive from that commit, verified the asset digests, and published the release. See the [seven-day release plan](ROADMAP.md).
+**Latest published release:** TinyDot v0.1.1 for Linux x86-64 CPU. The Phase 2 MVP shipped as v0.1.0 and was updated after the first public-model benchmark. [TinyDot v0.1.1](https://github.com/Mohan99633/TinyDot/releases/tag/v0.1.1) · [Seven-day release plan](ROADMAP.md)
 
-**Candidate:** Use `make package-linux VERSION=0.1.0` at `f484fd9` to produce the archive and SHA-256 file under `bin/`. The public model passed on the hosted runner. This Cloud instance still denies access to the model CDN.
+**Current development:** The v0.2 CPU review adds embeddings, reranking, OCR, and image understanding alongside unsigned native installers. Hardware acceleration, additional modalities, and the backend plugin and pipeline ecosystem remain in the engineering roadmap. [Remaining phases](ROADMAP.md#remaining-engineering-phases)
 
 ## Implemented
 
