@@ -109,6 +109,8 @@ The v0.2.0-rc.3 Linux x86-64 candidate built twice with the same SHA-256 (`38df5
 
 The macOS BGE regression recurred with invalid worker output. The CPU verification build switched to the default GGML kernels by disabling BLAS and Apple Accelerate. BGE, Jina, and SmolVLM passed in the first macOS run with that build. [Prior failure](https://github.com/Mohan99633/TinyDot/actions/runs/48271967975/job/148191839635) · [Portable CPU check](https://github.com/Mohan99633/TinyDot/actions/runs/48273050209)
 
+The first local pipeline uses BGE embeddings to shortlist passages and Jina reranking to order them through `POST /api/v1/pipelines/retrieval`. Hosted Linux x86-64 CPU verification pulled the pinned models and returned the relevant compass passage first. A local daemon smoke test verified that the reranker receives only the shortlist and that the response preserves original document indices. [Pipeline API](docs/development/api.md#local-retrieval-pipeline) · [Real-model verification](https://github.com/Mohan99633/TinyDot/actions/runs/48285972047/job/148240615353)
+
 1. Review the v0.2 CPU scope and package distribution.
 2. Validate acceleration on supported hardware and continue multimodal expansion.
 3. Extend local pipelines beyond the fixed retrieval workflow with reusable definitions and orchestration.
