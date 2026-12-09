@@ -3,9 +3,31 @@ package backend
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 )
+
+func TestMalformedEmbeddingBatchRecoversInOrder(t *testing.T) {
+	inputs := []string{"first", "second"}
+	var calls []string
+	encode := func(_ context.Context, batch []string) ([]byte, error) {
+		calls = append(calls, strings.Join(batch, ","))
+		switch {
+		case len(batch) > 1:
+			return []byte(`[[1,0],[0`), nil
+		case batch[0] == "first":
+			return []byte(`[[1,0]]`), nil
+		default:
+			return []byte(`[[0,1]]`), nil
+		}
+	}
+	vectors, err := embedWithRecovery(t.Context(), inputs, true, encode)
+	if err != nil || !slices.Equal(calls, []string{"first,second", "first", "second"}) || len(vectors) != 2 ||
+		!slices.Equal(vectors[0], []float64{1, 0}) || !slices.Equal(vectors[1], []float64{0, 1}) {
+		t.Fatalf("calls = %v, vectors = %v, error = %v", calls, vectors, err)
+	}
+}
 
 func TestEmbeddingRetriesMalformedOutputWithinBudget(t *testing.T) {
 	for _, test := range []struct {

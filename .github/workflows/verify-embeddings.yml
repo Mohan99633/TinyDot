@@ -119,7 +119,9 @@ jobs:
                 f"{report['dimensions']}-dimensional vectors, normalization, input order, and float/base64 equivalence.")
           log = Path('embeddings-verification.log').read_text(errors='replace')
           retries = sum('recovered malformed embedding output' in line for line in log.splitlines())
-          print(f"::notice title=BGE recoveries::{retries} successful requests needed a fresh worker after malformed JSON.")
+          batches = sum('recovered malformed embedding batch' in line for line in log.splitlines())
+          print(f"::notice title=BGE recoveries::{batches} malformed batches recovered via individual inputs. "
+                f"{retries} individual encodes recovered via a fresh worker.")
           PY
       - name: Verify pinned Jina model reranking over HTTP
         if: ${{ !cancelled() && steps.embedding-worker.outcome == 'success' }}

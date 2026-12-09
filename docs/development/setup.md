@@ -76,7 +76,7 @@ TINYDOT_LLAMA_EMBEDDING=/absolute/path/to/llama-embedding ./bin/tinydot serve
 
 The opt-in worker runs on CPU and uses CLS pooling with L2 normalization for the BERT embeddings model. The CPU verification build disables BLAS and Apple's Accelerate framework to use the default GGML kernels across platforms. TinyDot also disables weight repacking when launching the worker. [Embedding request format](api.md#embeddings)
 
-The pinned macOS worker can exit successfully with incomplete JSON. TinyDot gives malformed JSON up to three attempts with fresh worker processes under the original request deadline. Every response still has to pass the normal vector shape and normalization checks.
+The pinned macOS worker can exit successfully with incomplete JSON. If batch output is malformed, TinyDot retries the inputs individually and preserves their original order. Each individual input can make up to three attempts within the original request deadline. Every returned vector still has to pass the shape and normalization checks.
 
 The same executable supports reranking. Pull the pinned Jina model into the local store before using `/v1/rerank`. [Reranking request format](api.md#reranking)
 

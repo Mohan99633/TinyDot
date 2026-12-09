@@ -61,14 +61,36 @@ func (w *LlamaEmbedding) Embed(ctx context.Context, request EmbeddingRequest) ([
 	}
 	ctx, cancel := context.WithTimeout(ctx, textExecutionTimeout)
 	defer cancel()
+	return embedWithRecovery(ctx, request.Inputs, runtime.GOOS == "darwin", func(ctx context.Context, inputs []string) ([]byte, error) {
+		return w.encode(ctx, request.Artifact, inputs, "--pooling", "cls", "--embd-normalize", "2", "--embd-output-format", "array")
+	})
+}
+
+func embedWithRecovery(ctx context.Context, inputs []string, recoverMalformed bool, encode func(context.Context, []string) ([]byte, error)) ([][]float64, error) {
 	attempts := 1
-	if runtime.GOOS == "darwin" {
-		// The pinned macOS worker can exit successfully with incomplete JSON.
+	if recoverMalformed && len(inputs) == 1 {
 		attempts = 3
 	}
-	return embedWithRetry(ctx, len(request.Inputs), attempts, func(ctx context.Context) ([]byte, error) {
-		return w.encode(ctx, request.Artifact, request.Inputs, "--pooling", "cls", "--embd-normalize", "2", "--embd-output-format", "array")
+	vectors, err := embedWithRetry(ctx, len(inputs), attempts, func(ctx context.Context) ([]byte, error) {
+		return encode(ctx, inputs)
 	})
+	if !recoverMalformed || len(inputs) == 1 || !errors.Is(err, errMalformedEmbedding) {
+		return vectors, err
+	}
+	// The pinned macOS worker can return truncated batch output. Keep the
+	// normal fast path and isolate the inputs if the original batch fails.
+	vectors = make([][]float64, len(inputs))
+	for i, input := range inputs {
+		rows, err := embedWithRetry(ctx, 1, 3, func(ctx context.Context) ([]byte, error) {
+			return encode(ctx, []string{input})
+		})
+		if err != nil {
+			return nil, err
+		}
+		vectors[i] = rows[0]
+	}
+	slog.Info("recovered malformed embedding batch with individual inputs", "inputs", len(inputs))
+	return vectors, nil
 }
 
 func embedWithRetry(ctx context.Context, count, attempts int, encode func(context.Context) ([]byte, error)) ([][]float64, error) {
