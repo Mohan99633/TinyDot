@@ -154,7 +154,6 @@ class PipelinesWebTests(unittest.TestCase):
             "    assert '[2]\\nA compass points north.' in prompt\n"
             "    print('A compass points north [2].')\n"
             "elif args[args.index('--pooling')+1] == 'cls':\n"
-            "    assert args[args.index('--flash-attn')+1] == 'off'\n"
             f"    marker = pathlib.Path({str(root / 'worker-started')!r})\n"
             "    if not marker.exists():\n"
             "        marker.touch()\n"

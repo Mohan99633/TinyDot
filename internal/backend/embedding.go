@@ -57,9 +57,7 @@ func (w *LlamaEmbedding) Embed(ctx context.Context, request EmbeddingRequest) ([
 	if !w.Available() {
 		return nil, ErrEmbeddingUnavailable
 	}
-	// Keep BERT embeddings on the unfused attention path. The CPU worker's
-	// automatic attention selection has returned malformed BGE vectors on macOS.
-	output, err := w.encode(ctx, request.Artifact, request.Inputs, "--flash-attn", "off", "--pooling", "cls", "--embd-normalize", "2", "--embd-output-format", "array")
+	output, err := w.encode(ctx, request.Artifact, request.Inputs, "--pooling", "cls", "--embd-normalize", "2", "--embd-output-format", "array")
 	if err != nil {
 		return nil, err
 	}
