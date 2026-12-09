@@ -119,6 +119,10 @@ Saved retrieval pipelines can optionally answer from up to three reranked passag
 
 The Pipelines workspace can re-import exported definition JSON and identify missing models by stage. Chromium verified export and re-import, rejection of malformed and oversized files, preservation of an existing definition on ID conflict, and disabled execution until required models are installed. [Pipeline import](docs/development/api.md#saved-retrieval-pipelines)
 
+The hosted Apple Silicon macOS BGE test reproduced truncated JSON with Flash Attention disabled and with a synchronous stdout patch. Retrying the same batch also exhausted its attempt limit. The runtime now re-encodes a malformed batch one input at a time on macOS, preserving order under the original request deadline. The new check completed 72 real HTTP requests across 24 rounds and recovered one malformed batch. The underlying worker defect remains unconfirmed. [Retry-only failure](https://github.com/Mohan99633/TinyDot/actions/runs/48360300181/job/148504720778) · [Verified fallback](https://github.com/Mohan99633/TinyDot/actions/runs/48361578696/job/148509257381)
+
+The Linux x86-64 `v0.2.0-rc.4` candidate at `0dd5eea` built reproducibly with SHA-256 `90667eec04f85b9eef1f5557ec73f7b921d113f2d4d9d928929cf58fc45bfc04`. The extracted archive passed both Chromium fixture workflows and its binary advisory scan. Standard CI passed on Linux, macOS, and Windows. The candidate is staged locally for release review. [Build and test matrix](https://github.com/Mohan99633/TinyDot/actions/runs/48361578700)
+
 1. Review the v0.2 CPU scope and package distribution.
 2. Validate acceleration on supported hardware and continue multimodal expansion.
 3. Extend the retrieval workspace to additional typed stages and a general workflow editor.
