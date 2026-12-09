@@ -14,6 +14,8 @@ import (
 	"github.com/Mohan99633/TinyDot/internal/pipeline"
 )
 
+const retrievalTimeout = 2 * time.Minute
+
 type RetrievalRequest struct {
 	EmbeddingModel string   `json:"embeddingModel"`
 	RerankingModel string   `json:"rerankingModel"`
@@ -55,7 +57,7 @@ func (r Runtime) Retrieve(ctx context.Context, request RetrievalRequest) ([]Retr
 		return nil, fmt.Errorf("%w: topN must be between 1 and candidateCount", backend.ErrInvalidRequest)
 	}
 
-	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+	ctx, cancel := context.WithTimeout(ctx, retrievalTimeout)
 	defer cancel()
 	rankingModel, err := r.rankingModel(ctx, request.RerankingModel)
 	if err != nil {

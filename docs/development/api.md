@@ -109,6 +109,12 @@ curl --json '{"query":"What tool points north?","documents":["Bread dough rises.
 
 Open **Pipelines** in the embedded Web UI to select the installed models, set the shortlist and result limits, and save a definition. Select a saved pipeline, enter a query and one passage per line, then run it to see the ranked passages and both scores. The workspace can cancel an active run, download definition JSON, and delete a saved definition.
 
+#### Optional answer stage
+
+Add `"answerModel":"smollm2-135m-instruct:q4_0"` to a saved definition or choose an installed **Answer model** in the workspace. It must be a local text-generation model with a supported chat template. TinyDot sends the query and up to three top-ranked passages to the configured text worker. The answer budget is 96 tokens, and the two-minute deadline covers all stages.
+
+The run response includes `answer.model` and `answer.status`. A `cited` answer includes `text` and `citations`, a list of zero-based indices into the original input passages. The bracketed references in the answer text are one-based for display. TinyDot checks that each numeric reference points to a passage supplied to the answer stage. This check establishes passage identity only. The model can still draw inaccurate conclusions from that passage. `insufficient_context` reports explicit abstention. `unverified` withholds generated text that contains missing or out-of-range citations. Ranked passages remain available in either case.
+
 ## OpenAI-compatible text
 
 The compatible routes use the same loopback base URL and remote Bearer authentication as the audio routes below.

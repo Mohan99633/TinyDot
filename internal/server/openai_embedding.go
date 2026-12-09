@@ -78,7 +78,7 @@ func encoderFailure(err error, operation string) (int, string) {
 		return 400, err.Error()
 	case errors.Is(err, core.ErrTextQueueFull), errors.Is(err, core.ErrTextQueueTimeout):
 		return 429, err.Error()
-	case errors.Is(err, backend.ErrEmbeddingUnavailable), errors.Is(err, backend.ErrRerankerUnavailable), errors.Is(err, core.ErrMemory):
+	case errors.Is(err, backend.ErrUnavailable), errors.Is(err, backend.ErrEmbeddingUnavailable), errors.Is(err, backend.ErrRerankerUnavailable), errors.Is(err, core.ErrMemory):
 		return 503, err.Error()
 	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
 		return 504, operation + " request cancelled or timed out"

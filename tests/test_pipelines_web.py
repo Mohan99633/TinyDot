@@ -59,6 +59,7 @@ class PipelinesWebTests(unittest.TestCase):
         page.get_by_role("textbox", name="Pipeline ID").fill("docs-1")
         expect(page.get_by_role("combobox", name="Embedding model")).to_have_value("fixture-embed")
         expect(page.get_by_role("combobox", name="Reranking model")).to_have_value("fixture-rank")
+        page.get_by_role("combobox", name="Answer model").select_option("fixture-answer")
         page.get_by_role("button", name="Save pipeline").click()
         expect(page.get_by_role("combobox", name="Saved pipeline")).to_have_value("docs-1")
 
@@ -83,12 +84,15 @@ class PipelinesWebTests(unittest.TestCase):
         heading = page.get_by_role("heading", name="Ranked passages")
         expect(heading).to_be_visible()
         expect(page.locator(".pipeline-results li").first).to_contain_text("A compass points north.")
+        expect(page.get_by_text("A compass points north [2].", exact=True)).to_be_visible()
+        expect(page.get_by_text("Cited passages 2", exact=True)).to_be_visible()
         self.assertEqual(len(requests), 2)
         with page.expect_download() as transfer:
             page.get_by_role("link", name="Export JSON").click()
         definition = json.loads(Path(transfer.value.path()).read_text())
         self.assertEqual(definition["id"], "docs-1")
         self.assertEqual(definition["candidateCount"], 8)
+        self.assertEqual(definition["answerModel"], "fixture-answer")
         self.assertNotIn("query", definition)
         self.assertNotIn("documents", definition)
 
@@ -107,7 +111,11 @@ class PipelinesWebTests(unittest.TestCase):
             "import pathlib, sys, time\n"
             "args = sys.argv[1:]\n"
             "assert '--offline' in args\n"
-            "if args[args.index('--pooling')+1] == 'cls':\n"
+            "if '--pooling' not in args:\n"
+            "    prompt = pathlib.Path(args[args.index('-f')+1]).read_text()\n"
+            "    assert '[2]\\nA compass points north.' in prompt\n"
+            "    print('A compass points north [2].')\n"
+            "elif args[args.index('--pooling')+1] == 'cls':\n"
             f"    marker = pathlib.Path({str(root / 'worker-started')!r})\n"
             "    if not marker.exists():\n"
             "        marker.touch()\n"
@@ -117,8 +125,9 @@ class PipelinesWebTests(unittest.TestCase):
             "    print('0.8\\n0.1')\n"
         )
         worker.chmod(0o700)
-        env = dict(os.environ, TINYDOT_HOME=str(root / "store"), TINYDOT_LLAMA_EMBEDDING=str(worker))
-        for name, task, arch in (("fixture-embed", "embeddings", "bert"), ("fixture-rank", "reranking", "jina-bert-v2")):
+        env = dict(os.environ, TINYDOT_HOME=str(root / "store"), TINYDOT_LLAMA_EMBEDDING=str(worker), TINYDOT_LLAMA=str(worker))
+        for name, task, arch in (("fixture-embed", "embeddings", "bert"), ("fixture-rank", "reranking", "jina-bert-v2"),
+                                 ("fixture-answer", "text-generation", "llama")):
             payload = ("GGUF" + name).encode()
             artifact = root / (name + ".gguf")
             artifact.write_bytes(payload)
@@ -127,6 +136,7 @@ class PipelinesWebTests(unittest.TestCase):
                 "schemaVersion": 1, "id": name, "name": name, "publisher": "Fixture",
                 "architecture": arch, "task": task, "backend": "llama.cpp",
                 "license": "Apache-2.0", "quantization": "fixture",
+                **({"chatTemplate": "chatml"} if task == "text-generation" else {}),
                 "artifact": {"format": "gguf", "bytes": len(payload), "sha256": hashlib.sha256(payload).hexdigest()},
             }))
             subprocess.run([BINARY, "import", manifest, artifact], env=env, check=True)

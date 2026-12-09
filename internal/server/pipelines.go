@@ -67,12 +67,13 @@ func registerSavedPipelines(mux *http.ServeMux, runtime core.Runtime) {
 		if !readPipelineJSON(w, r, &input, "expected one pipeline run with query and documents", 64<<10) {
 			return
 		}
-		candidates := min(definition.CandidateCount, len(input.Documents))
-		top := min(definition.TopN, candidates)
-		runRetrieval(w, r, runtime, core.RetrievalRequest{
-			EmbeddingModel: definition.EmbeddingModel, RerankingModel: definition.RerankingModel,
-			Query: input.Query, Documents: input.Documents, CandidateCount: &candidates, TopN: &top,
-		})
+		run, err := runtime.RunSavedRetrieval(r.Context(), definition, input.Query, input.Documents)
+		if err != nil {
+			status, message := encoderFailure(err, "retrieval")
+			failure(w, status, message)
+			return
+		}
+		writeJSON(w, http.StatusOK, run)
 	})
 }
 

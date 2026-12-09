@@ -30,7 +30,25 @@ func (f retrievalEmbedder) Embed(ctx context.Context, request backend.EmbeddingR
 }
 
 func TestRetrievalPipelineHTTP(t *testing.T) {
-	runtime := streamingRuntime(t, unusedWorker{})
+	var answerText string
+	answerWorker := generationTestWorker(func(_ context.Context, request backend.TextRequest) (string, error) {
+		if !strings.Contains(request.Prompt, "[3]\nnavigation") ||
+			!strings.Contains(request.Prompt, "[4]\nsail") ||
+			strings.Contains(request.Prompt, "bread") || strings.Contains(request.Prompt, "[2]\nnorth") {
+			t.Fatalf("answer prompt contains the wrong passages: %q", request.Prompt)
+		}
+		return answerText, nil
+	})
+	runtime := streamingRuntime(t, answerWorker)
+	chat, chatPayload := pullFixture()
+	chat.ID, chat.ChatTemplate = "answer", manifest.ChatML
+	chatPath := filepath.Join(t.TempDir(), "answer.gguf")
+	if err := os.WriteFile(chatPath, chatPayload, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := runtime.Store.Install(t.Context(), chat, chatPath); err != nil {
+		t.Fatal(err)
+	}
 	for i, task := range []string{manifest.Embeddings, manifest.Reranking} {
 		model, payload := pullFixture()
 		payload = append(payload, byte(i))
@@ -117,6 +135,37 @@ func TestRetrievalPipelineHTTP(t *testing.T) {
 	if embedded != 2 || ranked != 2 {
 		t.Fatalf("saved run worker calls: embeddings=%d, reranking=%d", embedded, ranked)
 	}
+	withAnswer := strings.Replace(saved, `"id":"search"`, `"id":"answers","answerModel":"answer"`, 1)
+	create := httptest.NewRequest("POST", "http://127.0.0.1/api/v1/pipelines", strings.NewReader(withAnswer))
+	create.Header.Set("Content-Type", "application/json")
+	created := httptest.NewRecorder()
+	handler.ServeHTTP(created, create)
+	if created.Code != 200 {
+		t.Fatalf("save answer pipeline: %d %s", created.Code, created.Body.String())
+	}
+	for _, tc := range []struct {
+		workerText, status string
+		citations          []int
+	}{
+		{"Use a compass for navigation [3]. A sailor may need one [4] [3].", "cited", []int{2, 3}},
+		{"Wrong passage [2].", "unverified", nil},
+		{"An answer without a citation.", "unverified", nil},
+		{"Insufficient context.", "insufficient_context", nil},
+	} {
+		answerText = tc.workerText
+		req := httptest.NewRequest("POST", "http://127.0.0.1/api/v1/pipelines/answers/run",
+			strings.NewReader(`{"query":"compass","documents":["bread","north","navigation","sail"]}`))
+		req.Header.Set("Content-Type", "application/json")
+		res := httptest.NewRecorder()
+		handler.ServeHTTP(res, req)
+		var run core.RetrievalRun
+		if err := json.Unmarshal(res.Body.Bytes(), &run); err != nil || res.Code != 200 || run.Answer == nil ||
+			run.Answer.Status != tc.status || !slices.Equal(run.Answer.Citations, tc.citations) ||
+			(run.Answer.Text != "") != (tc.status == "cited") {
+			t.Fatalf("answer %q returned %d %s", tc.workerText, res.Code, res.Body.String())
+		}
+	}
+
 }
 
 func TestRealRetrievalService(t *testing.T) {
@@ -130,7 +179,16 @@ func TestRealRetrievalService(t *testing.T) {
 	}
 	defer store.Close()
 	worker := backend.NewLlamaEmbedding(tool)
-	runtime := core.NewRuntime(store, nil, root).WithEmbeddingWorker(worker).WithRerankWorker(worker)
+	answerTool := os.Getenv("TINYDOT_TEST_ANSWER_WORKER")
+	var answerWorker backend.TextWorker
+	if answerTool != "" {
+		llama := backend.NewLlama(answerTool)
+		if !llama.Available() {
+			t.Fatal("answer worker unavailable")
+		}
+		answerWorker = llama
+	}
+	runtime := core.NewRuntime(store, answerWorker, root).WithEmbeddingWorker(worker).WithRerankWorker(worker)
 	server := httptest.NewServer(Handler(runtime, fstest.MapFS{}, Options{Host: "127.0.0.1"}))
 	defer server.Close()
 
@@ -175,6 +233,9 @@ func TestRealRetrievalService(t *testing.T) {
 	}
 	t.Logf("BGE shortlisted and Jina ranked the relevant passage first: %+v", response.Results[0])
 	definition := `{"schemaVersion":1,"id":"real-retrieval","task":"retrieval","embeddingModel":"bge-small-en-v1.5:q4_k_m","rerankingModel":"jina-reranker-v1-tiny-en:q4_k_m","candidateCount":8,"topN":1}`
+	if answerTool != "" {
+		definition = strings.TrimSuffix(definition, "}") + `,"answerModel":"smollm2-135m-instruct:q4_0"}`
+	}
 	resp, err = client.Post(server.URL+"/api/v1/pipelines", "application/json", strings.NewReader(definition))
 	if err != nil {
 		t.Fatal(err)
@@ -192,8 +253,27 @@ func TestRealRetrievalService(t *testing.T) {
 	if resp.StatusCode != 200 {
 		t.Fatalf("run saved pipeline returned HTTP %d", resp.StatusCode)
 	}
-	response.Results = nil
-	if err := json.NewDecoder(resp.Body).Decode(&response); err != nil || len(response.Results) != 1 || response.Results[0].Index != 0 {
-		t.Fatalf("expected saved pipeline to return the only passage: %+v, %v", response, err)
+	var saved core.RetrievalRun
+	if err := json.NewDecoder(resp.Body).Decode(&saved); err != nil || len(saved.Results) != 1 || saved.Results[0].Index != 0 {
+		t.Fatalf("expected saved pipeline to return the only passage: %+v, %v", saved, err)
 	}
+	if answerTool == "" {
+		return
+	}
+	if saved.Answer == nil || saved.Answer.Model != "smollm2-135m-instruct:q4_0" {
+		t.Fatalf("answer stage did not return its model identity: %+v", saved.Answer)
+	}
+	switch saved.Answer.Status {
+	case "cited":
+		if saved.Answer.Text == "" || !slices.Equal(saved.Answer.Citations, []int{0}) {
+			t.Fatalf("unexpected cited answer: %+v", saved.Answer)
+		}
+	case "insufficient_context", "unverified":
+		if saved.Answer.Text != "" || len(saved.Answer.Citations) != 0 {
+			t.Fatalf("unexpected text from an answer without validated citations: %+v", saved.Answer)
+		}
+	default:
+		t.Fatalf("unknown answer status %q", saved.Answer.Status)
+	}
+	t.Logf("Real answer stage outcome: %s", saved.Answer.Status)
 }

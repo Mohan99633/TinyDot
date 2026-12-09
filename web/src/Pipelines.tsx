@@ -4,11 +4,12 @@ import { ArrowRight, CircleAlert, Download, GitBranch, Play, Plus, X } from 'luc
 
 type Pipeline = {
   schemaVersion: 1; id: string; task: 'retrieval'; embeddingModel: string; rerankingModel: string
-  candidateCount: number; topN: number
+  candidateCount: number; topN: number; answerModel?: string
 }
 type ModelOption = { id: string; name: string }
 type Match = { index: number; embeddingScore: number; relevanceScore: number }
-type RunResult = { documents: string[]; matches: Match[] }
+type Answer = { model: string; status: 'cited' | 'insufficient_context' | 'unverified'; text?: string; citations?: number[] }
+type RunResult = { documents: string[]; matches: Match[]; answer?: Answer }
 type Operation = 'save' | 'run' | 'delete'
 
 const endpoint = '/api/v1/pipelines'
@@ -26,8 +27,8 @@ async function pipelineRequest<T>(path: string, signal: AbortSignal, method = 'G
   return payload as T
 }
 
-export function Pipelines({ embeddings, rerankers, available }: {
-  embeddings: ModelOption[]; rerankers: ModelOption[]; available?: boolean
+export function Pipelines({ embeddings, rerankers, chatModels, available, chatAvailable }: {
+  embeddings: ModelOption[]; rerankers: ModelOption[]; chatModels: ModelOption[]; available?: boolean; chatAvailable?: boolean
 }) {
   const [definitions, setDefinitions] = useState<Pipeline[]>()
   const [listError, setListError] = useState('')
@@ -36,6 +37,7 @@ export function Pipelines({ embeddings, rerankers, available }: {
   const [id, setID] = useState('')
   const [embedding, setEmbedding] = useState('')
   const [reranker, setReranker] = useState('')
+  const [answerModel, setAnswerModel] = useState('')
   const [candidateCount, setCandidateCount] = useState('8')
   const [topN, setTopN] = useState('3')
   const [query, setQuery] = useState('')
@@ -50,11 +52,13 @@ export function Pipelines({ embeddings, rerankers, available }: {
   const definition = definitions?.find(item => item.id === selected) ?? definitions?.[0]
   const embeddingModel = embeddings.find(item => item.id === embedding)?.id ?? embeddings[0]?.id
   const rerankingModel = rerankers.find(item => item.id === reranker)?.id ?? rerankers[0]?.id
+  const selectedAnswerModel = chatModels.some(item => item.id === answerModel) ? answerModel : ''
   const documents = passages.split(/\r?\n/).map(text => text.trim()).filter(Boolean)
   const validInput = !!query.trim() && encoder.encode(query).length <= 512 &&
     documents.length > 0 && documents.length <= 15 && documents.every(text => encoder.encode(text).length <= 1536)
   const modelsInstalled = !!definition && embeddings.some(item => item.id === definition.embeddingModel) &&
     rerankers.some(item => item.id === definition.rerankingModel)
+  const answerReady = !definition?.answerModel || (!!chatAvailable && chatModels.some(item => item.id === definition.answerModel))
   const selectedPath = definition ? '/' + encodeURIComponent(definition.id) : ''
 
   useEffect(() => {
@@ -100,6 +104,7 @@ export function Pipelines({ embeddings, rerankers, available }: {
       const saved = await pipelineRequest<Pipeline>('', signal, 'POST', {
         schemaVersion: 1, id, task: 'retrieval', embeddingModel, rerankingModel,
         candidateCount: Number(candidateCount), topN: Number(topN),
+        ...(selectedAnswerModel && { answerModel: selectedAnswerModel }),
       })
       signal.throwIfAborted()
       setDefinitions(items => [...(items ?? []).filter(item => item.id !== saved.id), saved].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
@@ -112,13 +117,13 @@ export function Pipelines({ embeddings, rerankers, available }: {
 
   function run(event: FormEvent) {
     event.preventDefault()
-    if (!definition || !available || !modelsInstalled || !validInput || active.current) return
+    if (!definition || !available || !modelsInstalled || !answerReady || !validInput || active.current) return
     setResult(undefined)
     setConfirmDelete(false)
     void perform('run', async signal => {
-      const response = await pipelineRequest<{ results: Match[] }>(selectedPath + '/run', signal, 'POST', { query, documents })
+      const response = await pipelineRequest<{ results: Match[]; answer?: Answer }>(selectedPath + '/run', signal, 'POST', { query, documents })
       signal.throwIfAborted()
-      setResult({ documents, matches: response.results })
+      setResult({ documents, matches: response.results, answer: response.answer })
     })
   }
 
@@ -149,10 +154,11 @@ export function Pipelines({ embeddings, rerankers, available }: {
           setError(undefined)
           setConfirmDelete(false)
         }}>{definitions?.map(item => <option key={item.id} value={item.id}>{item.id}</option>)}</select></label>
-        <div className="pipeline-stages" aria-label="Pipeline stages">
+        <div className={definition.answerModel ? "pipeline-stages with-answer" : "pipeline-stages"} aria-label="Pipeline stages">
           <span><small>Embed and shortlist</small><strong>{definition.embeddingModel}</strong></span>
           <ArrowRight size={16} aria-hidden="true" />
           <span><small>Rerank</small><strong>{definition.rerankingModel}</strong></span>
+          {definition.answerModel && <><ArrowRight size={16} aria-hidden="true" /><span><small>Answer</small><strong>{definition.answerModel}</strong></span></>}
         </div>
         <div className="pipeline-actions">
           <a className="button secondary" href={endpoint + selectedPath} download={definition.id + '.json'}><Download size={16} /> Export JSON</a>
@@ -164,6 +170,7 @@ export function Pipelines({ embeddings, rerankers, available }: {
         </div>
         {!modelsInstalled && <p className="muted">Install this pipeline’s embedding and reranking models to run it.</p>}
         {available === false && <p className="muted">Set TINYDOT_LLAMA_EMBEDDING to the llama-embedding executable and restart TinyDot.</p>}
+        {!answerReady && <p className="muted">Install the saved answer model and configure the text worker to run this pipeline.</p>}
         <label>Query<textarea rows={2} maxLength={512} value={query} disabled={!!busy} required
           onChange={event => setQuery(event.target.value)} /></label>
         <label>Passages<textarea rows={5} maxLength={24000} value={passages} disabled={!!busy} required
@@ -176,11 +183,18 @@ export function Pipelines({ embeddings, rerankers, available }: {
             event.preventDefault()
             active.current?.abort()
           }}><X size={16} /> Cancel run</button>
-          : <button type="submit" className="button primary" disabled={!!busy || !available || !modelsInstalled || !validInput}><Play size={16} /> Run pipeline</button>}
+          : <button type="submit" className="button primary" disabled={!!busy || !available || !modelsInstalled || !answerReady || !validInput}><Play size={16} /> Run pipeline</button>}
         </div>
-        {busy === 'run' && <p className="muted" role="status">Ranking passages…</p>}
+        {busy === 'run' && <p className="muted" role="status">{definition.answerModel ? 'Running retrieval and answer stages…' : 'Ranking passages…'}</p>}
       </form>}
       {error && error.operation !== 'save' && <p className="notice" role="status"><CircleAlert size={16} />{error.message}</p>}
+      {result?.answer && <div className="response" role="status"><h3>Answer</h3>
+        {result.answer.status === 'cited' ? <>
+          <p>{result.answer.text}</p>
+          <p className="muted">Cited passages {result.answer.citations?.map(index => index + 1).join(', ')}</p>
+        </> : <p>{result.answer.status === 'insufficient_context'
+          ? 'The model reported insufficient context.' : 'The model did not return a verifiable passage reference.'}</p>}
+      </div>}
       {result && <div className="response pipeline-results" role="status"><h3>Ranked passages</h3><ol>
         {result.matches.map(match => <li key={match.index}><strong>Passage {match.index + 1}</strong>
           <p>{result.documents[match.index]}</p>
@@ -199,6 +213,10 @@ export function Pipelines({ embeddings, rerankers, available }: {
         <label>Reranking model<select value={rerankingModel ?? ''} disabled={!rerankingModel || !!busy} onChange={event => setReranker(event.target.value)}>
           {!rerankingModel && <option value="">Install a reranking model</option>}
           {rerankers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+        <label>Answer model<select value={selectedAnswerModel} disabled={!!busy} onChange={event => setAnswerModel(event.target.value)}>
+          <option value="">Retrieval only</option>
+          {chatModels.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select></label>
         <div className="pipeline-limits">
           <label>Shortlist size<input type="number" min={1} max={15} value={candidateCount} required disabled={!!busy}
             onChange={event => setCandidateCount(event.target.value)} /></label>

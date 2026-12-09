@@ -17,6 +17,7 @@ type Definition struct {
 	RerankingModel string `json:"rerankingModel"`
 	CandidateCount int    `json:"candidateCount"`
 	TopN           int    `json:"topN"`
+	AnswerModel    string `json:"answerModel,omitempty"`
 }
 
 func (d Definition) Validate() error {
@@ -28,6 +29,9 @@ func (d Definition) Validate() error {
 	}
 	if d.CandidateCount < 1 || d.CandidateCount > MaxDocuments || d.TopN < 1 || d.TopN > d.CandidateCount {
 		return errors.New("candidateCount must be between 1 and 15 and topN between 1 and candidateCount")
+	}
+	if d.AnswerModel != "" && (!manifest.ValidID(d.AnswerModel) || d.AnswerModel == d.EmbeddingModel || d.AnswerModel == d.RerankingModel) {
+		return errors.New("answerModel must be a distinct valid model ID")
 	}
 	return nil
 }

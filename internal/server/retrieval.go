@@ -26,11 +26,7 @@ func runRetrieval(w http.ResponseWriter, r *http.Request, runtime core.Runtime, 
 		failure(w, status, message)
 		return
 	}
-	writeJSON(w, http.StatusOK, struct {
-		EmbeddingModel string                 `json:"embeddingModel"`
-		RerankingModel string                 `json:"rerankingModel"`
-		Results        []core.RetrievalResult `json:"results"`
-	}{EmbeddingModel: request.EmbeddingModel, RerankingModel: request.RerankingModel, Results: results})
+	writeJSON(w, http.StatusOK, core.RetrievalRun{EmbeddingModel: request.EmbeddingModel, RerankingModel: request.RerankingModel, Results: results})
 }
 
 func readPipelineJSON(w http.ResponseWriter, r *http.Request, destination any, invalid string, limit int64) bool {
