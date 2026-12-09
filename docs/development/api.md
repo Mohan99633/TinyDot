@@ -94,6 +94,19 @@ curl --json '{"embeddingModel":"bge-small-en-v1.5:q4_k_m","rerankingModel":"jina
 
 Send 1 to 15 documents of up to 1,536 UTF-8 bytes and a query of up to 512 UTF-8 bytes. Text must fit the selected workers' contexts. `candidateCount` defaults to the smaller of 8 and the document count. `topN` defaults to the smaller of 3 and the shortlist size. Each stage uses the existing CPU queue, and the whole request has a two-minute deadline. A disconnect cancels the current stage. The runtime keeps the passages in request memory and uses the verified local model assets offline. [CPU worker setup](setup.md#optional-cpu-embedding-worker)
 
+### Saved retrieval pipelines
+
+Save a version 1 JSON definition to reuse the same model pair and limits. `candidateCount` can be 1 through 15 and `topN` can be 1 through `candidateCount`. TinyDot stores the definition in the local SQLite database. You can import it before installing its referenced models. Running it requires both models and the configured CPU worker.
+
+```sh
+curl --json '{"schemaVersion":1,"id":"docs","task":"retrieval","embeddingModel":"bge-small-en-v1.5:q4_k_m","rerankingModel":"jina-reranker-v1-tiny-en:q4_k_m","candidateCount":8,"topN":3}' \
+  http://127.0.0.1:8080/api/v1/pipelines
+curl --json '{"query":"What tool points north?","documents":["Bread dough rises.","A compass points north."]}' \
+  http://127.0.0.1:8080/api/v1/pipelines/docs/run
+```
+
+`GET /api/v1/pipelines` lists definitions by ID. `GET /api/v1/pipelines/docs` returns a definition you can export and save on another TinyDot instance. Repeating the same save succeeds. A different definition with the same ID returns HTTP 409. `DELETE /api/v1/pipelines/docs` removes the definition and returns HTTP 204, including on repeat requests. Runs accept `query` and `documents` and return the same results as ad hoc retrieval. Saved limits act as caps when fewer passages are supplied. Query text and passages stay in request memory.
+
 ## OpenAI-compatible text
 
 The compatible routes use the same loopback base URL and remote Bearer authentication as the audio routes below.

@@ -11,6 +11,7 @@ import (
 
 	"github.com/Mohan99633/TinyDot/internal/backend"
 	"github.com/Mohan99633/TinyDot/internal/manifest"
+	"github.com/Mohan99633/TinyDot/internal/pipeline"
 )
 
 type RetrievalRequest struct {
@@ -33,8 +34,8 @@ func (r Runtime) Retrieve(ctx context.Context, request RetrievalRequest) ([]Retr
 	if err := rank.Validate(); err != nil {
 		return nil, err
 	}
-	if len(request.Documents) > 15 {
-		return nil, fmt.Errorf("%w: retrieval accepts at most 15 documents", backend.ErrInvalidRequest)
+	if len(request.Documents) > pipeline.MaxDocuments {
+		return nil, fmt.Errorf("%w: retrieval accepts at most %d documents", backend.ErrInvalidRequest, pipeline.MaxDocuments)
 	}
 	if !manifest.ValidID(request.EmbeddingModel) || !manifest.ValidID(request.RerankingModel) {
 		return nil, fmt.Errorf("%w: provide valid embedding and reranking model IDs", backend.ErrInvalidRequest)

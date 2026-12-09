@@ -9,6 +9,7 @@ on:
       - examples/jina-reranker-v1-tiny-en-q4_k_m.json
       - examples/smolvlm-256m-instruct-q8_0.json
       - internal/artifact/store.go
+      - internal/artifact/pipelines.go
       - internal/backend/embedding*.go
       - internal/backend/rerank*.go
       - internal/backend/vision*.go
@@ -20,6 +21,8 @@ on:
       - internal/server/openai_embedding*.go
       - internal/server/rerank*.go
       - internal/server/retrieval*.go
+      - internal/server/pipelines.go
+      - internal/pipeline/definition.go
       - internal/server/vision*.go
       - scripts/verify-embeddings.py
 

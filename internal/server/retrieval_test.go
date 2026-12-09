@@ -88,6 +88,35 @@ func TestRetrievalPipelineHTTP(t *testing.T) {
 	if embedded != 1 || ranked != 1 {
 		t.Fatalf("worker calls: embeddings=%d, reranking=%d", embedded, ranked)
 	}
+	saved := `{"schemaVersion":1,"id":"search","task":"retrieval","embeddingModel":"embeddings","rerankingModel":"reranking","candidateCount":3,"topN":2}`
+	for _, test := range []struct {
+		method, path, body string
+		status             int
+		needle             string
+	}{
+		{"GET", "", "", 200, "[]"},
+		{"POST", "", saved, 200, `"id":"search"`},
+		{"POST", "", saved, 200, `"id":"search"`},
+		{"POST", "", strings.Replace(saved, `"topN":2`, `"topN":1`, 1), 409, "different definition"},
+		{"GET", "/search", "", 200, saved},
+		{"GET", "", "", 200, saved},
+		{"POST", "/search/run", `{"query":"compass","documents":["bread","north","navigation","sail"],"embeddingModel":"other"}`, 400, "expected one pipeline run"},
+		{"POST", "/search/run", `{"query":"compass","documents":["bread","north","navigation","sail"]}`, 200, `"results":[{"index":2`},
+		{"DELETE", "/search", "", 204, ""},
+		{"DELETE", "/search", "", 204, ""},
+		{"GET", "/search", "", 404, "pipeline is not saved"},
+	} {
+		req := httptest.NewRequest(test.method, "http://127.0.0.1/api/v1/pipelines"+test.path, strings.NewReader(test.body))
+		req.Header.Set("Content-Type", "application/json")
+		res := httptest.NewRecorder()
+		handler.ServeHTTP(res, req)
+		if res.Code != test.status || !strings.Contains(res.Body.String(), test.needle) {
+			t.Errorf("%s %s: status %d, body %s", test.method, test.path, res.Code, res.Body)
+		}
+	}
+	if embedded != 2 || ranked != 2 {
+		t.Fatalf("saved run worker calls: embeddings=%d, reranking=%d", embedded, ranked)
+	}
 }
 
 func TestRealRetrievalService(t *testing.T) {
@@ -145,4 +174,26 @@ func TestRealRetrievalService(t *testing.T) {
 		t.Fatalf("expected the compass passage to lead the retrieval results: %+v", response)
 	}
 	t.Logf("BGE shortlisted and Jina ranked the relevant passage first: %+v", response.Results[0])
+	definition := `{"schemaVersion":1,"id":"real-retrieval","task":"retrieval","embeddingModel":"bge-small-en-v1.5:q4_k_m","rerankingModel":"jina-reranker-v1-tiny-en:q4_k_m","candidateCount":8,"topN":1}`
+	resp, err = client.Post(server.URL+"/api/v1/pipelines", "application/json", strings.NewReader(definition))
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != 200 {
+		t.Fatalf("save pipeline returned HTTP %d", resp.StatusCode)
+	}
+	inputs := `{"query":"How does a compass find north?","documents":["A compass needle follows the Earth's magnetic field."]}`
+	resp, err = client.Post(server.URL+"/api/v1/pipelines/real-retrieval/run", "application/json", strings.NewReader(inputs))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		t.Fatalf("run saved pipeline returned HTTP %d", resp.StatusCode)
+	}
+	response.Results = nil
+	if err := json.NewDecoder(resp.Body).Decode(&response); err != nil || len(response.Results) != 1 || response.Results[0].Index != 0 {
+		t.Fatalf("expected saved pipeline to return the only passage: %+v, %v", response, err)
+	}
 }

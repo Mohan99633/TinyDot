@@ -44,7 +44,8 @@ func Open(root string) (*Store, error) {
 	}
 	db.SetMaxOpenConns(1)
 	_, err = db.Exec(`PRAGMA busy_timeout=5000;
-	CREATE TABLE IF NOT EXISTS models (id TEXT PRIMARY KEY, manifest TEXT NOT NULL)`)
+	CREATE TABLE IF NOT EXISTS models (id TEXT PRIMARY KEY, manifest TEXT NOT NULL);
+	CREATE TABLE IF NOT EXISTS pipelines (id TEXT PRIMARY KEY, definition TEXT NOT NULL)`)
 	if err != nil {
 		db.Close()
 		return nil, fmt.Errorf("initialize model database: %w", err)
