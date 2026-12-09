@@ -35,6 +35,15 @@ jobs:
       - run: go build -trimpath ./cmd/tinydot
       - if: runner.os == 'Linux'
         run: python3 -B -m unittest discover -s tests -v
+      - name: Verify the embedded Vision workflow in Chromium
+        if: runner.os == 'Linux'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/vision-browser"
+          "$RUNNER_TEMP/vision-browser/bin/python" -m pip install 'playwright==1.56.0'
+          export TINYDOT_TEST_BINARY="$PWD/tinydot"
+          export TINYDOT_TEST_CHROMIUM="$(command -v google-chrome)"
+          test -n "$TINYDOT_TEST_CHROMIUM"
+          "$RUNNER_TEMP/vision-browser/bin/python" -B -m unittest discover -s tests -p test_vision_web.py -v
       - if: runner.os == 'Linux'
         run: go test -race ./...
       - if: runner.os == 'Linux'

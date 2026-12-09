@@ -91,6 +91,8 @@ cmake --build build --target llama-mtmd-cli --parallel 4
 TINYDOT_LLAMA_MTMD=/absolute/path/to/llama-mtmd-cli ./bin/tinydot serve
 ```
 
+In the embedded Web UI, open **Vision**, select an installed vision model, choose a PNG or JPEG, and enter a question. You can cancel an active request and retry with the same image and question.
+
 ## Optional OCR worker
 
 Install Tesseract and its English language data using your OS package manager. Set `TINYDOT_TESSERACT` to the absolute path of the executable. TinyDot reads the image locally and returns the recognized text as JSON.

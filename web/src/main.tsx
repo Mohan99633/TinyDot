@@ -1,19 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { Activity, ArrowRight, ArrowUpRight, AudioLines, Box, Check, ChevronRight, CircleAlert, Cpu, Database, Globe2, HardDrive, LayoutGrid, MemoryStick, MessageSquare, Moon, Play, RefreshCw, ScanText, Search, Sun, Terminal, X } from 'lucide-react'
+import { Activity, ArrowRight, ArrowUpRight, AudioLines, Box, Check, ChevronRight, CircleAlert, Cpu, Database, Globe2, HardDrive, Image, LayoutGrid, MemoryStick, MessageSquare, Moon, Play, RefreshCw, ScanText, Search, Sun, Terminal, X } from 'lucide-react'
 import { createRoot } from 'react-dom/client'
 import { Chat } from './Chat'
 import { Speech } from './Speech'
 import { Transcription } from './Transcription'
 import { ModelPull } from './ModelPull'
 import { OCR } from './OCR'
+import { Vision } from './Vision'
 import { readNDJSON } from './streams'
 import './style.css'
 
 type GenerationEvent = { stage: 'starting' | 'heartbeat' | 'delta' | 'completed' | 'error'; text?: string; error?: string }
 
-type View = 'Overview' | 'Installed models' | 'Model hub' | 'Generate' | 'Chat' | 'Speech' | 'OCR'
-type Health = { status: string; version: string; inferenceAvailable: boolean; ocrAvailable?: boolean; speechAvailable?: boolean; espeakSpeechAvailable?: boolean; piperSpeechAvailable?: boolean; compressedSpeechAvailable?: boolean; transcriptionAvailable?: boolean; pocketSphinxAvailable?: boolean; whisperAvailable?: boolean; compressedAudioAvailable?: boolean }
+type View = 'Overview' | 'Installed models' | 'Model hub' | 'Generate' | 'Chat' | 'Speech' | 'OCR' | 'Vision'
+type Health = { status: string; version: string; inferenceAvailable: boolean; ocrAvailable?: boolean; visionAvailable?: boolean; speechAvailable?: boolean; espeakSpeechAvailable?: boolean; piperSpeechAvailable?: boolean; compressedSpeechAvailable?: boolean; transcriptionAvailable?: boolean; pocketSphinxAvailable?: boolean; whisperAvailable?: boolean; compressedAudioAvailable?: boolean }
 type Hardware = {
   os: string; architecture: string; logicalCpus: number; runtimeThreads: number; cpuModel?: string;
   memoryTotal?: number; memoryAvailable?: number; diskAvailable?: number; acceleratorStatus: string
@@ -29,6 +30,7 @@ const navigation = [
   { name: 'Chat', icon: MessageSquare },
   { name: 'Speech', icon: AudioLines },
   { name: 'OCR', icon: ScanText },
+  { name: 'Vision', icon: Image },
 ] as const
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
@@ -246,6 +248,8 @@ function App() {
         <div hidden={view !== 'Chat'}><Chat models={models} ready={!!health?.inferenceAvailable} onModels={() => setView('Installed models')} /></div>
         {view === 'Speech' && <><Speech espeak={!!(health?.espeakSpeechAvailable ?? health?.speechAvailable)} piper={!!health?.piperSpeechAvailable} compressed={!!health?.compressedSpeechAvailable} /><Transcription pocket={!!(health?.pocketSphinxAvailable ?? health?.transcriptionAvailable)} whisper={!!health?.whisperAvailable} compressed={!!health?.compressedAudioAvailable} /></>}
         {view === 'OCR' && <OCR available={!!health?.ocrAvailable} />}
+        {view === 'Vision' && <Vision available={health ? !!health.visionAvailable : undefined}
+          models={models?.filter(model => model.task === 'vision-language')} onModels={() => setView('Installed models')} />}
         {view === 'Generate' && <section className="panel view-panel">
           <div className="panel-header"><h2>Text generation</h2><Terminal size={19} /></div>
           {textModels.length === 0 && notice('Import a text-generation model to start generating.')}

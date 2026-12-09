@@ -103,7 +103,9 @@ CPU reranking is available through `/v1/rerank` with the pinned Jina BERT GGUF m
 
 Single-image CPU understanding is available through `/api/v1/vision` using the pinned SmolVLM 256M Instruct model and projector. Hosted Linux x86-64 verified both SHA-256 digests and identified separate red and blue images through the live API. Local fixture checks covered image validation, digest rejection, registration only after both artifacts verify, and packaged CLI import and worker startup. The Cloud workspace proxy rejected both artifact CDN connections. Native macOS and Windows vision inference remain pending. [Hosted SmolVLM verification](https://github.com/Mohan99633/TinyDot/actions/runs/48120870367/job/147670769174) · [Image understanding API](docs/development/api.md#image-understanding)
 
+The embedded Vision workspace selects installed vision models and submits local PNG or JPEG images to the runtime. A Chromium fixture test covered invalid uploads, UTF-8 prompt limits, desktop and mobile layouts, cancellation, worker cleanup, and an explicit retry. The real-model workflow now exercises reranking and vision on native CPU runners for Linux, macOS, and Windows. [Vision setup](docs/development/setup.md#optional-cpu-vision-worker)
+
 1. Review the v0.2 CPU scope and package distribution.
-2. Extend image understanding to the embedded UI and validate native vision workers and acceleration on supported hardware.
+2. Validate acceleration on supported hardware and continue multimodal expansion.
 
 See the [compatibility matrix](docs/development/compatibility.md), [threat model](SECURITY.md), and [roadmap](ROADMAP.md).

@@ -66,6 +66,7 @@ jobs:
           npm --prefix web run build
           go build -trimpath -o "$TINYDOT_BINARY" ./cmd/tinydot
       - name: Build pinned CPU embedding worker
+        id: embedding-worker
         run: |
           git clone --depth 1 --branch b8999 https://github.com/ggml-org/llama.cpp.git "$RUNNER_TEMP/llama.cpp"
           test "$(git -C "$RUNNER_TEMP/llama.cpp" rev-parse HEAD)" = "$LLAMA_REVISION"
@@ -107,11 +108,13 @@ jobs:
                 "normalization, input order, and float/base64 equivalence passed.")
           PY
       - name: Verify pinned Jina model reranking over HTTP
-        if: runner.os == 'Linux'
+        if: ${{ !cancelled() && steps.embedding-worker.outcome == 'success' }}
         run: |
-          export TINYDOT_HOME="$RUNNER_TEMP/tinydot-rerank"
+          export TINYDOT_HOME="$(python -c 'import os; from pathlib import Path; print(Path(os.environ["RUNNER_TEMP"]) / "tinydot-rerank")')"
           export TINYDOT_TEST_RERANK_STORE="$TINYDOT_HOME"
-          export TINYDOT_TEST_RERANK_WORKER="$RUNNER_TEMP/llama-build/bin/llama-embedding"
+          worker=$(find "$RUNNER_TEMP/llama-build/bin" -type f -name 'llama-embedding${{ matrix.extension }}' -print -quit)
+          test -n "$worker"
+          export TINYDOT_TEST_RERANK_WORKER="$(python -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).resolve())' "$worker")"
           if ! { "./$TINYDOT_BINARY" pull examples/jina-reranker-v1-tiny-en-q4_k_m.json &&
               go test -count=1 -v ./internal/server -run '^TestRealRerankerService$'; } > reranking-verification.log 2>&1; then
             python - <<'PY'
@@ -127,14 +130,16 @@ jobs:
             exit 1
           fi
           cat reranking-verification.log
-          echo '::notice title=Jina CPU reranking verified::The pinned artifact passed checksum verification, and the Linux CPU HTTP API ranked the relevant passage first.'
+          echo '::notice title=Jina CPU reranking verified::The pinned artifact passed checksum verification, and the CPU HTTP API ranked the relevant passage first.'
       - name: Verify pinned SmolVLM image understanding over HTTP
-        if: runner.os == 'Linux'
+        if: ${{ !cancelled() && steps.embedding-worker.outcome == 'success' }}
         run: |
           cmake --build "$RUNNER_TEMP/llama-build" --config Release --target llama-mtmd-cli --parallel 4
-          export TINYDOT_HOME="$RUNNER_TEMP/tinydot-vision"
+          export TINYDOT_HOME="$(python -c 'import os; from pathlib import Path; print(Path(os.environ["RUNNER_TEMP"]) / "tinydot-vision")')"
           export TINYDOT_TEST_VISION_STORE="$TINYDOT_HOME"
-          export TINYDOT_TEST_VISION_WORKER="$RUNNER_TEMP/llama-build/bin/llama-mtmd-cli"
+          worker=$(find "$RUNNER_TEMP/llama-build/bin" -type f -name 'llama-mtmd-cli${{ matrix.extension }}' -print -quit)
+          test -n "$worker"
+          export TINYDOT_TEST_VISION_WORKER="$(python -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).resolve())' "$worker")"
           if ! { "./$TINYDOT_BINARY" pull examples/smolvlm-256m-instruct-q8_0.json &&
               go test -count=1 -v ./internal/server -run '^TestRealVisionService$'; } > vision-verification.log 2>&1; then
             python - <<'PY'
@@ -150,7 +155,7 @@ jobs:
             exit 1
           fi
           cat vision-verification.log
-          echo '::notice title=SmolVLM CPU vision verified::Both pinned artifacts passed checksum verification. The Linux CPU HTTP API identified the colors of two distinct images.'
+          echo '::notice title=SmolVLM CPU vision verified::Both pinned artifacts passed checksum verification, and the CPU HTTP API identified the colors of two distinct images.'
       - uses: actions/upload-artifact@v4
         with:
           name: cpu-embeddings-${{ matrix.runner }}
