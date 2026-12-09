@@ -14,10 +14,12 @@ on:
       - internal/backend/vision*.go
       - internal/core/embedding.go
       - internal/core/rerank.go
+      - internal/core/retrieval.go
       - internal/core/vision.go
       - internal/manifest/manifest.go
       - internal/server/openai_embedding*.go
       - internal/server/rerank*.go
+      - internal/server/retrieval*.go
       - internal/server/vision*.go
       - scripts/verify-embeddings.py
 
@@ -132,6 +134,29 @@ jobs:
           fi
           cat reranking-verification.log
           echo '::notice title=Jina CPU reranking verified::The pinned artifact passed checksum verification, and the CPU HTTP API ranked the relevant passage first.'
+      - name: Verify local retrieval with pinned BGE and Jina models
+        if: runner.os == 'Linux'
+        run: |
+          export TINYDOT_HOME="$RUNNER_TEMP/tinydot-rerank"
+          export TINYDOT_TEST_RERANK_STORE="$TINYDOT_HOME"
+          export TINYDOT_TEST_RERANK_WORKER="$RUNNER_TEMP/llama-build/bin/llama-embedding"
+          export TINYDOT_TEST_RETRIEVAL=1
+          if ! { "./$TINYDOT_BINARY" pull examples/bge-small-en-v1.5-q4_k_m.json &&
+              go test -count=1 -v ./internal/server -run '^TestRealRetrievalService$'; } > retrieval-verification.log 2>&1; then
+            python - <<'PY'
+          import re
+          from pathlib import Path
+
+          log = Path('retrieval-verification.log').read_text(errors='replace')
+          log = re.sub(r'https?://[^\s]+', '[URL redacted]', log)
+          print(log)
+          detail = ' | '.join(line.strip() for line in log.splitlines() if line.strip())[-900:]
+          print(f"::error title=CPU retrieval failed::{detail.replace('%', '%25')}")
+          PY
+            exit 1
+          fi
+          cat retrieval-verification.log
+          echo '::notice title=CPU retrieval verified::The pinned BGE and Jina workers shortlisted and ranked the relevant passage first through the retrieval API.'
       - name: Verify pinned SmolVLM image understanding over HTTP
         if: ${{ !cancelled() && steps.embedding-worker.outcome == 'success' }}
         run: |

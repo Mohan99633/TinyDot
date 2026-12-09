@@ -83,6 +83,17 @@ python3 -c 'import base64,json,pathlib,sys; print(json.dumps({"model":"smolvlm-2
 
 The local model and projector run in an isolated CPU subprocess. Image requests share the CPU queue with chat, embeddings, and reranking. Client disconnect cancels pending or running inference. [Vision worker setup](setup.md#optional-cpu-vision-worker)
 
+## Local retrieval pipeline
+
+`POST /api/v1/pipelines/retrieval` ranks an in-memory batch of passages using an installed embedding model and an installed reranker. TinyDot embeds the query and passages in one batch, ranks their normalized vectors by cosine similarity, and passes the highest-scoring candidates to the reranker. The response gives both scores and each result's zero-based index in the original `documents` array. An embedding tie preserves input order. A reranking tie preserves shortlist order.
+
+```sh
+curl --json '{"embeddingModel":"bge-small-en-v1.5:q4_k_m","rerankingModel":"jina-reranker-v1-tiny-en:q4_k_m","query":"What tool points north?","documents":["Bread dough rises.","A compass points north.","Rain falls from clouds."],"candidateCount":2,"topN":1}' \
+  http://127.0.0.1:8080/api/v1/pipelines/retrieval
+```
+
+Send 1 to 15 documents of up to 1,536 UTF-8 bytes and a query of up to 512 UTF-8 bytes. Text must fit the selected workers' contexts. `candidateCount` defaults to the smaller of 8 and the document count. `topN` defaults to the smaller of 3 and the shortlist size. Each stage uses the existing CPU queue, and the whole request has a two-minute deadline. A disconnect cancels the current stage. The runtime keeps the passages in request memory and uses the verified local model assets offline. [CPU worker setup](setup.md#optional-cpu-embedding-worker)
+
 ## OpenAI-compatible text
 
 The compatible routes use the same loopback base URL and remote Bearer authentication as the audio routes below.

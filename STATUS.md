@@ -111,5 +111,6 @@ The macOS BGE regression recurred with invalid worker output. The CPU verificati
 
 1. Review the v0.2 CPU scope and package distribution.
 2. Validate acceleration on supported hardware and continue multimodal expansion.
+3. Extend local pipelines beyond the fixed retrieval workflow with reusable definitions and orchestration.
 
 See the [compatibility matrix](docs/development/compatibility.md), [threat model](SECURITY.md), and [roadmap](ROADMAP.md).

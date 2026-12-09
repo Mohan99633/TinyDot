@@ -84,6 +84,7 @@ func Handler(runtime core.Runtime, assets fs.FS, options Options) http.Handler {
 		mux.HandleFunc("POST /v1/embeddings", openAIEmbeddings(runtime))
 		mux.HandleFunc("POST /v1/rerank", rerankHandler(runtime))
 		mux.HandleFunc("POST /api/v1/vision", visionHandler(runtime))
+		mux.HandleFunc("POST /api/v1/pipelines/retrieval", retrievalHandler(runtime))
 	}
 	mux.HandleFunc("GET /api/v1/registry/search", func(w http.ResponseWriter, r *http.Request) {
 		query := strings.TrimSpace(r.URL.Query().Get("q"))
