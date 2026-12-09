@@ -12,7 +12,6 @@ import platform
 import socket
 import struct
 import subprocess
-import sys
 import tempfile
 import time
 
@@ -54,53 +53,6 @@ def embed(port, model, inputs, count, encoding="float"):
     return vectors
 
 
-def compare_workers(baseline, patched, blob, store, rounds):
-    """Compare complete vector output from two worker builds using public fixture text."""
-    separator = "<tinydot-bge-check>"
-    command = ["-m", blob, "-c", "512", "-b", "512", "-ub", "512", "-t", str(min(4, os.cpu_count() or 1)),
-               "-ngl", "0", "--no-escape", "--no-repack", "--offline", "--no-warmup", "--embd-separator", separator,
-               "--pooling", "cls", "--embd-normalize", "2", "--embd-output-format", "array"]
-    counts = {kind: {"valid": 0, "truncated": 0, "invalid": 0, "worker_error": 0} for kind in ("baseline", "patched")}
-    env = {key: os.environ[key] for key in ("SystemRoot", "WINDIR", "TEMP", "TMP", "TMPDIR") if key in os.environ}
-    with tempfile.TemporaryDirectory(dir=store) as scratch:
-        prompt = Path(scratch) / "inputs.txt"
-        for iteration in range(rounds):
-            inputs = [COMPASS] if iteration % 2 == 0 else BATCH
-            prompt.write_bytes(separator.join(inputs).encode())
-            for kind, executable in (("baseline", baseline), ("patched", patched)):
-                try:
-                    process = subprocess.run([executable, *command, "--binary-file", prompt], cwd=scratch,
-                                             env={**env, "LLAMA_CACHE": scratch}, stdout=subprocess.PIPE,
-                                             stderr=subprocess.DEVNULL, timeout=10)
-                except subprocess.TimeoutExpired:
-                    counts[kind]["worker_error"] += 1
-                    continue
-                if process.returncode:
-                    counts[kind]["worker_error"] += 1
-                    continue
-                counts[kind][vector_output(process.stdout, len(inputs))] += 1
-    print("Worker comparison: " + json.dumps(counts), file=sys.stderr)
-    if counts["patched"]["valid"] != rounds:
-        raise RuntimeError("The patched worker returned invalid output during direct verification")
-    return counts
-
-
-def vector_output(output, expected):
-    try:
-        text = output.decode().strip()
-        vectors = json.loads(text)
-    except json.JSONDecodeError as error:
-        return "truncated" if text.startswith("[") and not text.endswith("]") and error.pos >= len(text) - 1 else "invalid"
-    except UnicodeError:
-        return "invalid"
-    try:
-        valid = len(vectors) == expected and all(len(vector) == 384 and
-                 math.isclose(sum(value * value for value in vector), 1, abs_tol=1e-3) for vector in vectors)
-    except TypeError:
-        valid = False
-    return "valid" if valid else "invalid"
-
-
 def check_vectors(port, model):
     single, = embed(port, model, COMPASS, 1)
     different, repeated = embed(port, model, BATCH, 2)
@@ -116,7 +68,7 @@ def check_vectors(port, model):
             raise RuntimeError("Base64 and float responses differ for the same input")
 
 
-def verify(binary, manifest_path, local_artifact, rounds, baseline_worker):
+def verify(binary, manifest_path, local_artifact, rounds):
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     artifact = manifest["artifact"]
     model = manifest["id"]
@@ -130,7 +82,6 @@ def verify(binary, manifest_path, local_artifact, rounds, baseline_worker):
             digest = hashlib.file_digest(source, "sha256").hexdigest()
         if digest != artifact["sha256"] or blob.stat().st_size != artifact["bytes"]:
             raise RuntimeError("Embedded model artifact did not match its manifest")
-        comparison = compare_workers(baseline_worker, env["TINYDOT_LLAMA_EMBEDDING"], blob, store, 32) if baseline_worker else None
         with socket.socket() as listener:
             listener.bind(("127.0.0.1", 0))
             port = listener.getsockname()[1]
@@ -162,7 +113,7 @@ def verify(binary, manifest_path, local_artifact, rounds, baseline_worker):
     return {"model": model, "revision": manifest.get("revision"), "sha256": digest, "bytes": artifact["bytes"],
             "platform": platform.system(), "architecture": platform.machine(), "dimensions": 384,
             "singleAndBatchPassed": True, "base64MatchesFloat": True,
-            "rounds": rounds, "workerComparison": comparison,
+            "rounds": rounds,
             "installation": "download" if local_artifact is None else "local import"}
 
 
@@ -172,11 +123,10 @@ def main():
     parser.add_argument("manifest", type=Path)
     parser.add_argument("--local-artifact", type=Path)
     parser.add_argument("--rounds", type=int, choices=range(1, 33), default=1)
-    parser.add_argument("--compare-worker", type=Path, help="compare stdout against this baseline encoder")
     args = parser.parse_args()
     try:
         print(json.dumps(verify(args.binary.resolve(), args.manifest.resolve(), args.local_artifact,
-                                args.rounds, args.compare_worker.resolve() if args.compare_worker else None), indent=2))
+                                args.rounds), indent=2))
     except (OSError, ValueError, KeyError, TypeError, RuntimeError, subprocess.SubprocessError) as error:
         parser.exit(1, f"Embedding verification failed: {error}\n")
 

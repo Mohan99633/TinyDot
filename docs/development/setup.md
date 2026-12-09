@@ -68,14 +68,15 @@ Run `tinydot unload` to release the idle worker immediately, or `tinydot unload 
 Use the same pinned llama.cpp checkout as text inference. Configure it with `-DLLAMA_BUILD_EXAMPLES=ON` and build `llama-embedding`. Pull the pinned BGE model once, then run inference through `/v1/embeddings` using the downloaded local artifact.
 
 ```sh
-git apply /absolute/path/to/TinyDot/patches/llama-b8999-encoder-stdout.patch
 cmake -S . -B build -DLLAMA_BUILD_EXAMPLES=ON -DGGML_METAL=OFF -DGGML_BLAS=OFF -DGGML_ACCELERATE=OFF
 cmake --build build --target llama-embedding --parallel 4
 ./bin/tinydot pull examples/bge-small-en-v1.5-q4_k_m.json
 TINYDOT_LLAMA_EMBEDDING=/absolute/path/to/llama-embedding ./bin/tinydot serve
 ```
 
-Apply the bundled patch once in the pinned llama.cpp source checkout before building the worker. It writes machine-readable embedding and reranking output directly to stdout. The original worker intermittently returned truncated output on macOS. The CPU verification build uses the default GGML kernels, and TinyDot disables weight repacking when launching the worker. [Embedding request format](api.md#embeddings)
+The opt-in worker runs on CPU and uses CLS pooling with L2 normalization for the BERT embeddings model. The CPU verification build disables BLAS and Apple's Accelerate framework to use the default GGML kernels across platforms. TinyDot also disables weight repacking when launching the worker. [Embedding request format](api.md#embeddings)
+
+The pinned macOS worker can exit successfully with incomplete JSON. TinyDot gives malformed JSON up to three attempts with fresh worker processes under the original request deadline. Every response still has to pass the normal vector shape and normalization checks.
 
 The same executable supports reranking. Pull the pinned Jina model into the local store before using `/v1/rerank`. [Reranking request format](api.md#reranking)
 

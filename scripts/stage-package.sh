@@ -15,14 +15,13 @@ shell_path() {
     fi
 }
 
-mkdir -p -- "$package/licenses/go" "$package/licenses/npm" "$package/docs/development" "$package/schemas" "$package/examples" "$package/scripts" "$package/patches"
+mkdir -p -- "$package/licenses/go" "$package/licenses/npm" "$package/docs/development" "$package/schemas" "$package/examples" "$package/scripts"
 go build -trimpath -ldflags "-X main.version=$version" -o "$package/$binary" ./cmd/tinydot
 cp LICENSE NOTICE SECURITY.md CHANGELOG.md "$package/"
 cp "$readme" "$package/README.md"
 cp docs/development/{api,compatibility,dependencies,models,setup,troubleshooting}.md "$package/docs/development/"
 cp schemas/model-v1.schema.json "$package/schemas/"
 cp examples/{smollm2-135m-instruct-q4_0,bge-small-en-v1.5-q4_k_m,jina-reranker-v1-tiny-en-q4_k_m,smolvlm-256m-instruct-q8_0}.json "$package/examples/"
-cp patches/{llama-b8999-encoder-stdout.patch,llama.cpp.LICENSE} "$package/patches/"
 cp scripts/{verify-release-model,verify-embeddings}.py "$package/scripts/"
 
 cp "$(shell_path "$(go env GOROOT)")/"{LICENSE,PATENTS} "$package/licenses/go/"

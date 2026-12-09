@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"math"
 	"os"
 	"os/exec"
@@ -20,6 +21,7 @@ import (
 )
 
 var ErrEmbeddingUnavailable = errors.New("llama-embedding is unavailable; set TINYDOT_LLAMA_EMBEDDING to a trusted CPU build")
+var errMalformedEmbedding = errors.New("llama.cpp embedding output is invalid JSON")
 
 type EmbeddingRequest struct {
 	Artifact string
@@ -57,11 +59,35 @@ func (w *LlamaEmbedding) Embed(ctx context.Context, request EmbeddingRequest) ([
 	if !w.Available() {
 		return nil, ErrEmbeddingUnavailable
 	}
-	output, err := w.encode(ctx, request.Artifact, request.Inputs, "--pooling", "cls", "--embd-normalize", "2", "--embd-output-format", "array")
-	if err != nil {
-		return nil, err
+	ctx, cancel := context.WithTimeout(ctx, textExecutionTimeout)
+	defer cancel()
+	attempts := 1
+	if runtime.GOOS == "darwin" {
+		// The pinned macOS worker can exit successfully with incomplete JSON.
+		attempts = 3
 	}
-	return decodeEmbeddings(output, len(request.Inputs))
+	return embedWithRetry(ctx, len(request.Inputs), attempts, func(ctx context.Context) ([]byte, error) {
+		return w.encode(ctx, request.Artifact, request.Inputs, "--pooling", "cls", "--embd-normalize", "2", "--embd-output-format", "array")
+	})
+}
+
+func embedWithRetry(ctx context.Context, count, attempts int, encode func(context.Context) ([]byte, error)) ([][]float64, error) {
+	for attempt := 1; ; attempt++ {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		output, err := encode(ctx)
+		if err != nil {
+			return nil, err
+		}
+		vectors, err := decodeEmbeddings(output, count)
+		if err == nil && attempt > 1 {
+			slog.Info("recovered malformed embedding output", "attempts", attempt)
+		}
+		if !errors.Is(err, errMalformedEmbedding) || attempt >= attempts {
+			return vectors, err
+		}
+	}
 }
 
 func encoderSeparator(inputs []string) string {
@@ -109,7 +135,7 @@ func decodeEmbeddings(data []byte, count int) ([][]float64, error) {
 		// Report the parser location without exposing any worker stdout.
 		var syntax *json.SyntaxError
 		if errors.As(err, &syntax) {
-			return nil, fmt.Errorf("llama.cpp embedding output is invalid JSON at byte %d (%d bytes total)", syntax.Offset, len(data))
+			return nil, fmt.Errorf("%w at byte %d (%d bytes total)", errMalformedEmbedding, syntax.Offset, len(data))
 		}
 		return nil, errors.New("llama.cpp embedding output is not a JSON array of numeric vectors")
 	}

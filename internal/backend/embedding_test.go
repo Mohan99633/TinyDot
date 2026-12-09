@@ -1,9 +1,52 @@
 package backend
 
 import (
+	"context"
+	"errors"
 	"strings"
 	"testing"
 )
+
+func TestEmbeddingRetriesMalformedOutputWithinBudget(t *testing.T) {
+	for _, test := range []struct {
+		name, output string
+		failures     int
+		cancel       bool
+		calls        int
+		wantError    error
+	}{
+		{"recovers after two malformed outputs", `[[1,0]]`, 2, false, 3, nil},
+		{"exhausts attempts", `[[1,0`, 3, false, 3, errMalformedEmbedding},
+		{"stops on cancellation", `[[1,0`, 3, true, 1, context.Canceled},
+		{"rejects incorrect normalized shape without retry", `[[0,0]]`, 0, false, 1, nil},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			calls := 0
+			vectors, err := embedWithRetry(ctx, 1, 3, func(context.Context) ([]byte, error) {
+				calls++
+				if test.cancel {
+					cancel()
+				}
+				if calls <= test.failures {
+					return []byte(`[[1,0`), nil
+				}
+				return []byte(test.output), nil
+			})
+			if test.output == `[[0,0]]` {
+				if err == nil || !strings.Contains(err.Error(), "not L2 normalized") {
+					t.Fatalf("expected normalization error, got %v", err)
+				}
+			} else if !errors.Is(err, test.wantError) {
+				t.Fatalf("error = %v, want %v", err, test.wantError)
+			}
+			if calls != test.calls || (err != nil && vectors != nil) {
+				t.Fatalf("calls = %d, vectors = %v, error = %v", calls, vectors, err)
+			}
+		})
+	}
+}
 
 func TestEmbeddingDecodeErrorOmitsWorkerOutput(t *testing.T) {
 	_, err := decodeEmbeddings([]byte(`[[1,-nan,0]] worker-private-value`), 1)

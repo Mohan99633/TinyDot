@@ -26,7 +26,6 @@ on:
       - internal/pipeline/definition.go
       - internal/server/vision*.go
       - scripts/verify-embeddings.py
-      - patches/llama-b8999-encoder-stdout.patch
 
 permissions:
   contents: read
@@ -75,27 +74,13 @@ jobs:
       - name: Build pinned CPU embedding worker
         id: embedding-worker
         run: |
-          if ! git clone --config core.autocrlf=false --depth 1 --branch b8999 https://github.com/ggml-org/llama.cpp.git "$RUNNER_TEMP/llama.cpp"; then
-            echo '::error title=Encoder source checkout failed::Could not clone the pinned llama.cpp source.'
-            exit 1
-          fi
-          if [[ "$(git -C "$RUNNER_TEMP/llama.cpp" rev-parse HEAD)" != "$LLAMA_REVISION" ]]; then
-            echo '::error title=Encoder source revision mismatch::The checkout did not match the pinned llama.cpp commit.'
-            exit 1
-          fi
+          git clone --depth 1 --branch b8999 https://github.com/ggml-org/llama.cpp.git "$RUNNER_TEMP/llama.cpp"
+          test "$(git -C "$RUNNER_TEMP/llama.cpp" rev-parse HEAD)" = "$LLAMA_REVISION"
           cmake -S "$RUNNER_TEMP/llama.cpp" -B "$RUNNER_TEMP/llama-build" \
             -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF \
             -DGGML_METAL=OFF -DGGML_BLAS=OFF -DGGML_ACCELERATE=OFF \
             -DLLAMA_OPENSSL=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=ON \
             -DLLAMA_BUILD_SERVER=OFF -DLLAMA_BUILD_WEBUI=OFF
-          if [[ "$RUNNER_OS" == macOS ]]; then
-            cmake --build "$RUNNER_TEMP/llama-build" --config Release --target llama-embedding --parallel 4
-            cp "$RUNNER_TEMP/llama-build/bin/llama-embedding" "$RUNNER_TEMP/llama-embedding-baseline"
-          fi
-          if ! git -C "$RUNNER_TEMP/llama.cpp" apply - < patches/llama-b8999-encoder-stdout.patch; then
-            echo '::error title=Encoder patch failed::The stdout patch could not be applied to the pinned llama.cpp source.'
-            exit 1
-          fi
           cmake --build "$RUNNER_TEMP/llama-build" --config Release --target llama-embedding --parallel 4
       - name: Verify pinned BGE single and batched inference
         run: |
@@ -107,7 +92,7 @@ jobs:
           export TINYDOT_LLAMA_EMBEDDING="$(python -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).resolve())' "$worker")"
           options=()
           if [[ "$RUNNER_OS" == macOS ]]; then
-            options=(--rounds 12 --compare-worker "$RUNNER_TEMP/llama-embedding-baseline")
+            options=(--rounds 24)
           fi
           if ! python -B scripts/verify-embeddings.py "$TINYDOT_BINARY" examples/bge-small-en-v1.5-q4_k_m.json \
             "${options[@]}" > embeddings-verification.json 2> embeddings-verification.log; then
@@ -117,7 +102,7 @@ jobs:
           from pathlib import Path
 
           log = Path('embeddings-verification.log').read_text(errors='replace')
-          lines = [line for line in log.splitlines() if line.startswith(('Worker comparison:', 'Embedding verification failed:', 'time='))]
+          lines = [line for line in log.splitlines() if line.startswith(('Embedding verification failed:', 'time='))]
           detail = re.sub(r'https?://[^\s]+', '[URL redacted]', ' | '.join(lines))[:900].replace('%', '%25')
           print(f'::error title=BGE verification failed::{detail or "See the verification step log."}')
           PY
@@ -132,8 +117,9 @@ jobs:
           print(f"::notice title=BGE CPU embeddings verified::{report['platform']} {report['architecture']}. "
                 f"Verified {report['bytes']} model bytes. Passed {report['rounds']} rounds of single and batched "
                 f"{report['dimensions']}-dimensional vectors, normalization, input order, and float/base64 equivalence.")
-          if report['workerComparison'] is not None:
-              print(f"::notice title=BGE stdout comparison::{json.dumps(report['workerComparison'])}")
+          log = Path('embeddings-verification.log').read_text(errors='replace')
+          retries = sum('recovered malformed embedding output' in line for line in log.splitlines())
+          print(f"::notice title=BGE recoveries::{retries} successful requests needed a fresh worker after malformed JSON.")
           PY
       - name: Verify pinned Jina model reranking over HTTP
         if: ${{ !cancelled() && steps.embedding-worker.outcome == 'success' }}
