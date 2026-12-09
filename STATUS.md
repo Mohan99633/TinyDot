@@ -111,6 +111,8 @@ The macOS BGE regression recurred with invalid worker output. The CPU verificati
 
 The first local pipeline uses BGE embeddings to shortlist passages and Jina reranking to order them through `POST /api/v1/pipelines/retrieval`. Hosted Linux x86-64 CPU verification pulled the pinned models and returned the relevant compass passage first. A local daemon smoke test verified that the reranker receives only the shortlist and that the response preserves original document indices. [Pipeline API](docs/development/api.md#local-retrieval-pipeline) · [Real-model verification](https://github.com/Mohan99633/TinyDot/actions/runs/48285972047/job/148240615353)
 
+Version 1 retrieval definitions can be saved in SQLite, exported as JSON, and run by ID. A live daemon test verified restart persistence and import into a fresh store. Hosted Linux CPU verified saved execution with the pinned BGE and Jina models, including a single-passage run with a larger configured shortlist cap. Standard CI passed on all three platforms. The separate macOS BGE check intermittently returned invalid JSON even with the portable CPU build. [Saved pipeline API](docs/development/api.md#saved-retrieval-pipelines) · [Hosted saved run](https://github.com/Mohan99633/TinyDot/actions/runs/48297157906/job/148279506356) · [macOS BGE diagnostic](https://github.com/Mohan99633/TinyDot/actions/runs/48297157906/job/148279505699)
+
 1. Review the v0.2 CPU scope and package distribution.
 2. Validate acceleration on supported hardware and continue multimodal expansion.
 3. Extend saved retrieval definitions to additional typed stages and a workflow editor.
