@@ -57,7 +57,9 @@ func (w *LlamaEmbedding) Embed(ctx context.Context, request EmbeddingRequest) ([
 	if !w.Available() {
 		return nil, ErrEmbeddingUnavailable
 	}
-	output, err := w.encode(ctx, request.Artifact, request.Inputs, "--pooling", "cls", "--embd-normalize", "2", "--embd-output-format", "array")
+	// Keep BERT embeddings on the unfused attention path. The CPU worker's
+	// automatic attention selection has returned malformed BGE vectors on macOS.
+	output, err := w.encode(ctx, request.Artifact, request.Inputs, "--flash-attn", "off", "--pooling", "cls", "--embd-normalize", "2", "--embd-output-format", "array")
 	if err != nil {
 		return nil, err
 	}
@@ -106,6 +108,11 @@ func (w *LlamaEmbedding) encode(ctx context.Context, artifact string, inputs []s
 func decodeEmbeddings(data []byte, count int) ([][]float64, error) {
 	var rows [][]*float64
 	if err := json.Unmarshal(data, &rows); err != nil {
+		// Report the parser location without exposing any worker stdout.
+		var syntax *json.SyntaxError
+		if errors.As(err, &syntax) {
+			return nil, fmt.Errorf("llama.cpp embedding output is invalid JSON at byte %d (%d bytes total)", syntax.Offset, len(data))
+		}
 		return nil, errors.New("llama.cpp embedding output is not a JSON array of numeric vectors")
 	}
 	if len(rows) != count || count == 0 {

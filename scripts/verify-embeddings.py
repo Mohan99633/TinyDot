@@ -12,9 +12,12 @@ import platform
 import socket
 import struct
 import subprocess
+import sys
 import tempfile
 import time
 
+COMPASS = "A compass points toward magnetic north.\nUse it to find your heading."
+BATCH = ["Bread dough rises with yeast.", COMPASS]
 
 def request(port, path, payload=None):
     client = http.client.HTTPConnection("127.0.0.1", port, timeout=130 if payload else 1)
@@ -51,7 +54,53 @@ def embed(port, model, inputs, count, encoding="float"):
     return vectors
 
 
-def verify(binary, manifest_path, local_artifact):
+def compare_attention(worker, blob, store, rounds):
+    """Count malformed outputs for the two attention configurations using public fixture text."""
+    cutoff = "<tinydot-bge-check>"
+    command = [worker, "-m", blob, "-c", "512", "-b", "512", "-ub", "512", "-t", str(min(4, os.cpu_count() or 1)),
+               "-ngl", "0", "--no-escape", "--no-repack", "--offline", "--no-warmup", "--embd-separator", cutoff,
+               "--pooling", "cls", "--embd-normalize", "2", "--embd-output-format", "array"]
+    counts = {mode: {"valid": 0, "nonfinite": 0, "invalid": 0, "worker_error": 0} for mode in ("auto", "off")}
+    with tempfile.TemporaryDirectory(dir=store) as scratch:
+        prompt = Path(scratch) / "inputs.txt"
+        for iteration in range(rounds):
+            inputs = [COMPASS] if iteration % 2 == 0 else BATCH
+            prompt.write_bytes(cutoff.join(inputs).encode())
+            for mode, result in counts.items():
+                process = subprocess.run([*command, "--binary-file", prompt, "--flash-attn", mode], cwd=scratch,
+                                         env={"LLAMA_CACHE": scratch}, stdout=subprocess.PIPE,
+                                         stderr=subprocess.DEVNULL, timeout=10)
+                if process.returncode:
+                    result["worker_error"] += 1
+                    continue
+                try:
+                    vectors = json.loads(process.stdout)
+                    valid = len(vectors) == len(inputs) and all(len(vector) == 384 and
+                              math.isclose(sum(value * value for value in vector), 1, abs_tol=1e-3) for vector in vectors)
+                except (ValueError, TypeError):
+                    valid = False
+                outcome = "valid" if valid else "nonfinite" if b"nan" in process.stdout.lower() else "invalid"
+                result[outcome] += 1
+    print("Attention comparison: " + json.dumps(counts), file=sys.stderr)
+    return counts
+
+
+def check_vectors(port, model):
+    single, = embed(port, model, COMPASS, 1)
+    different, repeated = embed(port, model, BATCH, 2)
+    encoded = embed(port, model, BATCH, 2, encoding="base64")
+
+    def similarity(a, b):
+        return math.fsum(x * y for x, y in zip(a, b))
+
+    if similarity(single, repeated) < 0.999 or similarity(single, different) > 0.99:
+        raise RuntimeError("Expected repeated text to match across batches and different text to differ")
+    for vector, decoded in zip((different, repeated), encoded):
+        if any(not math.isclose(a, b, abs_tol=1e-5) for a, b in zip(vector, decoded)):
+            raise RuntimeError("Base64 and float responses differ for the same input")
+
+
+def verify(binary, manifest_path, local_artifact, rounds, compare):
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     artifact = manifest["artifact"]
     model = manifest["id"]
@@ -65,6 +114,7 @@ def verify(binary, manifest_path, local_artifact):
             digest = hashlib.file_digest(source, "sha256").hexdigest()
         if digest != artifact["sha256"] or blob.stat().st_size != artifact["bytes"]:
             raise RuntimeError("Embedded model artifact did not match its manifest")
+        attention = compare_attention(env["TINYDOT_LLAMA_EMBEDDING"], blob, store, compare) if compare else None
         with socket.socket() as listener:
             listener.bind(("127.0.0.1", 0))
             port = listener.getsockname()[1]
@@ -81,20 +131,11 @@ def verify(binary, manifest_path, local_artifact):
                     raise RuntimeError("TinyDot did not become ready")
                 if not health["embeddingsAvailable"]:
                     raise RuntimeError("Configure the pinned worker via TINYDOT_LLAMA_EMBEDDING")
-                text = "A compass points toward magnetic north.\nUse it to find your heading."
-                single, = embed(port, model, text, 1)
-                batch = ["Bread dough rises with yeast.", text]
-                different, repeated = embed(port, model, batch, 2)
-                encoded = embed(port, model, batch, 2, encoding="base64")
-
-                def similarity(a, b):
-                    return math.fsum(x * y for x, y in zip(a, b))
-
-                if similarity(single, repeated) < 0.999 or similarity(single, different) > 0.99:
-                    raise RuntimeError("Expected repeated text to match across batches and different text to differ")
-                for vector, decoded in zip((different, repeated), encoded):
-                    if any(not math.isclose(a, b, abs_tol=1e-5) for a, b in zip(vector, decoded)):
-                        raise RuntimeError("Base64 and float responses differ for the same input")
+                for round_number in range(1, rounds + 1):
+                    try:
+                        check_vectors(port, model)
+                    except (ValueError, RuntimeError) as error:
+                        raise RuntimeError(f"round {round_number}: {error}") from error
             finally:
                 daemon.terminate()
                 try:
@@ -105,6 +146,7 @@ def verify(binary, manifest_path, local_artifact):
     return {"model": model, "revision": manifest.get("revision"), "sha256": digest, "bytes": artifact["bytes"],
             "platform": platform.system(), "architecture": platform.machine(), "dimensions": 384,
             "singleAndBatchPassed": True, "base64MatchesFloat": True,
+            "rounds": rounds, "attentionComparison": attention,
             "installation": "download" if local_artifact is None else "local import"}
 
 
@@ -113,9 +155,12 @@ def main():
     parser.add_argument("binary", type=Path)
     parser.add_argument("manifest", type=Path)
     parser.add_argument("--local-artifact", type=Path)
+    parser.add_argument("--rounds", type=int, choices=range(1, 33), default=1)
+    parser.add_argument("--compare-attention", type=int, choices=range(1, 33), metavar="ROUNDS", default=0)
     args = parser.parse_args()
     try:
-        print(json.dumps(verify(args.binary.resolve(), args.manifest.resolve(), args.local_artifact), indent=2))
+        print(json.dumps(verify(args.binary.resolve(), args.manifest.resolve(), args.local_artifact,
+                                args.rounds, args.compare_attention), indent=2))
     except (OSError, ValueError, KeyError, TypeError, RuntimeError, subprocess.SubprocessError) as error:
         parser.exit(1, f"Embedding verification failed: {error}\n")
 

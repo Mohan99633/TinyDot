@@ -1,6 +1,16 @@
 package backend
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
+
+func TestEmbeddingDecodeErrorOmitsWorkerOutput(t *testing.T) {
+	_, err := decodeEmbeddings([]byte(`[[1,-nan,0]] worker-private-value`), 1)
+	if err == nil || !strings.Contains(err.Error(), "invalid JSON at byte") || strings.Contains(err.Error(), "worker-private-value") {
+		t.Fatalf("unexpected decoder error: %v", err)
+	}
+}
 
 func TestDecodeEmbeddings(t *testing.T) {
 	for _, test := range []struct {

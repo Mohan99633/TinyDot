@@ -90,15 +90,19 @@ jobs:
             exit 1
           fi
           export TINYDOT_LLAMA_EMBEDDING="$(python -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).resolve())' "$worker")"
+          options=()
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            options=(--rounds 12 --compare-attention 32)
+          fi
           if ! python -B scripts/verify-embeddings.py "$TINYDOT_BINARY" examples/bge-small-en-v1.5-q4_k_m.json \
-            > embeddings-verification.json 2> embeddings-verification.log; then
+            "${options[@]}" > embeddings-verification.json 2> embeddings-verification.log; then
             cat embeddings-verification.log >&2
             python - <<'PY'
           import re
           from pathlib import Path
 
           log = Path('embeddings-verification.log').read_text(errors='replace')
-          lines = [line for line in log.splitlines() if line.startswith(('tinydot:', 'Embedding verification failed:', 'time='))]
+          lines = [line for line in log.splitlines() if line.startswith(('Attention comparison:', 'Embedding verification failed:', 'time='))]
           detail = re.sub(r'https?://[^\s]+', '[URL redacted]', ' | '.join(lines))[:900].replace('%', '%25')
           print(f'::error title=BGE verification failed::{detail or "See the verification step log."}')
           PY
@@ -111,8 +115,10 @@ jobs:
 
           report = json.loads(Path('embeddings-verification.json').read_text())
           print(f"::notice title=BGE CPU embeddings verified::{report['platform']} {report['architecture']}. "
-                f"Verified {report['bytes']} model bytes. Single and batched {report['dimensions']}-dimensional vectors, "
-                "normalization, input order, and float/base64 equivalence passed.")
+                f"Verified {report['bytes']} model bytes. Passed {report['rounds']} rounds of single and batched "
+                f"{report['dimensions']}-dimensional vectors, normalization, input order, and float/base64 equivalence.")
+          if report['attentionComparison'] is not None:
+              print(f"::notice title=BGE attention comparison::{json.dumps(report['attentionComparison'])}")
           PY
       - name: Verify pinned Jina model reranking over HTTP
         if: ${{ !cancelled() && steps.embedding-worker.outcome == 'success' }}
