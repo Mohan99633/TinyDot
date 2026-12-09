@@ -117,6 +117,8 @@ The embedded Pipelines workspace configures saved retrieval workflows and shows 
 
 Saved retrieval pipelines can optionally answer from up to three reranked passages using a local chat model. TinyDot returns citations only when their indices refer to supplied passages and withholds generated text with missing or invalid references. Hosted Linux CPU ran BGE, Jina, and SmolLM2 and returned a `cited` answer. Fixtures verified valid, missing, and out-of-range citations and abstention, and Chromium verified model selection and display. [Answer stage API](docs/development/api.md#optional-answer-stage) · [Hosted verification](https://github.com/Mohan99633/TinyDot/actions/runs/48312634464/job/148333558556)
 
+The Pipelines workspace can re-import exported definition JSON and identify missing models by stage. Chromium verified export and re-import, rejection of malformed and oversized files, preservation of an existing definition on ID conflict, and disabled execution until required models are installed. [Pipeline import](docs/development/api.md#saved-retrieval-pipelines)
+
 1. Review the v0.2 CPU scope and package distribution.
 2. Validate acceleration on supported hardware and continue multimodal expansion.
 3. Extend the retrieval workspace to additional typed stages and a general workflow editor.

@@ -255,7 +255,7 @@ function App() {
         {view === 'Pipelines' && <Pipelines available={health ? !!(health.embeddingsAvailable && health.rerankingAvailable) : undefined}
           embeddings={models?.filter(model => model.task === 'embeddings') ?? []}
           rerankers={models?.filter(model => model.task === 'reranking') ?? []}
-          chatModels={textModels.filter(model => !!model.chatTemplate)} chatAvailable={health?.inferenceAvailable} />}
+          chatModels={textModels.filter(model => !!model.chatTemplate)} chatAvailable={health?.inferenceAvailable} onModels={() => setView('Installed models')} />}
         {view === 'Generate' && <section className="panel view-panel">
           <div className="panel-header"><h2>Text generation</h2><Terminal size={19} /></div>
           {textModels.length === 0 && notice('Import a text-generation model to start generating.')}

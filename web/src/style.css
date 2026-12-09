@@ -129,3 +129,4 @@ footer span:first-child{display:flex;align-items:center;gap:6px}
 .pipeline-results li p{margin:4px 0}
 .pipeline-stages.with-answer{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr)}
 @media(max-width:450px){.pipeline-stages.with-answer{grid-template-columns:minmax(0,1fr);gap:5px}.pipeline-stages.with-answer>svg{justify-self:center;transform:rotate(90deg)}}
+.pipeline-stages .pipeline-missing{font-weight:600}

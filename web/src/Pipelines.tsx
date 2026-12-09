@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { ArrowRight, CircleAlert, Download, GitBranch, Play, Plus, X } from 'lucide-react'
+import { ArrowRight, CircleAlert, Download, GitBranch, Play, Plus, Upload, X } from 'lucide-react'
 
 type Pipeline = {
   schemaVersion: 1; id: string; task: 'retrieval'; embeddingModel: string; rerankingModel: string
@@ -10,15 +10,16 @@ type ModelOption = { id: string; name: string }
 type Match = { index: number; embeddingScore: number; relevanceScore: number }
 type Answer = { model: string; status: 'cited' | 'insufficient_context' | 'unverified'; text?: string; citations?: number[] }
 type RunResult = { documents: string[]; matches: Match[]; answer?: Answer }
-type Operation = 'save' | 'run' | 'delete'
+type Operation = 'save' | 'import' | 'run' | 'delete'
 
 const endpoint = '/api/v1/pipelines'
+const maxDefinitionBytes = 4 * 1024
 const encoder = new TextEncoder()
 
-async function pipelineRequest<T>(path: string, signal: AbortSignal, method = 'GET', body?: object): Promise<T> {
+async function pipelineRequest<T>(path: string, signal: AbortSignal, method = 'GET', body?: object | File): Promise<T> {
   const response = await fetch(endpoint + path, {
     method, signal,
-    ...(body && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+    ...(body && { headers: { 'Content-Type': 'application/json' }, body: body instanceof File ? body : JSON.stringify(body) }),
   })
   if (response.status === 204) return undefined as T
   const payload = await response.json().catch(() => null)
@@ -27,14 +28,16 @@ async function pipelineRequest<T>(path: string, signal: AbortSignal, method = 'G
   return payload as T
 }
 
-export function Pipelines({ embeddings, rerankers, chatModels, available, chatAvailable }: {
-  embeddings: ModelOption[]; rerankers: ModelOption[]; chatModels: ModelOption[]; available?: boolean; chatAvailable?: boolean
+export function Pipelines({ embeddings, rerankers, chatModels, available, chatAvailable, onModels }: {
+  embeddings: ModelOption[]; rerankers: ModelOption[]; chatModels: ModelOption[]; available?: boolean; chatAvailable?: boolean; onModels: () => void
 }) {
   const [definitions, setDefinitions] = useState<Pipeline[]>()
   const [listError, setListError] = useState('')
   const [reload, setReload] = useState(0)
   const [selected, setSelected] = useState('')
   const [id, setID] = useState('')
+  const [importFile, setImportFile] = useState<File>()
+  const importInput = useRef<HTMLInputElement>(null)
   const [embedding, setEmbedding] = useState('')
   const [reranker, setReranker] = useState('')
   const [answerModel, setAnswerModel] = useState('')
@@ -44,7 +47,7 @@ export function Pipelines({ embeddings, rerankers, chatModels, available, chatAv
   const [passages, setPassages] = useState('')
   const [result, setResult] = useState<RunResult>()
   const [error, setError] = useState<{ operation: Operation; message: string }>()
-  const [savedMessage, setSavedMessage] = useState('')
+  const [savedMessage, setSavedMessage] = useState<{ operation: 'save' | 'import'; message: string }>()
   const [busy, setBusy] = useState<Operation>()
   const [confirmDelete, setConfirmDelete] = useState(false)
   const active = useRef<AbortController | null>(null)
@@ -56,9 +59,16 @@ export function Pipelines({ embeddings, rerankers, chatModels, available, chatAv
   const documents = passages.split(/\r?\n/).map(text => text.trim()).filter(Boolean)
   const validInput = !!query.trim() && encoder.encode(query).length <= 512 &&
     documents.length > 0 && documents.length <= 15 && documents.every(text => encoder.encode(text).length <= 1536)
-  const modelsInstalled = !!definition && embeddings.some(item => item.id === definition.embeddingModel) &&
-    rerankers.some(item => item.id === definition.rerankingModel)
-  const answerReady = !definition?.answerModel || (!!chatAvailable && chatModels.some(item => item.id === definition.answerModel))
+  const stages = definition ? [
+    { label: 'Embed and shortlist', id: definition.embeddingModel, installed: embeddings.some(item => item.id === definition.embeddingModel) },
+    { label: 'Rerank', id: definition.rerankingModel, installed: rerankers.some(item => item.id === definition.rerankingModel) },
+  ] : []
+  if (definition?.answerModel) {
+    stages.push({ label: 'Answer', id: definition.answerModel, installed: chatModels.some(item => item.id === definition.answerModel) })
+  }
+  const modelsInstalled = stages.every(stage => stage.installed)
+  const answerReady = !definition?.answerModel || !!chatAvailable
+  const validImport = !!importFile && importFile.size > 0 && importFile.size <= maxDefinitionBytes
   const selectedPath = definition ? '/' + encodeURIComponent(definition.id) : ''
 
   useEffect(() => {
@@ -98,20 +108,35 @@ export function Pipelines({ embeddings, rerankers, chatModels, available, chatAv
   function save(event: FormEvent) {
     event.preventDefault()
     if (!embeddingModel || !rerankingModel || !definitions || active.current) return
+    persistDefinition('save', {
+      schemaVersion: 1, id, task: 'retrieval', embeddingModel, rerankingModel,
+      candidateCount: Number(candidateCount), topN: Number(topN),
+      ...(selectedAnswerModel && { answerModel: selectedAnswerModel }),
+    })
+  }
+
+  function importDefinition(event: FormEvent) {
+    event.preventDefault()
+    if (!importFile || !validImport || !definitions || active.current) return
+    persistDefinition('import', importFile)
+  }
+
+  function persistDefinition(operation: 'save' | 'import', body: object | File) {
     setConfirmDelete(false)
-    setSavedMessage('')
-    void perform('save', async signal => {
-      const saved = await pipelineRequest<Pipeline>('', signal, 'POST', {
-        schemaVersion: 1, id, task: 'retrieval', embeddingModel, rerankingModel,
-        candidateCount: Number(candidateCount), topN: Number(topN),
-        ...(selectedAnswerModel && { answerModel: selectedAnswerModel }),
-      })
+    setSavedMessage(undefined)
+    void perform(operation, async signal => {
+      const saved = await pipelineRequest<Pipeline>('', signal, 'POST', body)
       signal.throwIfAborted()
       setDefinitions(items => [...(items ?? []).filter(item => item.id !== saved.id), saved].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
       setSelected(saved.id)
-      setID('')
       setResult(undefined)
-      setSavedMessage('Saved ' + saved.id + '.')
+      if (operation === 'import') {
+        setImportFile(undefined)
+        if (importInput.current) importInput.current.value = ''
+      } else {
+        setID('')
+      }
+      setSavedMessage({ operation, message: (operation === 'import' ? 'Imported ' : 'Saved ') + saved.id + '.' })
     })
   }
 
@@ -136,7 +161,7 @@ export function Pipelines({ embeddings, rerankers, chatModels, available, chatAv
       setSelected('')
       setConfirmDelete(false)
       setResult(undefined)
-      setSavedMessage('')
+      setSavedMessage(undefined)
     })
   }
 
@@ -146,7 +171,7 @@ export function Pipelines({ embeddings, rerankers, chatModels, available, chatAv
       {listError && <p className="notice" role="status"><CircleAlert size={16} />{listError}
         <button type="button" className="button secondary" onClick={() => setReload(value => value + 1)}>Retry</button></p>}
       {!definitions && !listError && <p className="notice" role="status">Loading saved pipelines…</p>}
-      {definitions?.length === 0 && <p className="notice">Create a pipeline to rank passages by relevance.</p>}
+      {definitions?.length === 0 && <p className="notice">Create or import a pipeline to rank passages by relevance.</p>}
       {definition && <form className="generate-form" onSubmit={run}>
         <label>Saved pipeline<select value={definition.id} disabled={!!busy} onChange={event => {
           setSelected(event.target.value)
@@ -155,10 +180,7 @@ export function Pipelines({ embeddings, rerankers, chatModels, available, chatAv
           setConfirmDelete(false)
         }}>{definitions?.map(item => <option key={item.id} value={item.id}>{item.id}</option>)}</select></label>
         <div className={definition.answerModel ? "pipeline-stages with-answer" : "pipeline-stages"} aria-label="Pipeline stages">
-          <span><small>Embed and shortlist</small><strong>{definition.embeddingModel}</strong></span>
-          <ArrowRight size={16} aria-hidden="true" />
-          <span><small>Rerank</small><strong>{definition.rerankingModel}</strong></span>
-          {definition.answerModel && <><ArrowRight size={16} aria-hidden="true" /><span><small>Answer</small><strong>{definition.answerModel}</strong></span></>}
+          {stages.map((stage, index) => <Stage key={stage.label} stage={stage} connector={index > 0} />)}
         </div>
         <div className="pipeline-actions">
           <a className="button secondary" href={endpoint + selectedPath} download={definition.id + '.json'}><Download size={16} /> Export JSON</a>
@@ -168,9 +190,11 @@ export function Pipelines({ embeddings, rerankers, chatModels, available, chatAv
             <button type="button" className="button secondary" disabled={!!busy} onClick={() => setConfirmDelete(false)}>Keep pipeline</button>
           </>}
         </div>
-        {!modelsInstalled && <p className="muted">Install this pipeline’s embedding and reranking models to run it.</p>}
+        {!modelsInstalled && <div className="pipeline-actions">
+          <button type="button" className="button secondary" onClick={onModels}>Open model inventory</button>
+        </div>}
         {available === false && <p className="muted">Set TINYDOT_LLAMA_EMBEDDING to the llama-embedding executable and restart TinyDot.</p>}
-        {!answerReady && <p className="muted">Install the saved answer model and configure the text worker to run this pipeline.</p>}
+        {!answerReady && <p className="muted">Configure the local text worker to run the answer stage.</p>}
         <label>Query<textarea rows={2} maxLength={512} value={query} disabled={!!busy} required
           onChange={event => setQuery(event.target.value)} /></label>
         <label>Passages<textarea rows={5} maxLength={24000} value={passages} disabled={!!busy} required
@@ -187,7 +211,7 @@ export function Pipelines({ embeddings, rerankers, chatModels, available, chatAv
         </div>
         {busy === 'run' && <p className="muted" role="status">{definition.answerModel ? 'Running retrieval and answer stages…' : 'Ranking passages…'}</p>}
       </form>}
-      {error && error.operation !== 'save' && <p className="notice" role="status"><CircleAlert size={16} />{error.message}</p>}
+      {error && (error.operation === 'run' || error.operation === 'delete') && <p className="notice" role="status"><CircleAlert size={16} />{error.message}</p>}
       {result?.answer && <div className="response" role="status"><h3>Answer</h3>
         {result.answer.status === 'cited' ? <>
           <p>{result.answer.text}</p>
@@ -227,7 +251,33 @@ export function Pipelines({ embeddings, rerankers, chatModels, available, chatAv
           disabled={!!busy || !definitions || !embeddingModel || !rerankingModel}><Plus size={16} /> Save pipeline</button></div>
       </form>
       {error?.operation === 'save' && <p className="notice" role="status"><CircleAlert size={16} />{error.message}</p>}
-      {savedMessage && <p className="notice" role="status">{savedMessage}</p>}
+      {savedMessage?.operation === 'save' && <p className="notice" role="status">{savedMessage.message}</p>}
     </section>
+    <section className="panel view-panel">
+      <div className="panel-header"><h2>Import pipeline</h2><Upload size={19} /></div>
+      <form className="generate-form" onSubmit={importDefinition}>
+        <label>Definition file<input ref={importInput} type="file" accept=".json,application/json" disabled={!!busy}
+          onChange={event => {
+            setImportFile(event.target.files?.[0])
+            setError(undefined)
+            setSavedMessage(undefined)
+          }} />
+          <span className="muted">Exported pipeline JSON, up to 4 KiB.</span>
+        </label>
+        {importFile && !validImport && <p className="muted" role="status">Choose a nonempty definition file up to 4 KiB.</p>}
+        <div className="form-actions"><button type="submit" className="button primary" disabled={!!busy || !definitions || !validImport}>
+          <Upload size={16} /> Import JSON
+        </button></div>
+      </form>
+      {error?.operation === 'import' && <p className="notice" role="status"><CircleAlert size={16} />{error.message}</p>}
+      {savedMessage?.operation === 'import' && <p className="notice" role="status">{savedMessage.message}</p>}
+    </section>
+  </>
+}
+
+
+function Stage({ stage, connector }: { stage: { label: string; id: string; installed: boolean }; connector: boolean }) {
+  return <>{connector && <ArrowRight size={16} aria-hidden="true" />}
+    <span><small>{stage.label}</small><strong>{stage.id}</strong>{!stage.installed && <small className="pipeline-missing">Model missing</small>}</span>
   </>
 }

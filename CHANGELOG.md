@@ -7,6 +7,7 @@
 - Added a local retrieval pipeline that shortlists passages with embeddings and refines their order with a reranker.
 - Added versioned JSON definitions for saving, exporting, and running retrieval pipelines by ID.
 - Added an embedded Pipelines workspace for configuring and running saved retrieval workflows.
+- Added JSON import and missing-model indicators to the Pipelines workspace.
 - Added an optional local answer stage with checked passage references for saved retrieval pipelines.
 - Added single-image CPU vision requests through `/api/v1/vision` with checksum-pinned GGUF model and projector pairs.
 - Added a Vision workspace in the embedded Web UI for asking questions about local images.

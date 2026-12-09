@@ -55,7 +55,7 @@ class PipelinesWebTests(unittest.TestCase):
         page.get_by_text("Runtime online", exact=True).wait_for()
         navigation = page.get_by_role("button", name="Pipelines", exact=True)
         navigation.click()
-        expect(page.get_by_text("Create a pipeline to rank passages by relevance.")).to_be_visible()
+        expect(page.get_by_text("Create or import a pipeline to rank passages by relevance.")).to_be_visible()
         page.get_by_role("textbox", name="Pipeline ID").fill("docs-1")
         expect(page.get_by_role("combobox", name="Embedding model")).to_have_value("fixture-embed")
         expect(page.get_by_role("combobox", name="Reranking model")).to_have_value("fixture-rank")
@@ -102,7 +102,45 @@ class PipelinesWebTests(unittest.TestCase):
         expect(page.get_by_role("textbox", name="Query")).to_have_value("")
         page.get_by_role("button", name="Delete", exact=True).click()
         page.get_by_role("button", name="Confirm delete").click()
-        expect(page.get_by_text("Create a pipeline to rank passages by relevance.")).to_be_visible()
+        expect(page.get_by_text("Create or import a pipeline to rank passages by relevance.")).to_be_visible()
+
+        def choose_file(data):
+            if isinstance(data, dict):
+                data = json.dumps(data).encode()
+            page.get_by_label("Definition file").set_input_files({
+                "name": "definition.json", "mimeType": "application/json", "buffer": data,
+            })
+
+        import_button = page.get_by_role("button", name="Import JSON")
+        choose_file(b"x" * 4097)
+        expect(import_button).to_be_disabled()
+        choose_file(b"{invalid")
+        import_button.click()
+        expect(page.get_by_text("expected one pipeline definition")).to_be_visible()
+        choose_file(definition)
+        import_button.click()
+        expect(page.get_by_text("Imported docs-1.")).to_be_visible()
+        expect(page.get_by_role("combobox", name="Saved pipeline")).to_have_value("docs-1")
+
+        choose_file(dict(definition, candidateCount=4))
+        import_button.click()
+        expect(page.get_by_text("pipeline ID already has a different definition")).to_be_visible()
+        with page.expect_download() as unchanged:
+            page.get_by_role("link", name="Export JSON").click()
+        self.assertEqual(json.loads(Path(unchanged.value.path()).read_text()), definition)
+
+        pending = dict(definition, id="pending-models", embeddingModel="missing-embed", answerModel="missing-answer")
+        choose_file(pending)
+        import_button.click()
+        expect(page.get_by_text("Imported pending-models.")).to_be_visible()
+        expect(page.get_by_text("Model missing", exact=True)).to_have_count(2)
+        expect(page.get_by_text("missing-embed", exact=True)).to_be_visible()
+        expect(page.get_by_text("missing-answer", exact=True)).to_be_visible()
+        page.get_by_role("textbox", name="Query").fill("compass")
+        page.get_by_role("textbox", name="Passages").fill("A compass points north.")
+        expect(run).to_be_disabled()
+        page.get_by_role("button", name="Open model inventory").click()
+        expect(page.get_by_role("heading", name="Model inventory")).to_be_visible()
 
     def prepare_store(self, root):
         worker = root / "pipeline-fixture-worker"
