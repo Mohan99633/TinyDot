@@ -107,6 +107,8 @@ curl --json '{"query":"What tool points north?","documents":["Bread dough rises.
 
 `GET /api/v1/pipelines` lists definitions by ID. `GET /api/v1/pipelines/docs` returns a definition you can export and save on another TinyDot instance. Repeating the same save succeeds. A different definition with the same ID returns HTTP 409. `DELETE /api/v1/pipelines/docs` removes the definition and returns HTTP 204, including on repeat requests. Runs accept `query` and `documents` and return the same results as ad hoc retrieval. Saved limits act as caps when fewer passages are supplied. Query text and passages stay in request memory.
 
+Open **Pipelines** in the embedded Web UI to select the installed models, set the shortlist and result limits, and save a definition. Select a saved pipeline, enter a query and one passage per line, then run it to see the ranked passages and both scores. The workspace can cancel an active run, download definition JSON, and delete a saved definition.
+
 ## OpenAI-compatible text
 
 The compatible routes use the same loopback base URL and remote Bearer authentication as the audio routes below.

@@ -113,8 +113,10 @@ The first local pipeline uses BGE embeddings to shortlist passages and Jina rera
 
 Version 1 retrieval definitions can be saved in SQLite, exported as JSON, and run by ID. A live daemon test verified restart persistence and import into a fresh store. Hosted Linux CPU verified saved execution with the pinned BGE and Jina models, including a single-passage run with a larger configured shortlist cap. Standard CI passed on all three platforms. The separate macOS BGE check intermittently returned invalid JSON even with the portable CPU build. [Saved pipeline API](docs/development/api.md#saved-retrieval-pipelines) · [Hosted saved run](https://github.com/Mohan99633/TinyDot/actions/runs/48297157906/job/148279506356) · [macOS BGE diagnostic](https://github.com/Mohan99633/TinyDot/actions/runs/48297157906/job/148279505699)
 
+The embedded Pipelines workspace configures saved retrieval workflows and shows their ranked passages. Chromium verified model selection, cancellation without resubmission, explicit retry, JSON export, persistence across a page reload, deletion, and the mobile layout against a live daemon with fixture workers. [Workspace usage](docs/development/api.md#saved-retrieval-pipelines)
+
 1. Review the v0.2 CPU scope and package distribution.
 2. Validate acceleration on supported hardware and continue multimodal expansion.
-3. Extend saved retrieval definitions to additional typed stages and a workflow editor.
+3. Extend the retrieval workspace to additional typed stages and a general workflow editor.
 
 See the [compatibility matrix](docs/development/compatibility.md), [threat model](SECURITY.md), and [roadmap](ROADMAP.md).

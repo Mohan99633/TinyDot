@@ -1,0 +1,133 @@
+import hashlib
+import json
+import os
+from pathlib import Path
+import socket
+import subprocess
+import tempfile
+import time
+import unittest
+import urllib.error
+import urllib.request
+
+
+BINARY = os.getenv("TINYDOT_TEST_BINARY")
+CHROMIUM = os.getenv("TINYDOT_TEST_CHROMIUM")
+
+
+@unittest.skipUnless(BINARY and CHROMIUM, "configure the Linux Chromium smoke test")
+class PipelinesWebTests(unittest.TestCase):
+    def test_create_cancel_retry_export_and_delete(self):
+        from playwright.sync_api import expect, sync_playwright
+
+        with tempfile.TemporaryDirectory(prefix="tinydot-pipelines-web-") as directory:
+            root = Path(directory)
+            env = self.prepare_store(root)
+            with socket.socket() as listener:
+                listener.bind(("127.0.0.1", 0))
+                port = listener.getsockname()[1]
+            base = f"http://127.0.0.1:{port}"
+            with subprocess.Popen([BINARY, "serve", "--port", str(port)], env=env) as runtime:
+                try:
+                    deadline = time.monotonic() + 10
+                    while time.monotonic() < deadline:
+                        self.assertIsNone(runtime.poll())
+                        try:
+                            with urllib.request.urlopen(base + "/api/v1/health", timeout=1):
+                                break
+                        except urllib.error.URLError:
+                            time.sleep(0.05)
+                    else:
+                        self.fail("runtime did not start")
+                    with sync_playwright() as playwright:
+                        browser = playwright.chromium.launch(executable_path=CHROMIUM)
+                        try:
+                            page = browser.new_page(viewport={"width": 1280, "height": 900})
+                            self.check_workflow(page, root, base, expect)
+                        finally:
+                            browser.close()
+                finally:
+                    runtime.terminate()
+                    runtime.wait(timeout=10)
+
+    def check_workflow(self, page, root, base, expect):
+        page.goto(base)
+        page.get_by_text("Runtime online", exact=True).wait_for()
+        navigation = page.get_by_role("button", name="Pipelines", exact=True)
+        navigation.click()
+        expect(page.get_by_text("Create a pipeline to rank passages by relevance.")).to_be_visible()
+        page.get_by_role("textbox", name="Pipeline ID").fill("docs-1")
+        expect(page.get_by_role("combobox", name="Embedding model")).to_have_value("fixture-embed")
+        expect(page.get_by_role("combobox", name="Reranking model")).to_have_value("fixture-rank")
+        page.get_by_role("button", name="Save pipeline").click()
+        expect(page.get_by_role("combobox", name="Saved pipeline")).to_have_value("docs-1")
+
+        page.get_by_role("textbox", name="Query").fill("compass")
+        page.get_by_role("textbox", name="Passages").fill("Dough rises.\nA compass points north.")
+        requests = []
+        page.on("request", lambda req: requests.append(req) if req.url.endswith("/pipelines/docs-1/run") else None)
+        run = page.get_by_role("button", name="Run pipeline")
+        run.click()
+        marker = root / "worker-started"
+        deadline = time.monotonic() + 10
+        while not marker.exists() and time.monotonic() < deadline:
+            page.wait_for_timeout(50)
+        self.assertTrue(marker.exists(), "embedding worker did not start")
+        page.get_by_role("button", name="Cancel run").click()
+        expect(page.get_by_text("Pipeline run canceled.")).to_be_visible()
+        self.assertEqual(len(requests), 1)
+
+        page.set_viewport_size({"width": 390, "height": 844})
+        self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        run.click()
+        heading = page.get_by_role("heading", name="Ranked passages")
+        expect(heading).to_be_visible()
+        expect(page.locator(".pipeline-results li").first).to_contain_text("A compass points north.")
+        self.assertEqual(len(requests), 2)
+        with page.expect_download() as transfer:
+            page.get_by_role("link", name="Export JSON").click()
+        definition = json.loads(Path(transfer.value.path()).read_text())
+        self.assertEqual(definition["id"], "docs-1")
+        self.assertEqual(definition["candidateCount"], 8)
+        self.assertNotIn("query", definition)
+        self.assertNotIn("documents", definition)
+
+        page.reload()
+        navigation.click()
+        expect(page.get_by_role("combobox", name="Saved pipeline")).to_have_value("docs-1")
+        expect(page.get_by_role("textbox", name="Query")).to_have_value("")
+        page.get_by_role("button", name="Delete", exact=True).click()
+        page.get_by_role("button", name="Confirm delete").click()
+        expect(page.get_by_text("Create a pipeline to rank passages by relevance.")).to_be_visible()
+
+    def prepare_store(self, root):
+        worker = root / "pipeline-fixture-worker"
+        worker.write_text(
+            "#!/usr/bin/python3\n"
+            "import pathlib, sys, time\n"
+            "args = sys.argv[1:]\n"
+            "assert '--offline' in args\n"
+            "if args[args.index('--pooling')+1] == 'cls':\n"
+            f"    marker = pathlib.Path({str(root / 'worker-started')!r})\n"
+            "    if not marker.exists():\n"
+            "        marker.touch()\n"
+            "        time.sleep(30)\n"
+            "    print('[[1,0],[0,1],[1,0]]')\n"
+            "else:\n"
+            "    print('0.8\\n0.1')\n"
+        )
+        worker.chmod(0o700)
+        env = dict(os.environ, TINYDOT_HOME=str(root / "store"), TINYDOT_LLAMA_EMBEDDING=str(worker))
+        for name, task, arch in (("fixture-embed", "embeddings", "bert"), ("fixture-rank", "reranking", "jina-bert-v2")):
+            payload = ("GGUF" + name).encode()
+            artifact = root / (name + ".gguf")
+            artifact.write_bytes(payload)
+            manifest = root / (name + ".json")
+            manifest.write_text(json.dumps({
+                "schemaVersion": 1, "id": name, "name": name, "publisher": "Fixture",
+                "architecture": arch, "task": task, "backend": "llama.cpp",
+                "license": "Apache-2.0", "quantization": "fixture",
+                "artifact": {"format": "gguf", "bytes": len(payload), "sha256": hashlib.sha256(payload).hexdigest()},
+            }))
+            subprocess.run([BINARY, "import", manifest, artifact], env=env, check=True)
+        return env
