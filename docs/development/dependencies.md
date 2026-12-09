@@ -8,7 +8,7 @@
 | [Lucide](https://github.com/lucide-icons/lucide) | UI icons | ISC; see package license for Feather-derived icons |
 | [Vite](https://github.com/vitejs/vite) | Frontend build tooling | MIT |
 | [TypeScript](https://github.com/microsoft/TypeScript) | Frontend type checking | Apache-2.0 |
-| [llama.cpp](https://github.com/ggml-org/llama.cpp) | Optional separate CPU text worker | MIT |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp) | Optional separate CPU inference workers | MIT. TinyDot includes the upstream license beside its encoder stdout patch in `patches/`. |
 
 | [eSpeak NG](https://github.com/espeak-ng/espeak-ng) | Optional external CPU speech synthesis worker | GPL-3.0-or-later. The executable and its voice data are installed separately. |
 

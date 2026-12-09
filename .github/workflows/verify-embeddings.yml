@@ -75,8 +75,14 @@ jobs:
       - name: Build pinned CPU embedding worker
         id: embedding-worker
         run: |
-          git clone --config core.autocrlf=false --depth 1 --branch b8999 https://github.com/ggml-org/llama.cpp.git "$RUNNER_TEMP/llama.cpp"
-          test "$(git -C "$RUNNER_TEMP/llama.cpp" rev-parse HEAD)" = "$LLAMA_REVISION"
+          if ! git clone --config core.autocrlf=false --depth 1 --branch b8999 https://github.com/ggml-org/llama.cpp.git "$RUNNER_TEMP/llama.cpp"; then
+            echo '::error title=Encoder source checkout failed::Could not clone the pinned llama.cpp source.'
+            exit 1
+          fi
+          if [[ "$(git -C "$RUNNER_TEMP/llama.cpp" rev-parse HEAD)" != "$LLAMA_REVISION" ]]; then
+            echo '::error title=Encoder source revision mismatch::The checkout did not match the pinned llama.cpp commit.'
+            exit 1
+          fi
           cmake -S "$RUNNER_TEMP/llama.cpp" -B "$RUNNER_TEMP/llama-build" \
             -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF \
             -DGGML_METAL=OFF -DGGML_BLAS=OFF -DGGML_ACCELERATE=OFF \
@@ -86,7 +92,10 @@ jobs:
             cmake --build "$RUNNER_TEMP/llama-build" --config Release --target llama-embedding --parallel 4
             cp "$RUNNER_TEMP/llama-build/bin/llama-embedding" "$RUNNER_TEMP/llama-embedding-baseline"
           fi
-          git -C "$RUNNER_TEMP/llama.cpp" apply "$PWD/patches/llama-b8999-encoder-stdout.patch"
+          if ! git -C "$RUNNER_TEMP/llama.cpp" apply - < patches/llama-b8999-encoder-stdout.patch; then
+            echo '::error title=Encoder patch failed::The stdout patch could not be applied to the pinned llama.cpp source.'
+            exit 1
+          fi
           cmake --build "$RUNNER_TEMP/llama-build" --config Release --target llama-embedding --parallel 4
       - name: Verify pinned BGE single and batched inference
         run: |
