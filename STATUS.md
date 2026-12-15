@@ -123,6 +123,10 @@ The hosted Apple Silicon macOS BGE test reproduced truncated JSON with Flash Att
 
 The Linux x86-64 `v0.2.0-rc.4` candidate at `0dd5eea` built reproducibly with SHA-256 `90667eec04f85b9eef1f5557ec73f7b921d113f2d4d9d928929cf58fc45bfc04`. The extracted archive passed both Chromium fixture workflows and its binary advisory scan. Standard CI passed on Linux, macOS, and Windows. The candidate is staged locally for release review. [Build and test matrix](https://github.com/Mohan99633/TinyDot/actions/runs/48361578700)
 
+At `e0b9545`, the Linux release workflow built on Ubuntu 22.04 and verified the extracted archive on Ubuntu 24.04. It checked pinned SmolLM2, BGE, and Jina artifacts, CLI and Chromium chat, streaming cancellation and recovery, and a saved retrieval run that ranked the relevant passage first. SmolLM2 returned `unverified`, so TinyDot withheld the generated answer. All 100 CPU benchmark requests succeeded. Standard CI and both native installer workflows passed. [Linux release verification](https://github.com/Mohan99633/TinyDot/actions/runs/49609041540/job/152773849337) · [Native installers](https://github.com/Mohan99633/TinyDot/actions/runs/49609041521) · [CI](https://github.com/Mohan99633/TinyDot/actions/runs/49609041523)
+
+The local Linux `v0.2.0-rc.5` archive built twice with SHA-256 `4a65369961fe745fca5c4bb1b708a3f14d8c5cddbf3f671a66c73ef7a394480c`. The extracted binary passed both Chromium fixture workflows with Debian glibc 2.36 on the current host. Source and binary scans found no reachable advisories at database revision `e5e51932a629b0ea910fdd81d775600e770aa4dc`. The source scan still reports one module-only finding. The candidate is ready for release review.
+
 1. Review the v0.2 CPU scope and package distribution.
 2. Validate acceleration on supported hardware and continue multimodal expansion.
 3. Extend the retrieval workspace to additional typed stages and a general workflow editor.
