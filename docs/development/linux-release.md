@@ -33,10 +33,12 @@ With Python 3.11 or later and the compatible worker configured, run the release 
 python3 scripts/verify-release-model.py ./tinydot examples/smollm2-135m-instruct-q4_0.json
 ```
 
-The check uses a fresh temporary store. It downloads the pinned artifact, measures its size and SHA-256 independently, and checks CLI inference and the local chat API. The JSON result records the install method, exact revision, and digest. Use `--local-artifact /path/to/model.gguf` to verify inference from a supplied file while the download gate remains pending. With Playwright installed, `--chromium /path/to/chromium` also exercises a chat turn in the embedded Web UI.
+The check uses a fresh temporary store. It downloads the pinned artifact, measures its size and SHA-256 independently, and checks CLI inference and the local chat API. The JSON result records the install method, exact revision, and digest. Use `--local-artifact /path/to/model.gguf` to verify inference from a supplied file. With Playwright installed, `--chromium /path/to/chromium` also exercises a chat turn in the embedded Web UI. `--streaming` checks streaming, cancellation, and request recovery.
+
+For the saved retrieval check, configure `TINYDOT_LLAMA_EMBEDDING` and add `--retrieval examples/bge-small-en-v1.5-q4_k_m.json examples/jina-reranker-v1-tiny-en-q4_k_m.json`. The check verifies both downloads, the ranked result, and the answer stage against the packaged daemon.
 
 ## Build the archive from source
 
 From a source checkout on Linux x86-64, prepare the Go, CGO, and Node.js toolchain, then run `make install-web` followed by `make package-linux VERSION=0.1.1`. The archive and SHA-256 file appear in `bin/`. Build on the oldest glibc version you plan to support and verify the archive on that target.
 
-To stage assets on GitHub, create a draft targeting the full source commit SHA. Run `Verify Linux release candidate` at that commit with the draft tag in `draft_release_tag`. The workflow builds the version from the tag, verifies the archive and pinned public model, runs the CPU benchmark, and uploads the checked archive and checksum to the draft for review.
+To stage assets on GitHub, create a draft targeting the full source commit SHA. Run `Verify Linux release candidate` at that commit with the draft tag in `draft_release_tag`. The workflow builds the version from the tag, runs the archive, chat, retrieval, and CPU benchmark checks, and uploads the checked archive and checksum to the draft for review.

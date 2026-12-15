@@ -1,6 +1,10 @@
 name: Verify Linux release candidate
 
 on:
+  push:
+    paths:
+      - .github/workflows/verify-linux-release.yml
+      - scripts/verify-release-model.py
   workflow_dispatch:
     inputs:
       draft_release_tag:
@@ -27,7 +31,7 @@ jobs:
         env:
           DRAFT_RELEASE_TAG: ${{ inputs.draft_release_tag }}
         run: |
-          version=0.1.1-verification
+          version=0.2.0-verification
           if [[ -n "$DRAFT_RELEASE_TAG" ]]; then
             if [[ ! "$DRAFT_RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
               echo 'Expected a release tag such as v0.1.1.' >&2
@@ -86,8 +90,8 @@ jobs:
           test "$(git -C "$RUNNER_TEMP/llama.cpp" rev-parse HEAD)" = "$LLAMA_REVISION"
           cmake -S "$RUNNER_TEMP/llama.cpp" -B "$RUNNER_TEMP/llama-build" \
             -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF \
-            -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=ON -DLLAMA_BUILD_WEBUI=OFF
-          cmake --build "$RUNNER_TEMP/llama-build" --target llama-completion llama-server --parallel 4
+            -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=ON -DLLAMA_BUILD_SERVER=ON -DLLAMA_BUILD_WEBUI=OFF
+          cmake --build "$RUNNER_TEMP/llama-build" --target llama-completion llama-server llama-embedding --parallel 4
       - name: Configure the optional browser check
         run: |
           python3 -m venv "$RUNNER_TEMP/browser-check"
@@ -96,10 +100,12 @@ jobs:
       - name: Verify the pinned public model
         run: |
           export TINYDOT_LLAMA="$RUNNER_TEMP/llama-build/bin/llama-completion"
+          export TINYDOT_LLAMA_EMBEDDING="$RUNNER_TEMP/llama-build/bin/llama-embedding"
           browser=$(command -v google-chrome)
           cd "$CANDIDATE"
           if ! "$RUNNER_TEMP/browser-check/bin/python" scripts/verify-release-model.py \
-            ./tinydot examples/smollm2-135m-instruct-q4_0.json --chromium "$browser" \
+            ./tinydot examples/smollm2-135m-instruct-q4_0.json --chromium "$browser" --streaming \
+            --retrieval examples/bge-small-en-v1.5-q4_k_m.json examples/jina-reranker-v1-tiny-en-q4_k_m.json \
             --store "$RUNNER_TEMP/release-model" > model-verification.json 2> verification.log; then
             cat verification.log >&2
             python3 - <<'PY'
@@ -116,6 +122,16 @@ jobs:
           fi
           cat verification.log >&2
           cat model-verification.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path('model-verification.json').read_text())
+          retrieval = report['retrieval']
+          print(f"::notice title=Linux release candidate verified::Version {report['version']} passed CLI and Chromium chat, "
+                "stream cancellation and recovery, and saved retrieval with three checksum-verified public models. "
+                f"Top passage index {retrieval['topPassageIndex']}. Answer status {retrieval['answerStatus']}.")
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: public-model-verification
@@ -160,7 +176,7 @@ jobs:
           retention-days: 7
 
   stage-release-assets:
-    if: ${{ inputs.draft_release_tag != '' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.draft_release_tag != '' }}
     needs: [package, verify]
     runs-on: ubuntu-24.04
     timeout-minutes: 5

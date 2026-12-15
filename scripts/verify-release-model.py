@@ -5,6 +5,7 @@ from contextlib import nullcontext
 import hashlib
 import http.client
 import json
+import math
 import os
 from pathlib import Path
 import platform
@@ -88,7 +89,37 @@ def check_chat_stream(port, model, cancel_after_text=False):
         conn.close()
 
 
-def check_chat(binary, env, model, chromium, streaming):
+def check_retrieval(port, model, embedding, reranker):
+    definition = {"schemaVersion": 1, "id": "release-retrieval", "task": "retrieval", "embeddingModel": embedding,
+                  "rerankingModel": reranker, "answerModel": model, "candidateCount": 2, "topN": 1}
+    if json.loads(request(port, "/api/v1/pipelines", definition)) != definition:
+        raise RuntimeError("Pipeline save did not preserve the model identities and limits")
+    path = "/api/v1/pipelines/" + definition["id"]
+    if json.loads(request(port, path)) != definition:
+        raise RuntimeError("Saved pipeline could not be read back")
+    result = json.loads(request(port, path + "/run", {
+        "query": "How does a compass find north?",
+        "documents": ["Bread dough rises in a warm room.",
+                      "A compass needle aligns with the Earth's magnetic field and points north.",
+                      "Oceans cover most of the Earth."],
+    }))
+    matches = result["results"]
+    if (result["embeddingModel"] != embedding or result["rerankingModel"] != reranker or len(matches) != 1 or
+            matches[0]["index"] != 1 or not all(math.isfinite(matches[0][key]) for key in ("embeddingScore", "relevanceScore"))):
+        raise RuntimeError("The saved pipeline did not rank the compass passage first")
+    answer = result["answer"]
+    status = answer["status"]
+    if answer["model"] != model:
+        raise RuntimeError("The saved pipeline returned an unexpected answer model")
+    if status == "cited":
+        if answer["citations"] != [1] or not answer["text"].strip():
+            raise RuntimeError("The answer did not cite the supplied compass passage")
+    elif status not in {"unverified", "insufficient_context"} or answer.get("text") or answer.get("citations"):
+        raise RuntimeError("The answer stage returned an invalid uncited response")
+    return {"topPassageIndex": matches[0]["index"], "answerStatus": status}
+
+
+def check_chat(binary, env, model, chromium, streaming, retrieval_models=None):
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         port = listener.getsockname()[1]
@@ -126,6 +157,10 @@ def check_chat(binary, env, model, chromium, streaming):
                 result["chatRecoveredAfterDisconnect"] = True
             if chromium is not None:
                 result["browserChatCharacters"] = check_web_chat(port, model, chromium)
+            if retrieval_models is not None:
+                if not health.get("embeddingsAvailable") or not health.get("rerankingAvailable"):
+                    raise RuntimeError("Configure the pinned CPU encoder via TINYDOT_LLAMA_EMBEDDING")
+                result["retrieval"] = check_retrieval(port, model, *retrieval_models)
             return result
         finally:
             server.terminate()
@@ -136,42 +171,45 @@ def check_chat(binary, env, model, chromium, streaming):
                 server.wait()
 
 
-def verify(binary, manifest_path, local_artifact, chromium, store=None, streaming=False):
+def install_verified(binary, manifest_path, directory, env, local_artifact=None):
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    model = manifest["id"]
     artifact = manifest["artifact"]
+    install = ["pull", manifest_path] if local_artifact is None else ["import", manifest_path, local_artifact]
+    subprocess.run([binary, *install], env=env, check=True, timeout=600)
+    blob = Path(directory) / "blobs" / "sha256" / artifact["sha256"]
+    with blob.open("rb") as source:
+        digest = hashlib.file_digest(source, "sha256").hexdigest()
+    if digest != artifact["sha256"] or blob.stat().st_size != artifact["bytes"]:
+        raise RuntimeError("The installed artifact did not match the manifest")
+    return {"model": manifest["id"], "revision": manifest.get("revision"), "installation": "download" if local_artifact is None else "local import",
+            "verifiedArtifactBytes": artifact["bytes"], "verifiedSHA256": digest}
+
+
+def verify(binary, manifest_path, local_artifact, chromium, store=None, streaming=False, retrieval=None):
     if store is not None:
         store.mkdir(mode=0o700)
     store_context = tempfile.TemporaryDirectory(prefix="tinydot-release-model-") if store is None else nullcontext(store)
     with store_context as directory:
         env = {**os.environ, "TINYDOT_HOME": str(directory)}
         env.pop("TINYDOT_LLAMA_SERVER", None)
-        if local_artifact is None:
-            install = ["pull", manifest_path]
-        else:
-            install = ["import", manifest_path, local_artifact]
-        subprocess.run([binary, *install], env=env, check=True, timeout=600)
-        blob = Path(directory) / "blobs" / "sha256" / artifact["sha256"]
-        with blob.open("rb") as source:
-            digest = hashlib.file_digest(source, "sha256").hexdigest()
-        if digest != artifact["sha256"] or blob.stat().st_size != artifact["bytes"]:
-            raise RuntimeError("The installed artifact did not match the manifest")
+        receipt = install_verified(binary, manifest_path, directory, env, local_artifact)
+        model = receipt["model"]
+        retrieval_receipts = [install_verified(binary, path, directory, env) for path in retrieval or ()]
         text = subprocess.check_output(
             [binary, "chat", "--max-tokens", "48", model, "Explain how a compass works."],
             env=env, timeout=130, text=True,
         )
         if not text.strip():
             raise RuntimeError("The CLI returned no model output")
-        chat = check_chat(binary, env, model, chromium, streaming)
+        models = [item["model"] for item in retrieval_receipts]
+        chat = check_chat(binary, env, model, chromium, streaming, models or None)
+        if retrieval_receipts:
+            chat["retrieval"]["artifacts"] = retrieval_receipts
     return {
         **chat,
         "platform": platform.system(),
         "architecture": platform.machine(),
-        "model": model,
-        "revision": manifest.get("revision"),
-        "installation": "download" if local_artifact is None else "local import",
-        "verifiedArtifactBytes": artifact["bytes"],
-        "verifiedSHA256": digest,
+        **receipt,
         "cliResponseCharacters": len(text.strip()),
     }
 
@@ -184,10 +222,13 @@ def main():
     parser.add_argument("--chromium", type=Path, help="check a Web UI chat turn with Playwright and this browser")
     parser.add_argument("--store", type=Path, help="create a new store at this path and retain the artifact for follow-up checks")
     parser.add_argument("--streaming", action="store_true", help="check streamed chat and a new request after disconnect")
+    parser.add_argument("--retrieval", nargs=2, type=Path, metavar=("EMBEDDING_MANIFEST", "RERANKER_MANIFEST"),
+                        help="pull two pinned models and check a saved retrieval and answer workflow")
     args = parser.parse_args()
     try:
         result = verify(args.binary.resolve(), args.manifest.resolve(), args.local_artifact, args.chromium,
-                        args.store.resolve() if args.store is not None else None, streaming=args.streaming)
+                        args.store.resolve() if args.store is not None else None, streaming=args.streaming,
+                        retrieval=[path.resolve() for path in args.retrieval] if args.retrieval else None)
     except (AssertionError, OSError, ValueError, KeyError, IndexError, ImportError, RuntimeError, subprocess.SubprocessError) as error:
         parser.exit(1, f"Release model check failed: {error}\n")
     print(json.dumps(result, indent=2))
