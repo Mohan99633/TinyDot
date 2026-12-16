@@ -45,3 +45,35 @@ class ReleaseRetrievalTests(unittest.TestCase):
                     else:
                         self.assertEqual(release.check_retrieval(8090, "chat", "embed", "rank"),
                                          {"topPassageIndex": 1, "answerStatus": expected})
+
+    def test_scanned_release_checks_extraction_order_and_citations(self):
+        pages = [{"mediaType": media_type, "image": "fixture"}
+                 for media_type in ("image/png", "image/jpeg", "image/png")]
+        run = {
+            "embeddingModel": "embed", "rerankingModel": "rank",
+            "results": [{"index": 1, "embeddingScore": 0.8, "relevanceScore": 0.9}],
+            "answer": {"model": "chat", "status": "cited", "text": "North [2].", "citations": [1]},
+        }
+        for documents in [release.RETRIEVAL_DOCUMENTS, release.RETRIEVAL_DOCUMENTS[::-1]]:
+            with self.subTest(documents=documents):
+                def request(_port, path, body=None):
+                    if path == "/api/v1/pipelines":
+                        return json.dumps(body).encode()
+                    if path.endswith("/run"):
+                        return json.dumps(run).encode()
+                    if path.endswith("/scan"):
+                        self.assertEqual(body["pages"], pages)
+                        return json.dumps({**run, "documents": documents}).encode()
+                    return json.dumps({
+                        "schemaVersion": 1, "id": "release-retrieval", "task": "retrieval",
+                        "embeddingModel": "embed", "rerankingModel": "rank", "answerModel": "chat",
+                        "candidateCount": 2, "topN": 1,
+                    }).encode()
+
+                with patch.object(release, "request", side_effect=request), patch.object(release, "scan_pages", return_value=pages):
+                    if documents == release.RETRIEVAL_DOCUMENTS:
+                        report = release.check_retrieval(8090, "chat", "embed", "rank", scan_chromium=Path("chromium"))
+                        self.assertEqual(report["scanned"], {"topPassageIndex": 1, "answerStatus": "cited", "pageCount": 3})
+                    else:
+                        with self.assertRaisesRegex(RuntimeError, "expected text in upload order"):
+                            release.check_retrieval(8090, "chat", "embed", "rank", scan_chromium=Path("chromium"))

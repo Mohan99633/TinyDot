@@ -74,6 +74,25 @@ test("sends typed binary uploads and returns audio bytes", async t => {
   assert.equal(server.requests[1].body.toString(), "RIFF");
 });
 
+test("encodes scanned pages in order and exposes the extracted text", async t => {
+  const server = await fixture(t);
+  const client = new TinyDotClient({ baseURL: server.baseURL });
+  server.reply({ documents: ["bread", "compass"], results: [{ index: 1 }] });
+  const result = await client.scanPipeline("docs:local", "north?", [
+    new Blob(["png"], {type: "image/png"}),
+    new Blob(["jpg"], {type: "image/jpeg"}),
+  ]);
+  assert.equal(result.documents[result.results[0].index], "compass");
+  assert.equal(server.requests[0].path, "/api/v1/pipelines/docs%3Alocal/scan");
+  assert.deepEqual(JSON.parse(server.requests[0].body), { query: "north?", pages: [
+    { image: "cG5n", mediaType: "image/png" },
+    { image: "anBn", mediaType: "image/jpeg" },
+  ] });
+  await assert.rejects(client.scanPipeline("docs:local", "north?", [], {signal: AbortSignal.abort()}),
+    {name: "AbortError"});
+  assert.equal(server.requests.length, 1);
+});
+
 test("rejects redirects, cancellation, and credentials on remote cleartext", async t => {
   const server = await fixture(t);
   const client = new TinyDotClient({ baseURL: server.baseURL, password: "local-password" });

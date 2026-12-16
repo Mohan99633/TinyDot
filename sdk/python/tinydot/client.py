@@ -43,6 +43,15 @@ class RetrievalResult(TypedDict):
     answer: NotRequired[RetrievalAnswer]
 
 
+class ScannedPage(TypedDict):
+    image: bytes
+    media_type: Literal["image/png", "image/jpeg"]
+
+
+class ScannedRetrievalResult(RetrievalResult):
+    documents: list[str]
+
+
 class TinyDotError(Exception):
     """An HTTP error returned by TinyDot."""
 
@@ -180,6 +189,13 @@ class TinyDotClient:
 
     def run_pipeline(self, pipeline_id: str, query: str, documents: Sequence[str]) -> RetrievalResult:
         return self._post(_pipeline_path(pipeline_id) + "/run", query=query, documents=list(documents))
+
+    def scan_pipeline(self, pipeline_id: str, query: str, pages: Sequence[ScannedPage]) -> ScannedRetrievalResult:
+        """Search uploaded images. Result and citation indices follow the page order."""
+        return self._post(_pipeline_path(pipeline_id) + "/scan", query=query, pages=[
+            {"image": base64.b64encode(page["image"]).decode("ascii"), "mediaType": page["media_type"]}
+            for page in pages
+        ])
 
     def delete_pipeline(self, pipeline_id: str) -> None:
         self._request("DELETE", _pipeline_path(pipeline_id))

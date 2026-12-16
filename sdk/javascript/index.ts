@@ -33,6 +33,10 @@ export interface RetrievalResult {
   answer?: CitedAnswer | WithheldAnswer;
 }
 
+export interface ScannedRetrievalResult extends RetrievalResult {
+  documents: string[];
+}
+
 export interface ClientOptions {
   baseURL?: string;
   password?: string;
@@ -156,6 +160,18 @@ export class TinyDotClient {
   runPipeline(id: string, query: string, documents: readonly string[], options?: RequestOptions)
       : Promise<RetrievalResult> {
     return this.#post(pipelinePath(id) + "/run", { query, documents }, options);
+  }
+
+  /** Search uploaded images. Result and citation indices follow the page order. */
+  async scanPipeline(id: string, query: string, images: readonly Blob[], options?: RequestOptions)
+      : Promise<ScannedRetrievalResult> {
+    const path = pipelinePath(id) + "/scan";
+    options?.signal?.throwIfAborted();
+    const pages = await Promise.all(images.map(async image => ({
+      image: base64(new Uint8Array(await image.arrayBuffer())),
+      mediaType: image.type,
+    })));
+    return this.#post(path, { query, pages }, options);
   }
 
   deletePipeline(id: string, options?: RequestOptions): Promise<void> {

@@ -112,3 +112,17 @@ class PythonSDKTests(unittest.TestCase):
             TinyDotClient("http://example.com", password="local-password")
         with self.assertRaisesRegex(ValueError, "origin"):
             TinyDotClient("https://example.com/v1")
+
+    def test_scan_encodes_pages_and_maps_results_to_upload_order(self):
+        self.reply({"documents": ["bread", "compass"], "results": [{"index": 1}]})
+        result = self.client.scan_pipeline("docs:local", "north?", [
+            {"image": b"png", "media_type": "image/png"},
+            {"image": b"jpg", "media_type": "image/jpeg"},
+        ])
+        self.assertEqual(result["documents"][result["results"][0]["index"]], "compass")
+        method, path, _, body = self.requests[0]
+        self.assertEqual((method, path), ("POST", "/api/v1/pipelines/docs%3Alocal/scan"))
+        self.assertEqual(json.loads(body), {"query": "north?", "pages": [
+            {"image": "cG5n", "mediaType": "image/png"},
+            {"image": "anBn", "mediaType": "image/jpeg"},
+        ]})

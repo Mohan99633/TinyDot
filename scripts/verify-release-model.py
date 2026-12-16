@@ -14,6 +14,12 @@ import subprocess
 import tempfile
 import time
 
+RETRIEVAL_DOCUMENTS = [
+    "Bread dough rises in a warm room.",
+    "A compass needle aligns with the Earth's magnetic field and points north.",
+    "Oceans cover most of the Earth.",
+]
+
 
 def request(port, path, payload=None):
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=130 if payload else 1)
@@ -89,7 +95,31 @@ def check_chat_stream(port, model, cancel_after_text=False):
         conn.close()
 
 
-def check_retrieval(port, model, embedding, reranker):
+def scan_pages(chromium):
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=str(chromium), headless=True)
+        try:
+            page = browser.new_page()
+            return page.evaluate("""documents => documents.map((text, index) => {
+                const canvas = document.createElement('canvas');
+                canvas.width = 2600;
+                canvas.height = 280;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#000';
+                ctx.font = '56px sans-serif';
+                ctx.fillText(text, 64, 140);
+                const mediaType = index === 1 ? 'image/jpeg' : 'image/png';
+                return {mediaType, image: canvas.toDataURL(mediaType, 0.98).split(',')[1]};
+            })""", RETRIEVAL_DOCUMENTS)
+        finally:
+            browser.close()
+
+
+def check_retrieval(port, model, embedding, reranker, scan_chromium=None):
     definition = {"schemaVersion": 1, "id": "release-retrieval", "task": "retrieval", "embeddingModel": embedding,
                   "rerankingModel": reranker, "answerModel": model, "candidateCount": 2, "topN": 1}
     if json.loads(request(port, "/api/v1/pipelines", definition)) != definition:
@@ -97,12 +127,21 @@ def check_retrieval(port, model, embedding, reranker):
     path = "/api/v1/pipelines/" + definition["id"]
     if json.loads(request(port, path)) != definition:
         raise RuntimeError("Saved pipeline could not be read back")
-    result = json.loads(request(port, path + "/run", {
-        "query": "How does a compass find north?",
-        "documents": ["Bread dough rises in a warm room.",
-                      "A compass needle aligns with the Earth's magnetic field and points north.",
-                      "Oceans cover most of the Earth."],
-    }))
+    query = "How does a compass find north?"
+    result = json.loads(request(port, path + "/run", {"query": query, "documents": RETRIEVAL_DOCUMENTS}))
+    report = check_retrieval_result(result, model, embedding, reranker)
+    if scan_chromium is not None:
+        scanned = json.loads(request(port, path + "/scan", {"query": query, "pages": scan_pages(scan_chromium)}))
+        scanned_report = check_retrieval_result(scanned, model, embedding, reranker)
+        documents = scanned["documents"]
+        normalized = [" ".join(text.replace("’", "'").split()) for text in documents]
+        if normalized != RETRIEVAL_DOCUMENTS:
+            raise RuntimeError("OCR did not return the expected text in upload order")
+        report["scanned"] = {**scanned_report, "pageCount": len(documents)}
+    return report
+
+
+def check_retrieval_result(result, model, embedding, reranker):
     matches = result["results"]
     if (result["embeddingModel"] != embedding or result["rerankingModel"] != reranker or len(matches) != 1 or
             matches[0]["index"] != 1 or not all(math.isfinite(matches[0][key]) for key in ("embeddingScore", "relevanceScore"))):
@@ -119,7 +158,7 @@ def check_retrieval(port, model, embedding, reranker):
     return {"topPassageIndex": matches[0]["index"], "answerStatus": status}
 
 
-def check_chat(binary, env, model, chromium, streaming, retrieval_models=None):
+def check_chat(binary, env, model, chromium, streaming, retrieval_models=None, scan=False):
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         port = listener.getsockname()[1]
@@ -160,7 +199,9 @@ def check_chat(binary, env, model, chromium, streaming, retrieval_models=None):
             if retrieval_models is not None:
                 if not health.get("embeddingsAvailable") or not health.get("rerankingAvailable"):
                     raise RuntimeError("Configure the pinned CPU encoder via TINYDOT_LLAMA_EMBEDDING")
-                result["retrieval"] = check_retrieval(port, model, *retrieval_models)
+                if scan and not health.get("ocrAvailable"):
+                    raise RuntimeError("Configure Tesseract and English language data via TINYDOT_TESSERACT")
+                result["retrieval"] = check_retrieval(port, model, *retrieval_models, scan_chromium=chromium if scan else None)
             return result
         finally:
             server.terminate()
@@ -185,7 +226,7 @@ def install_verified(binary, manifest_path, directory, env, local_artifact=None)
             "verifiedArtifactBytes": artifact["bytes"], "verifiedSHA256": digest}
 
 
-def verify(binary, manifest_path, local_artifact, chromium, store=None, streaming=False, retrieval=None):
+def verify(binary, manifest_path, local_artifact, chromium, store=None, streaming=False, retrieval=None, scan=False):
     if store is not None:
         store.mkdir(mode=0o700)
     store_context = tempfile.TemporaryDirectory(prefix="tinydot-release-model-") if store is None else nullcontext(store)
@@ -202,7 +243,7 @@ def verify(binary, manifest_path, local_artifact, chromium, store=None, streamin
         if not text.strip():
             raise RuntimeError("The CLI returned no model output")
         models = [item["model"] for item in retrieval_receipts]
-        chat = check_chat(binary, env, model, chromium, streaming, models or None)
+        chat = check_chat(binary, env, model, chromium, streaming, models or None, scan=scan)
         if retrieval_receipts:
             chat["retrieval"]["artifacts"] = retrieval_receipts
     return {
@@ -224,11 +265,14 @@ def main():
     parser.add_argument("--streaming", action="store_true", help="check streamed chat and a new request after disconnect")
     parser.add_argument("--retrieval", nargs=2, type=Path, metavar=("EMBEDDING_MANIFEST", "RERANKER_MANIFEST"),
                         help="pull two pinned models and check a saved retrieval and answer workflow")
+    parser.add_argument("--scan", action="store_true", help="check the same pipeline with scanned PNG and JPEG pages")
     args = parser.parse_args()
+    if args.scan and not (args.retrieval and args.chromium):
+        parser.error("--scan requires --retrieval and --chromium")
     try:
         result = verify(args.binary.resolve(), args.manifest.resolve(), args.local_artifact, args.chromium,
                         args.store.resolve() if args.store is not None else None, streaming=args.streaming,
-                        retrieval=[path.resolve() for path in args.retrieval] if args.retrieval else None)
+                        retrieval=[path.resolve() for path in args.retrieval] if args.retrieval else None, scan=args.scan)
     except (AssertionError, OSError, ValueError, KeyError, IndexError, ImportError, RuntimeError, subprocess.SubprocessError) as error:
         parser.exit(1, f"Release model check failed: {error}\n")
     print(json.dumps(result, indent=2))
