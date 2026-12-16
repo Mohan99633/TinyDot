@@ -9,6 +9,7 @@ import time
 import unittest
 import urllib.error
 import urllib.request
+from test_vision_web import PNG
 
 
 BINARY = os.getenv("TINYDOT_TEST_BINARY")
@@ -87,6 +88,34 @@ class PipelinesWebTests(unittest.TestCase):
         expect(page.get_by_text("A compass points north [2].", exact=True)).to_be_visible()
         expect(page.get_by_text("Cited passages 2", exact=True)).to_be_visible()
         self.assertEqual(len(requests), 2)
+
+        page.get_by_label("Input source").select_option("scans")
+        page.get_by_label("Scanned pages", exact=True).set_input_files([
+            {"name": "bread.png", "mimeType": "image/png", "buffer": PNG + b"bread"},
+            {"name": "compass.png", "mimeType": "image/png", "buffer": PNG + b"compass"},
+        ])
+        scans = []
+        page.on("request", lambda req: scans.append(req) if req.url.endswith("/pipelines/docs-1/scan") else None)
+        run.click()
+        marker = root / "ocr-started"
+        deadline = time.monotonic() + 10
+        while not marker.exists() and time.monotonic() < deadline:
+            page.wait_for_timeout(50)
+        self.assertTrue(marker.exists(), "OCR worker did not start")
+        page.get_by_role("button", name="Cancel run").click()
+        expect(page.get_by_text("Pipeline run canceled.")).to_be_visible()
+        deadline = time.monotonic() + 10
+        pid = int(marker.read_text())
+        while Path(f"/proc/{pid}").exists() and time.monotonic() < deadline:
+            page.wait_for_timeout(50)
+        self.assertFalse(Path(f"/proc/{pid}").exists(), "canceled OCR worker is still running")
+        self.assertEqual(len(scans), 1)
+        run.click()
+        expect(page.get_by_role("heading", name="Ranked pages")).to_be_visible()
+        expect(page.locator(".pipeline-results li").first).to_contain_text("Page 2 · compass.png")
+        expect(page.locator(".pipeline-results li").first).to_contain_text("A compass points north.")
+        expect(page.get_by_text("Cited pages 2", exact=True)).to_be_visible()
+        self.assertEqual(len(scans), 2)
         with page.expect_download() as transfer:
             page.get_by_role("link", name="Export JSON").click()
         definition = json.loads(Path(transfer.value.path()).read_text())
@@ -164,7 +193,23 @@ class PipelinesWebTests(unittest.TestCase):
             "    print('0.8\\n0.1')\n"
         )
         worker.chmod(0o700)
-        env = dict(os.environ, TINYDOT_HOME=str(root / "store"), TINYDOT_LLAMA_EMBEDDING=str(worker), TINYDOT_LLAMA=str(worker))
+        ocr = root / "ocr-fixture-worker"
+        ocr.write_text(
+            "#!/usr/bin/python3\n"
+            "import os, pathlib, sys, time\n"
+            "page = sys.stdin.buffer.read()\n"
+            "assert page.startswith(b'\\x89PNG')\n"
+            f"marker = pathlib.Path({str(root / 'ocr-started')!r})\n"
+            "if not marker.exists():\n"
+            "    temporary = marker.with_suffix('.tmp')\n"
+            "    temporary.write_text(str(os.getpid()))\n"
+            "    temporary.rename(marker)\n"
+            "    time.sleep(30)\n"
+            "print('Dough rises.' if page.endswith(b'bread') else 'A compass points north.')\n"
+        )
+        ocr.chmod(0o700)
+        env = dict(os.environ, TINYDOT_HOME=str(root / "store"), TINYDOT_LLAMA_EMBEDDING=str(worker),
+                   TINYDOT_LLAMA=str(worker), TINYDOT_TESSERACT=str(ocr))
         for name, task, arch in (("fixture-embed", "embeddings", "bert"), ("fixture-rank", "reranking", "jina-bert-v2"),
                                  ("fixture-answer", "text-generation", "llama")):
             payload = ("GGUF" + name).encode()

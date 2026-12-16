@@ -29,7 +29,7 @@ func TestOCRImageValidation(t *testing.T) {
 		{"oversized width", OCRRequest{Image: pngBytes(4097)}, false},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			err := test.OCRRequest.validate()
+			err := test.OCRRequest.Validate()
 			if test.ok && err != nil || !test.ok && !errors.Is(err, ErrInvalidRequest) {
 				t.Fatalf("unexpected validation result: %v", err)
 			}

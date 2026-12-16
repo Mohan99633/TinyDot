@@ -119,6 +119,14 @@ Add `"answerModel":"smollm2-135m-instruct:q4_0"` to a saved definition or choose
 
 The run response includes `answer.model` and `answer.status`. A `cited` answer includes `text` and `citations`, a list of zero-based indices into the original input passages. The answer worker uses an output grammar that allows a short answer with leading bracketed references or an explicit abstention. The references are one-based for display and limited to passages supplied to the answer stage. TinyDot validates them again before returning the text. The model can still draw inaccurate conclusions from a cited passage. `insufficient_context` reports explicit abstention. `unverified` withholds output with missing or out-of-range references or missing answer text. Ranked passages remain available in either case.
 
+#### Retrieve from scanned pages
+
+`POST /api/v1/pipelines/{id}/scan` runs OCR on one to four PNG or JPEG pages before running the saved retrieval pipeline. Send JSON with a `query` and an ordered `pages` array. Each page contains `mediaType` (`image/png` or `image/jpeg`) and `image` (standard base64). The combined decoded images can be up to 8 MiB. The JSON request can be up to 12 MiB. Each image can be up to 4,096 pixels per side.
+
+Each page supplies one passage. The OCR stage uses the configured Tesseract worker and English language data. If a page yields no text or its text exceeds the retrieval limit of 1,536 UTF-8 bytes, the request returns 400 with the one-based page number. Crop long pages into smaller images if needed. An unsuccessful OCR stage stops the run before retrieval. Only one scanned retrieval request runs at a time. A concurrent request returns 429. The full run has a two-minute deadline after request validation and a disconnect cancels the current stage.
+
+The response has the same fields as `/run` plus `documents`, the recognized text in upload order. Result indices and optional answer citations point to this array. TinyDot handles images and queries in request memory and sends the image bytes to the local OCR worker over standard input. In the Web UI, choose **Scanned pages** as the input source in **Pipelines**, then select the images and run the pipeline.
+
 ## OpenAI-compatible text
 
 The compatible routes use the same loopback base URL and remote Bearer authentication as the audio routes below.

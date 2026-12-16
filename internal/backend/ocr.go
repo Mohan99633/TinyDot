@@ -22,8 +22,8 @@ const maxOCRDimension = 4096
 var ErrOCRUnavailable = errors.New("OCR is unavailable; configure TINYDOT_TESSERACT with English language data installed")
 
 type OCRRequest struct {
-	Image     []byte
-	MediaType string
+	Image     []byte `json:"image"`
+	MediaType string `json:"mediaType"`
 }
 
 type OCRResult struct {
@@ -45,7 +45,7 @@ func NewTesseract(executable string) *Tesseract {
 
 func (t *Tesseract) Available() bool { return t.executable != "" }
 
-func (r OCRRequest) validate() error {
+func (r OCRRequest) Validate() error {
 	if len(r.Image) == 0 || len(r.Image) > MaxOCRImageBytes {
 		return fmt.Errorf("%w: expected an image up to 8 MiB", ErrInvalidRequest)
 	}
@@ -70,7 +70,7 @@ func (t *Tesseract) Recognize(ctx context.Context, request OCRRequest) (OCRResul
 	if !t.Available() {
 		return OCRResult{}, ErrOCRUnavailable
 	}
-	if err := request.validate(); err != nil {
+	if err := request.Validate(); err != nil {
 		return OCRResult{}, err
 	}
 	select {

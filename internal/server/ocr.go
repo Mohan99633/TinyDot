@@ -33,19 +33,26 @@ func ocrHandler(worker backend.OCRWorker) http.HandlerFunc {
 			return
 		}
 		result, err := worker.Recognize(r.Context(), backend.OCRRequest{Image: image, MediaType: mediaType})
-		switch {
-		case err == nil:
+		if err == nil {
 			writeJSON(w, http.StatusOK, result)
-		case errors.Is(err, backend.ErrInvalidRequest):
-			failure(w, http.StatusBadRequest, err.Error())
-		case errors.Is(err, backend.ErrBusy):
-			failure(w, http.StatusTooManyRequests, err.Error())
-		case errors.Is(err, backend.ErrOCRUnavailable):
-			failure(w, http.StatusServiceUnavailable, err.Error())
-		case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
-			failure(w, http.StatusGatewayTimeout, "OCR cancelled or timed out")
-		default:
-			failure(w, http.StatusBadGateway, "OCR worker failed; check the image and installed English language data")
+			return
 		}
+		status, message := ocrFailure(err)
+		failure(w, status, message)
+	}
+}
+
+func ocrFailure(err error) (int, string) {
+	switch {
+	case errors.Is(err, backend.ErrInvalidRequest):
+		return http.StatusBadRequest, err.Error()
+	case errors.Is(err, backend.ErrBusy):
+		return http.StatusTooManyRequests, err.Error()
+	case errors.Is(err, backend.ErrOCRUnavailable):
+		return http.StatusServiceUnavailable, err.Error()
+	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
+		return http.StatusGatewayTimeout, "OCR cancelled or timed out"
+	default:
+		return http.StatusBadGateway, "OCR worker failed; check the image and installed English language data"
 	}
 }

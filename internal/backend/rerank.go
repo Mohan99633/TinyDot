@@ -20,16 +20,30 @@ type RerankRequest struct {
 }
 
 func (r RerankRequest) Validate() error {
-	if !validRankingText(r.Query, 512) {
-		return fmt.Errorf("%w: query must be nonempty UTF-8 text up to 512 bytes without NUL", ErrInvalidRequest)
+	if err := ValidateRankingQuery(r.Query); err != nil {
+		return err
 	}
 	if len(r.Documents) < 1 || len(r.Documents) > 16 {
 		return fmt.Errorf("%w: expected 1–16 documents", ErrInvalidRequest)
 	}
 	for _, document := range r.Documents {
-		if !validRankingText(document, 1536) {
-			return fmt.Errorf("%w: each document must be nonempty UTF-8 text up to 1536 bytes without NUL", ErrInvalidRequest)
+		if err := ValidateRankingDocument(document); err != nil {
+			return err
 		}
+	}
+	return nil
+}
+
+func ValidateRankingQuery(query string) error {
+	if !validRankingText(query, 512) {
+		return fmt.Errorf("%w: query must be nonempty UTF-8 text up to 512 bytes without NUL", ErrInvalidRequest)
+	}
+	return nil
+}
+
+func ValidateRankingDocument(document string) error {
+	if !validRankingText(document, 1536) {
+		return fmt.Errorf("%w: each document must be nonempty UTF-8 text up to 1536 bytes without NUL", ErrInvalidRequest)
 	}
 	return nil
 }

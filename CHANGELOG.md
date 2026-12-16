@@ -10,6 +10,7 @@
 - Added an embedded Pipelines workspace for configuring and running saved retrieval workflows.
 - Added JSON import and missing-model indicators to the Pipelines workspace.
 - Added an optional local answer stage with checked passage references for saved retrieval pipelines.
+- Added local OCR as an input stage for saved retrieval pipelines through the API and embedded Web UI.
 - Constrained saved retrieval answers to supplied passage labels and an explicit abstention format.
 - Added dependency-free Python and JavaScript SDKs for buffered inference and saved retrieval pipelines, with typings for both clients.
 - Added Linux accelerator device diagnostics to `tinydot doctor`, the hardware API, and the Web UI overview.

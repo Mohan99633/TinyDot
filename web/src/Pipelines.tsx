@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ArrowRight, CircleAlert, Download, GitBranch, Play, Plus, Upload, X } from 'lucide-react'
+import { encodeImage } from './encodeImage'
 
 type Pipeline = {
   schemaVersion: 1; id: string; task: 'retrieval'; embeddingModel: string; rerankingModel: string
@@ -9,11 +10,12 @@ type Pipeline = {
 type ModelOption = { id: string; name: string }
 type Match = { index: number; embeddingScore: number; relevanceScore: number }
 type Answer = { model: string; status: 'cited' | 'insufficient_context' | 'unverified'; text?: string; citations?: number[] }
-type RunResult = { documents: string[]; matches: Match[]; answer?: Answer }
+type RunResult = { documents: string[]; matches: Match[]; answer?: Answer; pageNames?: string[] }
 type Operation = 'save' | 'import' | 'run' | 'delete'
 
 const endpoint = '/api/v1/pipelines'
 const maxDefinitionBytes = 4 * 1024
+const maxScannedBytes = 8 * 1024 * 1024
 const encoder = new TextEncoder()
 
 async function pipelineRequest<T>(path: string, signal: AbortSignal, method = 'GET', body?: object | File): Promise<T> {
@@ -28,8 +30,9 @@ async function pipelineRequest<T>(path: string, signal: AbortSignal, method = 'G
   return payload as T
 }
 
-export function Pipelines({ embeddings, rerankers, chatModels, available, chatAvailable, onModels }: {
-  embeddings: ModelOption[]; rerankers: ModelOption[]; chatModels: ModelOption[]; available?: boolean; chatAvailable?: boolean; onModels: () => void
+export function Pipelines({ embeddings, rerankers, chatModels, available, chatAvailable, ocrAvailable, onModels }: {
+  embeddings: ModelOption[]; rerankers: ModelOption[]; chatModels: ModelOption[]
+  available?: boolean; chatAvailable?: boolean; ocrAvailable?: boolean; onModels: () => void
 }) {
   const [definitions, setDefinitions] = useState<Pipeline[]>()
   const [listError, setListError] = useState('')
@@ -45,6 +48,8 @@ export function Pipelines({ embeddings, rerankers, chatModels, available, chatAv
   const [topN, setTopN] = useState('3')
   const [query, setQuery] = useState('')
   const [passages, setPassages] = useState('')
+  const [scanned, setScanned] = useState(false)
+  const [pages, setPages] = useState<File[]>([])
   const [result, setResult] = useState<RunResult>()
   const [error, setError] = useState<{ operation: Operation; message: string }>()
   const [savedMessage, setSavedMessage] = useState<{ operation: 'save' | 'import'; message: string }>()
@@ -57,8 +62,12 @@ export function Pipelines({ embeddings, rerankers, chatModels, available, chatAv
   const rerankingModel = rerankers.find(item => item.id === reranker)?.id ?? rerankers[0]?.id
   const selectedAnswerModel = chatModels.some(item => item.id === answerModel) ? answerModel : ''
   const documents = passages.split(/\r?\n/).map(text => text.trim()).filter(Boolean)
-  const validInput = !!query.trim() && encoder.encode(query).length <= 512 &&
-    documents.length > 0 && documents.length <= 15 && documents.every(text => encoder.encode(text).length <= 1536)
+  const validQuery = !!query.trim() && encoder.encode(query).length <= 512 && !query.includes('\0')
+  const validPassages = documents.length > 0 && documents.length <= 15 &&
+    documents.every(text => encoder.encode(text).length <= 1536 && !text.includes('\0'))
+  const validPages = pages.length > 0 && pages.length <= 4 &&
+    pages.every(file => file.size > 0 && /\.(png|jpe?g)$/i.test(file.name)) &&
+    pages.reduce((total, file) => total + file.size, 0) <= maxScannedBytes
   const stages = definition ? [
     { label: 'Embed and shortlist', id: definition.embeddingModel, installed: embeddings.some(item => item.id === definition.embeddingModel) },
     { label: 'Rerank', id: definition.rerankingModel, installed: rerankers.some(item => item.id === definition.rerankingModel) },
@@ -68,6 +77,8 @@ export function Pipelines({ embeddings, rerankers, chatModels, available, chatAv
   }
   const modelsInstalled = stages.every(stage => stage.installed)
   const answerReady = !definition?.answerModel || !!chatAvailable
+  const canRun = available && modelsInstalled && answerReady && validQuery &&
+    (scanned ? ocrAvailable && validPages : validPassages)
   const validImport = !!importFile && importFile.size > 0 && importFile.size <= maxDefinitionBytes
   const selectedPath = definition ? '/' + encodeURIComponent(definition.id) : ''
 
@@ -142,10 +153,22 @@ export function Pipelines({ embeddings, rerankers, chatModels, available, chatAv
 
   function run(event: FormEvent) {
     event.preventDefault()
-    if (!definition || !available || !modelsInstalled || !answerReady || !validInput || active.current) return
+    if (!definition || !canRun || active.current) return
     setResult(undefined)
     setConfirmDelete(false)
     void perform('run', async signal => {
+      if (scanned) {
+        const encodedPages = await Promise.all(pages.map(async file => ({
+          mediaType: /\.png$/i.test(file.name) ? 'image/png' : 'image/jpeg',
+          image: await encodeImage(file),
+        })))
+        signal.throwIfAborted()
+        const response = await pipelineRequest<{ results: Match[]; answer?: Answer; documents: string[] }>(
+          selectedPath + '/scan', signal, 'POST', { query, pages: encodedPages },
+        )
+        setResult({ documents: response.documents, matches: response.results, answer: response.answer, pageNames: pages.map(file => file.name) })
+        return
+      }
       const response = await pipelineRequest<{ results: Match[]; answer?: Answer }>(selectedPath + '/run', signal, 'POST', { query, documents })
       signal.throwIfAborted()
       setResult({ documents, matches: response.results, answer: response.answer })
@@ -197,30 +220,46 @@ export function Pipelines({ embeddings, rerankers, chatModels, available, chatAv
         {!answerReady && <p className="muted">Configure the local text worker to run the answer stage.</p>}
         <label>Query<textarea rows={2} maxLength={512} value={query} disabled={!!busy} required
           onChange={event => setQuery(event.target.value)} /></label>
-        <label>Passages<textarea rows={5} maxLength={24000} value={passages} disabled={!!busy} required
+        {query && !validQuery && <p className="muted" role="status">Use a nonempty query of up to 512 UTF-8 bytes.</p>}
+        <label>Input source<select value={scanned ? 'scans' : 'text'} disabled={!!busy} onChange={event => {
+          setScanned(event.target.value === 'scans')
+          setPages([])
+          setResult(undefined)
+          setError(undefined)
+        }}><option value="text">Text passages</option><option value="scans">Scanned pages</option></select></label>
+        {scanned ? <>
+          <label><span id="pipeline-scan-label">Scanned pages</span>
+            <input type="file" multiple accept=".png,.jpg,.jpeg" disabled={!!busy || !ocrAvailable} required
+            aria-labelledby="pipeline-scan-label" aria-describedby="pipeline-scan-help"
+            onChange={event => { setPages(Array.from(event.target.files ?? [])); setResult(undefined); setError(undefined) }} />
+            <span id="pipeline-scan-help" className="muted">OCR extracts English text before retrieval. Upload up to four PNG or JPEG pages, 8 MiB total.</span>
+          </label>
+          {!ocrAvailable && <p className="muted" role="status">Configure Tesseract with English language data and restart TinyDot.</p>}
+          {!!pages.length && !validPages && <p className="muted" role="status">Choose one to four nonempty PNG or JPEG files, up to 8 MiB combined.</p>}
+        </> : <label>Passages<textarea rows={5} maxLength={24000} value={passages} disabled={!!busy} required
           onChange={event => setPassages(event.target.value)} />
           <span className="muted">One passage per line. Up to 15 passages, 1,536 UTF-8 bytes each.</span>
-        </label>
-        {query && passages && !validInput && <p className="muted" role="status">Use a nonempty query of up to 512 UTF-8 bytes and 1 to 15 valid passages.</p>}
+        </label>}
+        {!scanned && passages && !validPassages && <p className="muted" role="status">Enter 1 to 15 valid passages.</p>}
         <div className="form-actions">{busy === 'run'
           ? <button type="button" className="button secondary" onClick={event => {
             event.preventDefault()
             active.current?.abort()
           }}><X size={16} /> Cancel run</button>
-          : <button type="submit" className="button primary" disabled={!!busy || !available || !modelsInstalled || !answerReady || !validInput}><Play size={16} /> Run pipeline</button>}
+          : <button type="submit" className="button primary" disabled={!!busy || !canRun}><Play size={16} /> Run pipeline</button>}
         </div>
-        {busy === 'run' && <p className="muted" role="status">{definition.answerModel ? 'Running retrieval and answer stages…' : 'Ranking passages…'}</p>}
+        {busy === 'run' && <p className="muted" role="status">{scanned ? 'Reading and ranking scanned pages…' : definition.answerModel ? 'Running retrieval and answer stages…' : 'Ranking passages…'}</p>}
       </form>}
       {error && (error.operation === 'run' || error.operation === 'delete') && <p className="notice" role="status"><CircleAlert size={16} />{error.message}</p>}
       {result?.answer && <div className="response" role="status"><h3>Answer</h3>
         {result.answer.status === 'cited' ? <>
           <p>{result.answer.text}</p>
-          <p className="muted">Cited passages {result.answer.citations?.map(index => index + 1).join(', ')}</p>
+          <p className="muted">{result.pageNames ? 'Cited pages' : 'Cited passages'} {result.answer.citations?.map(index => index + 1).join(', ')}</p>
         </> : <p>{result.answer.status === 'insufficient_context'
           ? 'The model reported insufficient context.' : 'The model did not return a verifiable passage reference.'}</p>}
       </div>}
-      {result && <div className="response pipeline-results" role="status"><h3>Ranked passages</h3><ol>
-        {result.matches.map(match => <li key={match.index}><strong>Passage {match.index + 1}</strong>
+      {result && <div className="response pipeline-results" role="status"><h3>{result.pageNames ? 'Ranked pages' : 'Ranked passages'}</h3><ol>
+        {result.matches.map(match => <li key={match.index}><strong>{result.pageNames ? `Page ${match.index + 1} · ${result.pageNames[match.index]}` : `Passage ${match.index + 1}`}</strong>
           <p>{result.documents[match.index]}</p>
           <small>Relevance {match.relevanceScore.toFixed(3)} · Similarity {match.embeddingScore.toFixed(3)}</small>
         </li>)}

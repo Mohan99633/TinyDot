@@ -86,6 +86,7 @@ func Handler(runtime core.Runtime, assets fs.FS, options Options) http.Handler {
 		mux.HandleFunc("POST /api/v1/vision", visionHandler(runtime))
 		mux.HandleFunc("POST /api/v1/pipelines/retrieval", retrievalHandler(runtime))
 		registerSavedPipelines(mux, runtime)
+		mux.HandleFunc("POST /api/v1/pipelines/{id}/scan", scannedRetrievalHandler(runtime, options.OCR))
 	}
 	mux.HandleFunc("GET /api/v1/registry/search", func(w http.ResponseWriter, r *http.Request) {
 		query := strings.TrimSpace(r.URL.Query().Get("q"))
