@@ -139,6 +139,8 @@ On the CPU-only Cloud host, `tinydot doctor` and the live hardware API reported 
 
 Saved retrieval can use up to four scanned pages through English OCR. The API, Web UI, and Python and JavaScript SDKs preserve upload order for ranked results and citations. A live Linux development archive used Tesseract 5.5.0 to extract the expected text from PNG and JPEG pages, rejected a blank scan, and ranked and cited the second page with fixture models. Chromium verified page filenames, citation numbering, cancellation that reaped the active OCR process, and successful explicit retry. The hosted Linux release workflow checks the combined scan path with Tesseract and the pinned BGE, Jina, and SmolLM2 models.
 
+The second Python and JavaScript SDK prereleases installed offline and passed live scanned-pipeline calls with fixture workers. These calls verified extracted text and preserved ranked and cited page indices.
+
 1. Review the v0.2 CPU scope and package distribution.
 2. Validate acceleration on supported hardware and continue multimodal expansion.
 3. Extend the retrieval workspace to additional typed stages and a general workflow editor.

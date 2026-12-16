@@ -37,6 +37,8 @@ The check uses a fresh temporary store. It downloads the pinned artifact, measur
 
 For the saved retrieval check, configure `TINYDOT_LLAMA_EMBEDDING` and add `--retrieval examples/bge-small-en-v1.5-q4_k_m.json examples/jina-reranker-v1-tiny-en-q4_k_m.json`. The check verifies both downloads, the ranked result, and the answer stage against the packaged daemon.
 
+To include scanned retrieval, configure `TINYDOT_TESSERACT` with English language data and add `--scan` to the command with both `--retrieval` and `--chromium`. Chromium renders the input pages. The check verifies extracted text in upload order, the top-ranked page, and the answer citation contract.
+
 ## Build the archive from source
 
 From a source checkout on Linux x86-64, prepare the Go, CGO, and Node.js toolchain, then run `make install-web` followed by `make package-linux VERSION=0.1.1`. The archive and SHA-256 file appear in `bin/`. Build on the oldest glibc version you plan to support and verify the archive on that target.

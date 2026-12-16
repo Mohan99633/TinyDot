@@ -6,7 +6,7 @@ Use the ESM client from Node.js 22 or later. It includes TypeScript declarations
 mkdir -p bin
 npm --prefix sdk/javascript ci
 npm pack ./sdk/javascript --pack-destination "$PWD/bin"
-npm install ./bin/tinydot-sdk-0.2.0-rc.1.tgz
+npm install ./bin/tinydot-sdk-0.2.0-rc.2.tgz
 ```
 
 The build needs TypeScript. The installed package has no dependencies. TinyDot still needs the model files and workers for each inference operation. [TinyDot setup](https://github.com/Mohan99633/TinyDot/blob/main/docs/development/setup.md)
