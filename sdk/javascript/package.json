@@ -1,0 +1,23 @@
+{
+  "name": "tinydot-sdk",
+  "version": "0.2.0-rc.1",
+  "description": "JavaScript and TypeScript client for a local TinyDot runtime",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    "types": "./dist/index.d.ts",
+    "import": "./dist/index.js"
+  },
+  "files": ["dist", "NOTICE"],
+  "scripts": {
+    "build": "tsc",
+    "test": "npm run build && node --test",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3"
+  }
+}

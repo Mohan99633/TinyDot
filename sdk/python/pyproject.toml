@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tinydot-sdk"
+version = "0.2.0rc1"
+description = "Python client for a local TinyDot runtime"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/Mohan99633/TinyDot"
+
+[tool.setuptools.package-data]
+tinydot = ["py.typed"]

@@ -65,6 +65,8 @@ curl http://localhost:8080/api/v1/models
 
 The service default is loopback. Remote binds require explicit authorization, an exact HTTP Host, and authentication. Clients can also use [OpenAI-compatible text and chat endpoints](docs/development/api.md#openai-compatible-text) or [audio endpoints](docs/development/api.md#openai-compatible-audio). See the [API reference](docs/development/api.md), [architecture](docs/architecture/overview.md), and [security model](SECURITY.md).
 
+Dependency-free clients for buffered inference and saved retrieval pipelines are available for [Python](sdk/python/README.md) and [JavaScript and TypeScript](sdk/javascript/README.md).
+
 Linux x86-64 is the platform validated in the current development environment. See [project status](STATUS.md) for the current model, hardware, and platform evidence, and the [roadmap](ROADMAP.md) for planned capabilities. Contributions are welcome under the [contribution guide](CONTRIBUTING.md).
 
 Apache License 2.0. [License](LICENSE)

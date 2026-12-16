@@ -1,6 +1,11 @@
 /bin/
 /web/node_modules/
 /web/dist/
+/sdk/python/build/
+/sdk/python/*.egg-info/
+/sdk/javascript/dist/
+/sdk/javascript/node_modules/
+__pycache__/
 *.gguf
 *.part
 *.db

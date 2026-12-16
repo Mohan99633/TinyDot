@@ -24,6 +24,7 @@
 - Optional pinned Piper Amy neural speech through sherpa-onnx, with explicit model selection on CLI, native API, OpenAI-compatible API, and Web UI.
 - Optional MP3 and FLAC synthesis output with FFmpeg. The CLI, APIs, and Web UI retain WAV by default.
 - OpenAI-compatible audio endpoints for speech synthesis and JSON or text transcription. Remote clients can authenticate the compatible API with the configured runtime password as a Bearer token.
+- Dependency-free Python and JavaScript SDKs for buffered inference, inventory, diagnostics, and saved retrieval pipelines. The JavaScript package includes TypeScript declarations. [Python SDK](sdk/python/README.md) · [JavaScript SDK](sdk/javascript/README.md)
 - Unit and integration tests, three-platform GitHub Actions builds, and an opt-in real-worker smoke test.
 
 ## Validation
@@ -128,6 +129,10 @@ At `e0b9545`, the Linux release workflow built on Ubuntu 22.04 and verified the 
 The local Linux `v0.2.0-rc.5` archive built twice with SHA-256 `4a65369961fe745fca5c4bb1b708a3f14d8c5cddbf3f671a66c73ef7a394480c`. The extracted binary passed both Chromium fixture workflows with Debian glibc 2.36 on the current host. Source and binary scans found no reachable advisories at database revision `e5e51932a629b0ea910fdd81d775600e770aa4dc`. The source scan still reports one module-only finding. The candidate is ready for release review.
 
 Saved retrieval answers now use the same output grammar in `llama-completion` and the resident `llama-server`. It allows references to the passages supplied to the model and supports explicit abstention. Both workers accepted the grammar in local fixture runs. At `37761da`, the hosted Linux release archive returned a cited answer for the pinned compass check and completed all 100 benchmark requests. Standard CI, native installer checks, and the real-model matrix passed. The local `v0.2.0-rc.6` archive rebuilt with SHA-256 `097f2328644038283ac12c89363b9085c63294b658c62500dfacfe9fa19b9806` and passed Chromium fixture checks and the binary advisory scan. [Packaged verification](https://github.com/Mohan99633/TinyDot/actions/runs/49702604580/job/153103855337) · [Real-model matrix](https://github.com/Mohan99633/TinyDot/actions/runs/49702604576)
+
+The Python SDK wheel installed offline in a clean virtual environment. The installed client passed live checks against the Linux v0.2 release candidate for pipeline lifecycle, ad hoc retrieval, cited passage indices with fixture models, WAV output through eSpeak NG, and missing-pipeline errors. HTTP fixture tests covered both credential schemes, Unicode request payloads, audio upload, and redirect rejection.
+
+The JavaScript SDK package installed offline and its TypeScript declarations compiled in a separate consumer project. The installed client passed the same live retrieval and WAV checks against the Linux candidate. Node tests verified authentication, error decoding, binary audio upload, abort signals, and redirect rejection.
 
 1. Review the v0.2 CPU scope and package distribution.
 2. Validate acceleration on supported hardware and continue multimodal expansion.
