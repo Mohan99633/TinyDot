@@ -141,6 +141,8 @@ Saved retrieval can use up to four scanned pages through English OCR. The API, W
 
 The second Python and JavaScript SDK prereleases installed offline and passed live scanned-pipeline calls with fixture workers. These calls verified extracted text and preserved ranked and cited page indices.
 
+The hosted Linux archive at `b728d5a` passed the complete scanned retrieval check. Tesseract extracted the expected text from three PNG and JPEG pages in upload order. Checksum-verified BGE and Jina ranked the compass page first, and SmolLM2 returned a cited answer pointing to page two. All 100 requests in the separate CPU chat benchmark succeeded. The local `v0.2.0-rc.7` archive at `a8e8b0c` rebuilt with SHA-256 `7dee01b256b914d9bb8f489b57013d2f0330b21bbae16217b8c99366c31758ab` and passed all 17 Python checks, including both Chromium workflows. Standard CI passed on Linux, macOS, and Windows. [Hosted release verification](https://github.com/Mohan99633/TinyDot/actions/runs/49861435634/job/153647658512) · [CI](https://github.com/Mohan99633/TinyDot/actions/runs/49861700422)
+
 1. Review the v0.2 CPU scope and package distribution.
 2. Validate acceleration on supported hardware and continue multimodal expansion.
 3. Extend the retrieval workspace to additional typed stages and a general workflow editor.
