@@ -1,6 +1,6 @@
 {
   "name": "tinydot-sdk",
-  "version": "0.2.0-rc.2",
+  "version": "0.2.0-rc.3",
   "description": "JavaScript and TypeScript client for a local TinyDot runtime",
   "license": "Apache-2.0",
   "type": "module",
