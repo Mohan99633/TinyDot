@@ -7,6 +7,7 @@
 ## Implemented
 
 - Go CLI and configurable HTTP runtime, Linux CPU/RAM/storage detection, loopback defaults, and authenticated remote opt-in.
+- Linux accelerator diagnostics for visible NVIDIA, AMD KFD, DRM render, and Linux accelerator interfaces. The CLI, hardware API, and Web UI report available device metadata.
 - Public Hugging Face search, v1 Llama GGUF manifests, SQLite inventory, and SHA-256 content-addressed storage. Local import and public artifact pulls share verification. Downloads support bounded HTTPS redirect handling and validated Range resumption. The CLI and Web UI report transfer progress, checksum verification, and cache reuse. The Web UI accepts pinned manifests and refreshes the inventory after installation.
 - CPU llama.cpp text generation with a typed adapter, cancellation, and offline model execution using local assets. A per-process scheduler admits one text request at a time, queues up to four contenders in arrival order, and checks available RAM before dispatch. Queue waits and worker execution have separate deadlines. The worker accepts a pinned external executable.
 - Linux daemons can opt into a resident `llama-server` worker for one CPU artifact, using a private Unix socket and configurable idle unloading. Worker failures, active cancellation, switching artifacts, and daemon shutdown release the process and remove its socket directory.
@@ -133,6 +134,8 @@ Saved retrieval answers now use the same output grammar in `llama-completion` an
 The Python SDK wheel installed offline in a clean virtual environment. The installed client passed live checks against the Linux v0.2 release candidate for pipeline lifecycle, ad hoc retrieval, cited passage indices with fixture models, WAV output through eSpeak NG, and missing-pipeline errors. HTTP fixture tests covered both credential schemes, Unicode request payloads, audio upload, and redirect rejection.
 
 The JavaScript SDK package installed offline and its TypeScript declarations compiled in a separate consumer project. The installed client passed the same live retrieval and WAV checks against the Linux candidate. Node tests verified authentication, error decoding, binary audio upload, abort signals, and redirect rejection.
+
+On the CPU-only Cloud host, `tinydot doctor` and the live hardware API reported no accelerator device nodes. Linux file-system fixtures covered interface detection, vendor and driver reporting, an inaccessible directory, and rejection of regular files as devices. Desktop and mobile Chromium showed injected accelerator metadata. Validating offload and performance still requires real accelerator hardware.
 
 1. Review the v0.2 CPU scope and package distribution.
 2. Validate acceleration on supported hardware and continue multimodal expansion.

@@ -16,6 +16,8 @@ The UI and these endpoints share the runtime origin. The native API is versioned
 | `POST /api/v1/generate` | Buffered local text completion. Returns `{"text":"…"}`. |
 | `POST /api/v1/generate/stream` | Local text completion with live newline-delimited JSON events. |
 
+On Linux, `GET /api/v1/hardware` lists visible character-device interfaces in `acceleratorDevices` when detected. Entries include the device `path` and interface `kind`, with `vendor` or `driver` where identifiable. A single accelerator can expose multiple interfaces. Detection does not validate device access or inference. `tinydot doctor` returns the same profile.
+
 ```sh
 curl --json '{"model":"example:local","prompt":"Once upon a time","maxTokens":64}' \
   http://localhost:8080/api/v1/generate

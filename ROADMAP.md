@@ -29,7 +29,7 @@ The Linux CPU MVP and its v0.1.1 update have shipped. The current review work co
 
 | Phase | Evidence so far | Remaining completion gates |
 | --- | --- | --- |
-| 3. Hardware intelligence | CPU admission, memory pressure recovery, installed quantization selection, resident worker unloading, and a pinned CPU chat benchmark | Validate accelerator detection and offloading on supported devices. Measure resource use and document the behavior of each supported execution profile. |
+| 3. Hardware intelligence | CPU admission, memory pressure recovery, installed quantization selection, resident worker unloading, a pinned CPU chat benchmark, and Linux accelerator device diagnostics | Validate accelerator detection and offloading on supported devices. Measure resource use and document the behavior of each supported execution profile. |
 | 4. Multimodal expansion | Offline speech, OCR, embeddings, reranking, and single-image understanding with pinned models | Exercise supported workflows on their release platforms. Add real-model image generation, voice cloning, and broader audio coverage with licensed fixtures and reproducible checks. |
 | 5. Universal ecosystem | Pinned model manifests, documented local HTTP endpoints, Python and JavaScript developer SDKs, and an embedded workspace for saved retrieval with an optional cited answer stage | Add orchestration for additional typed stages and a general workflow editor, a backend plugin SDK, and community manifest workflows. |
 | 6. Advanced computation | CPU baseline for comparing future backends | Implement and validate video and music generation, advanced audio processing, additional accelerators, and multi-GPU inference. |

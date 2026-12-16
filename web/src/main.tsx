@@ -18,7 +18,8 @@ type View = 'Overview' | 'Installed models' | 'Model hub' | 'Generate' | 'Chat' 
 type Health = { status: string; version: string; inferenceAvailable: boolean; ocrAvailable?: boolean; visionAvailable?: boolean; embeddingsAvailable?: boolean; rerankingAvailable?: boolean; speechAvailable?: boolean; espeakSpeechAvailable?: boolean; piperSpeechAvailable?: boolean; compressedSpeechAvailable?: boolean; transcriptionAvailable?: boolean; pocketSphinxAvailable?: boolean; whisperAvailable?: boolean; compressedAudioAvailable?: boolean }
 type Hardware = {
   os: string; architecture: string; logicalCpus: number; runtimeThreads: number; cpuModel?: string;
-  memoryTotal?: number; memoryAvailable?: number; diskAvailable?: number; acceleratorStatus: string
+  memoryTotal?: number; memoryAvailable?: number; diskAvailable?: number; acceleratorStatus: string;
+  acceleratorDevices?: { path: string; vendor?: string; driver?: string }[]
 }
 type Model = { id: string; name: string; license: string; quantization: string; task: 'text-generation' | 'embeddings' | 'reranking' | 'vision-language'; chatTemplate?: 'chatml' | 'llama3' | ''; artifact: { bytes: number }; projector?: { bytes: number } }
 type HubModel = { id: string; pipeline_tag?: string; downloads?: number }
@@ -223,7 +224,15 @@ function App() {
             <section className="panel"><div className="panel-header"><h2>Installed models</h2><button className="text-button" onClick={() => setView('Installed models')}>View all <ArrowUpRight size={15} /></button></div>{modelPanel()}</section>
             <section className="panel machine"><div className="panel-header"><h2>This machine</h2><Activity size={18} /></div>
               <dl><div><dt><Cpu size={17} /> Platform</dt><dd>{hardware ? hardware.os + ' / ' + hardware.architecture : '—'}</dd></div>
-                <div><dt><Database size={17} /> Accelerator</dt><dd>{hardware?.acceleratorStatus || '—'}</dd></div>
+                <div><dt><Database size={17} /> Accelerator</dt><dd>
+                  {hardware?.acceleratorStatus || '—'}
+                  {!!hardware?.acceleratorDevices?.length && <ul className="accelerator-devices">
+                    {hardware.acceleratorDevices.map(device => <li key={device.path}>
+                      <code>{device.path}</code>
+                      {(device.vendor || device.driver) && <span> · {[device.vendor, device.driver].filter(Boolean).join(' · ')}</span>}
+                    </li>)}
+                  </ul>}
+                </dd></div>
                 <div><dt><Terminal size={17} /> Text backend</dt><dd>{health ? health.inferenceAvailable ? 'llama.cpp configured' : 'Not configured' : '—'}</dd></div></dl>
               {memoryUsed !== undefined && <div className="meter"><div><span>Memory in use</span><strong>{Math.round(memoryUsed)}%</strong></div><progress aria-label="Memory in use" max={100} value={memoryUsed} /></div>}
             </section>

@@ -12,6 +12,7 @@
 - Added an optional local answer stage with checked passage references for saved retrieval pipelines.
 - Constrained saved retrieval answers to supplied passage labels and an explicit abstention format.
 - Added dependency-free Python and JavaScript SDKs for buffered inference and saved retrieval pipelines, with typings for both clients.
+- Added Linux accelerator device diagnostics to `tinydot doctor`, the hardware API, and the Web UI overview.
 - Added single-image CPU vision requests through `/api/v1/vision` with checksum-pinned GGUF model and projector pairs.
 - Added a Vision workspace in the embedded Web UI for asking questions about local images.
 - Added optional offline English OCR for PNG and JPEG through the CLI, native API, and Web UI.

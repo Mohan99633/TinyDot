@@ -50,13 +50,7 @@ func augment(p *Profile, storage string) {
 		}
 		storage = parent
 	}
-	for _, pattern := range []string{"/dev/nvidia[0-9]*", "/dev/dri/renderD*", "/dev/accel/accel*", "/dev/kfd"} {
-		if devices, _ := filepath.Glob(pattern); len(devices) > 0 {
-			p.AcceleratorStatus = "Device nodes detected; acceleration unverified"
-			return
-		}
-	}
-	p.AcceleratorStatus = "No accelerator device nodes detected"
+	p.AcceleratorDevices, p.AcceleratorStatus = inspectAccelerators(os.DirFS("/"))
 }
 
 func readMemory(p *Profile) {
