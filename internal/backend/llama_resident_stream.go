@@ -19,9 +19,10 @@ func residentCompletion(ctx context.Context, client *http.Client, request TextRe
 		Prompt      string   `json:"prompt"`
 		MaxTokens   int      `json:"n_predict"`
 		Stops       []string `json:"stop,omitempty"`
+		Grammar     string   `json:"grammar,omitempty"`
 		Stream      bool     `json:"stream"`
 		CachePrompt bool     `json:"cache_prompt"`
-	}{Prompt: request.Prompt, MaxTokens: request.MaxTokens, Stops: request.StopSequences, Stream: true})
+	}{Prompt: request.Prompt, MaxTokens: request.MaxTokens, Stops: request.StopSequences, Grammar: request.Grammar, Stream: true})
 	if err != nil {
 		return TextResult{}, err
 	}

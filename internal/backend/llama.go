@@ -51,6 +51,8 @@ type TextRequest struct {
 	OnDelta func(string)
 	// StopSequences are trusted delimiters supplied by the selected chat template.
 	StopSequences []string
+	// Grammar is an optional output constraint assembled by the runtime.
+	Grammar string
 }
 
 type Llama struct {
@@ -119,6 +121,9 @@ func (l *Llama) Generate(ctx context.Context, request TextRequest) (TextResult, 
 	}
 	for _, stop := range request.StopSequences {
 		args = append(args, "--reverse-prompt", stop)
+	}
+	if request.Grammar != "" {
+		args = append(args, "--grammar", request.Grammar)
 	}
 	cmd := exec.CommandContext(ctx, l.executable, args...)
 	cmd.Dir = temp

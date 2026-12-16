@@ -152,6 +152,7 @@ class PipelinesWebTests(unittest.TestCase):
             "if '--pooling' not in args:\n"
             "    prompt = pathlib.Path(args[args.index('-f')+1]).read_text()\n"
             "    assert '[2]\\nA compass points north.' in prompt\n"
+            "    assert 'citation ::=' in args[args.index('--grammar')+1]\n"
             "    print('A compass points north [2].')\n"
             "elif args[args.index('--pooling')+1] == 'cls':\n"
             f"    marker = pathlib.Path({str(root / 'worker-started')!r})\n"

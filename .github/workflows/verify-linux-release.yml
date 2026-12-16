@@ -5,6 +5,7 @@ on:
     paths:
       - .github/workflows/verify-linux-release.yml
       - scripts/verify-release-model.py
+      - internal/core/retrieval_answer.go
   workflow_dispatch:
     inputs:
       draft_release_tag:

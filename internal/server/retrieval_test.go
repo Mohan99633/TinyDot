@@ -32,6 +32,9 @@ func (f retrievalEmbedder) Embed(ctx context.Context, request backend.EmbeddingR
 func TestRetrievalPipelineHTTP(t *testing.T) {
 	var answerText string
 	answerWorker := generationTestWorker(func(_ context.Context, request backend.TextRequest) (string, error) {
+		if !strings.Contains(request.Grammar, `citation ::= "[3]" | "[4]"`) || strings.Contains(request.Grammar, "navigation") {
+			t.Fatalf("expected only the supplied passage labels in the grammar: %q", request.Grammar)
+		}
 		if !strings.Contains(request.Prompt, "[3]\nnavigation") ||
 			!strings.Contains(request.Prompt, "[4]\nsail") ||
 			strings.Contains(request.Prompt, "bread") || strings.Contains(request.Prompt, "[2]\nnorth") {
@@ -150,6 +153,7 @@ func TestRetrievalPipelineHTTP(t *testing.T) {
 		{"Use a compass for navigation [3]. A sailor may need one [4] [3].", "cited", []int{2, 3}},
 		{"Wrong passage [2].", "unverified", nil},
 		{"An answer without a citation.", "unverified", nil},
+		{"[3] [4]", "unverified", nil},
 		{"Insufficient context.", "insufficient_context", nil},
 	} {
 		answerText = tc.workerText
