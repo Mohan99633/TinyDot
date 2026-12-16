@@ -127,6 +127,8 @@ At `e0b9545`, the Linux release workflow built on Ubuntu 22.04 and verified the 
 
 The local Linux `v0.2.0-rc.5` archive built twice with SHA-256 `4a65369961fe745fca5c4bb1b708a3f14d8c5cddbf3f671a66c73ef7a394480c`. The extracted binary passed both Chromium fixture workflows with Debian glibc 2.36 on the current host. Source and binary scans found no reachable advisories at database revision `e5e51932a629b0ea910fdd81d775600e770aa4dc`. The source scan still reports one module-only finding. The candidate is ready for release review.
 
+Saved retrieval answers now use the same output grammar in `llama-completion` and the resident `llama-server`. It allows references to the passages supplied to the model and supports explicit abstention. Both workers accepted the grammar in local fixture runs. At `37761da`, the hosted Linux release archive returned a cited answer for the pinned compass check and completed all 100 benchmark requests. Standard CI, native installer checks, and the real-model matrix passed. The local `v0.2.0-rc.6` archive rebuilt with SHA-256 `097f2328644038283ac12c89363b9085c63294b658c62500dfacfe9fa19b9806` and passed Chromium fixture checks and the binary advisory scan. [Packaged verification](https://github.com/Mohan99633/TinyDot/actions/runs/49702604580/job/153103855337) · [Real-model matrix](https://github.com/Mohan99633/TinyDot/actions/runs/49702604576)
+
 1. Review the v0.2 CPU scope and package distribution.
 2. Validate acceleration on supported hardware and continue multimodal expansion.
 3. Extend the retrieval workspace to additional typed stages and a general workflow editor.
