@@ -20,6 +20,8 @@ CHROMIUM = os.getenv("TINYDOT_TEST_CHROMIUM")
 
 @unittest.skipUnless(BINARY and CHROMIUM, "configure the Linux Chromium smoke test")
 class PipelinesWebTests(unittest.TestCase):
+    speech_model = "espeak-ng"
+
     def test_create_cancel_retry_export_and_delete(self):
         from playwright.sync_api import expect, sync_playwright
 
@@ -54,6 +56,14 @@ class PipelinesWebTests(unittest.TestCase):
                     runtime.wait(timeout=10)
 
     def check_workflow(self, page, root, base, expect):
+        page.add_init_script("""(() => {
+            const revoke = URL.revokeObjectURL.bind(URL)
+            window.revokedAudioURLs = []
+            URL.revokeObjectURL = url => {
+                window.revokedAudioURLs.push(url)
+                revoke(url)
+            }
+        })()""")
         page.goto(base)
         page.get_by_text("Runtime online", exact=True).wait_for()
         navigation = page.get_by_role("button", name="Pipelines", exact=True)
@@ -134,6 +144,39 @@ class PipelinesWebTests(unittest.TestCase):
         expect(page.get_by_role("heading", name="Transcribed query")).to_be_visible()
         expect(page.locator(".pipeline-results li").first).to_contain_text("A compass points north.")
         expect(page.get_by_text("Cited passages 2", exact=True)).to_be_visible()
+        read_aloud = page.get_by_role("button", name="Read aloud")
+        audio = page.locator('audio[aria-label="Answer audio"]')
+        expect(audio).to_have_count(0)
+        speech_path = "**/api/v1/audio/speech"
+        pending_audio = []
+        page.route(speech_path, lambda route: pending_audio.append(route))
+        with page.expect_request(lambda request: request.url.endswith("/api/v1/audio/speech")):
+            read_aloud.click()
+        page.get_by_role("button", name="Cancel audio").click()
+        expect(page.get_by_text("Synthesis canceled.")).to_be_visible()
+        expect(audio).to_have_count(0)
+        pending_audio[0].abort()
+        page.unroute(speech_path)
+        page.route(speech_path, lambda route: route.fulfill(status=503, json={"error": "Speech worker unavailable."}))
+        read_aloud.click()
+        expect(page.get_by_text("Speech worker unavailable.")).to_be_visible()
+        expect(page.get_by_text("Cited passages 2", exact=True)).to_be_visible()
+        page.unroute(speech_path)
+        with page.expect_response(lambda response: response.url.endswith("/api/v1/audio/speech")) as speech:
+            read_aloud.click()
+        self.assertEqual(speech.value.status, 200)
+        self.assertEqual(speech.value.request.post_data_json, {
+            "text": "A compass points north.", "model": self.speech_model, "format": "wav",
+        })
+        expect(audio).to_be_visible()
+        expect(audio).to_have_js_property("readyState", 4)
+        blob_url = audio.get_attribute("src")
+        (root / "abstain").touch()
+        run.click()
+        expect(page.get_by_text("The model reported insufficient context.")).to_be_visible()
+        expect(read_aloud).to_have_count(0)
+        expect(audio).to_have_count(0)
+        self.assertTrue(page.evaluate("url => window.revokedAudioURLs.includes(url)", blob_url))
         with page.expect_download() as transfer:
             page.get_by_role("link", name="Export JSON").click()
         definition = json.loads(Path(transfer.value.path()).read_text())
@@ -190,6 +233,12 @@ class PipelinesWebTests(unittest.TestCase):
         page.get_by_role("button", name="Open model inventory").click()
         expect(page.get_by_role("heading", name="Model inventory")).to_be_visible()
 
+        page.get_by_role("button", name="Speech", exact=True).click()
+        page.get_by_role("textbox", name="Text").fill("A compass points north.")
+        page.get_by_role("button", name="Synthesize", exact=True).click()
+        expect(page.locator('audio[aria-label="Synthesized speech"]')).to_be_visible()
+        expect(page.get_by_role("link", name="Download WAV")).to_be_visible()
+
     def prepare_store(self, root):
         worker = root / "pipeline-fixture-worker"
         worker.write_text(
@@ -201,7 +250,8 @@ class PipelinesWebTests(unittest.TestCase):
             "    prompt = pathlib.Path(args[args.index('-f')+1]).read_text()\n"
             "    assert '[2]\\nA compass points north.' in prompt\n"
             "    assert 'citation ::=' in args[args.index('--grammar')+1]\n"
-            "    print('A compass points north [2].')\n"
+            f"    abstain = pathlib.Path({str(root / 'abstain')!r})\n"
+            "    print('Insufficient context.' if abstain.exists() else 'A compass points north [2].')\n"
             "elif args[args.index('--pooling')+1] == 'cls':\n"
             f"    marker = pathlib.Path({str(root / 'worker-started')!r})\n"
             "    if not marker.exists():\n"
@@ -236,8 +286,19 @@ class PipelinesWebTests(unittest.TestCase):
             "print('{\"text\":\"compass\"}')\n"
         )
         stt.chmod(0o700)
+        tts = root / "tts-fixture-worker"
+        tts.write_text(
+            "#!/usr/bin/python3\n"
+            "import sys, wave\n"
+            "assert sys.stdin.read() == 'A compass points north.'\n"
+            "with wave.open(sys.argv[sys.argv.index('-w')+1], 'wb') as audio:\n"
+            "    audio.setparams((1, 2, 16000, 0, 'NONE', 'not compressed'))\n"
+            "    audio.writeframes(bytes(3200))\n"
+        )
+        tts.chmod(0o700)
         env = dict(os.environ, TINYDOT_HOME=str(root / "store"), TINYDOT_LLAMA_EMBEDDING=str(worker),
-                   TINYDOT_LLAMA=str(worker), TINYDOT_TESSERACT=str(ocr), TINYDOT_STT_PYTHON=str(stt))
+                   TINYDOT_LLAMA=str(worker), TINYDOT_TESSERACT=str(ocr), TINYDOT_STT_PYTHON=str(stt),
+                   TINYDOT_ESPEAK=str(tts))
         for name, task, arch in (("fixture-embed", "embeddings", "bert"), ("fixture-rank", "reranking", "jina-bert-v2"),
                                  ("fixture-answer", "text-generation", "llama")):
             payload = ("GGUF" + name).encode()

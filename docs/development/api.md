@@ -121,6 +121,8 @@ Add `"answerModel":"smollm2-135m-instruct:q4_0"` to a saved definition or choose
 
 The run response includes `answer.model` and `answer.status`. A `cited` answer includes `text` and `citations`, a list of zero-based indices into the original input passages. The answer worker uses an output grammar that allows a short answer with leading bracketed references or an explicit abstention. The references are one-based for display and limited to passages supplied to the answer stage. TinyDot validates them again before returning the text. The model can still draw inaccurate conclusions from a cited passage. `insufficient_context` reports explicit abstention. `unverified` withholds output with missing or out-of-range references or missing answer text. Ranked passages remain available in either case.
 
+In the Pipelines workspace, select **Read aloud** on a cited answer to synthesize a local WAV and open the playback controls. The narration omits bracketed reference markers, while the answer keeps its visible citations. TinyDot uses eSpeak NG when available and Piper Amy when it is the only configured engine. Speech synthesis starts on demand and has its own cancel control.
+
 #### Retrieve from scanned pages
 
 `POST /api/v1/pipelines/{id}/scan` runs OCR on one to four PNG or JPEG pages before running the saved retrieval pipeline. Send JSON with a `query` and an ordered `pages` array. Each page contains `mediaType` (`image/png` or `image/jpeg`) and `image` (standard base64). The combined decoded images can be up to 8 MiB. The JSON request can be up to 12 MiB. Each image can be up to 4,096 pixels per side.

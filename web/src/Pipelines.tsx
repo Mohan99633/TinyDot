@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { ArrowRight, CircleAlert, Download, GitBranch, Play, Plus, Upload, X } from 'lucide-react'
 import { encodeFile } from './encodeFile'
 import { audioUploadLimit, audioUploadType } from './audioUpload'
+import { AnswerAudio } from './AnswerAudio'
 
 type Pipeline = {
   schemaVersion: 1; id: string; task: 'retrieval'; embeddingModel: string; rerankingModel: string
@@ -32,10 +33,10 @@ async function pipelineRequest<T>(path: string, signal: AbortSignal, method = 'G
   return payload as T
 }
 
-export function Pipelines({ embeddings, rerankers, chatModels, available, chatAvailable, ocrAvailable, pocket, whisper, compressedAudio, onModels }: {
+export function Pipelines({ embeddings, rerankers, chatModels, available, chatAvailable, ocrAvailable, pocket, whisper, compressedAudio, speechModel, onModels }: {
   embeddings: ModelOption[]; rerankers: ModelOption[]; chatModels: ModelOption[]
   available?: boolean; chatAvailable?: boolean; ocrAvailable?: boolean
-  pocket: boolean; whisper: boolean; compressedAudio: boolean; onModels: () => void
+  pocket: boolean; whisper: boolean; compressedAudio: boolean; speechModel?: string; onModels: () => void
 }) {
   const [definitions, setDefinitions] = useState<Pipeline[]>()
   const [listError, setListError] = useState('')
@@ -292,12 +293,14 @@ export function Pipelines({ embeddings, rerankers, chatModels, available, chatAv
       </form>}
       {error && (error.operation === 'run' || error.operation === 'delete') && <p className="notice" role="status"><CircleAlert size={16} />{error.message}</p>}
       {result?.transcript && <div className="response"><h3>Transcribed query</h3><p>{result.transcript}</p></div>}
-      {result?.answer && <div className="response" role="status"><h3>Answer</h3>
-        {result.answer.status === 'cited' ? <>
+      {result?.answer && <div className="response"><h3>Answer</h3>
+        <div role="status">{result.answer.status === 'cited' ? <>
           <p>{result.answer.text}</p>
           <p className="muted">{result.pageNames ? 'Cited pages' : 'Cited passages'} {result.answer.citations?.map(index => index + 1).join(', ')}</p>
         </> : <p>{result.answer.status === 'insufficient_context'
-          ? 'The model reported insufficient context.' : 'The model did not return a verifiable passage reference.'}</p>}
+          ? 'The model reported insufficient context.' : 'The model did not return a verifiable passage reference.'}</p>}</div>
+        {result.answer.status === 'cited' && result.answer.text && speechModel &&
+          <AnswerAudio key={speechModel} answer={result.answer.text} model={speechModel} />}
       </div>}
       {result && <div className="response pipeline-results" role="status"><h3>{result.pageNames ? 'Ranked pages' : 'Ranked passages'}</h3><ol>
         {result.matches.map(match => <li key={match.index}><strong>{result.pageNames ? `Page ${match.index + 1} · ${result.pageNames[match.index]}` : `Passage ${match.index + 1}`}</strong>

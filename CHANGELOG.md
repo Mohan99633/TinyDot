@@ -13,6 +13,7 @@
 - Added local OCR as an input stage for saved retrieval pipelines through the API and embedded Web UI.
 - Added scanned-page retrieval to the Python and JavaScript SDKs.
 - Added spoken queries for saved retrieval through the API, Web UI, and developer SDKs.
+- Added local read-aloud playback for cited answers in the Pipelines workspace.
 - Constrained saved retrieval answers to supplied passage labels and an explicit abstention format.
 - Added dependency-free Python and JavaScript SDKs for buffered inference and saved retrieval pipelines, with typings for both clients.
 - Added Linux accelerator device diagnostics to `tinydot doctor`, the hardware API, and the Web UI overview.

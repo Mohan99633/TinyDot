@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { AudioLines, CircleAlert, Download, Play, X } from 'lucide-react'
+import { useSpeechAudio } from './useSpeechAudio'
 
 export function Speech({ espeak, piper, compressed }: { espeak: boolean; piper: boolean; compressed: boolean }) {
   const available = espeak || piper
@@ -11,41 +12,13 @@ export function Speech({ espeak, piper, compressed }: { espeak: boolean; piper: 
   const [voice, setVoice] = useState('en-us')
   const [preferredFormat, setFormat] = useState('wav')
   const format = compressed ? preferredFormat : 'wav'
-  const [audio, setAudio] = useState<{ url: string; format: string } | null>(null)
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-  const active = useRef<AbortController | null>(null)
+  const { audio, error, busy, synthesize, cancel } = useSpeechAudio()
   const textBytes = new TextEncoder().encode(text).length
 
-  useEffect(() => () => active.current?.abort(), [])
-  useEffect(() => () => { if (audio) URL.revokeObjectURL(audio.url) }, [audio])
-
-  async function speak(event: FormEvent) {
+  function speak(event: FormEvent) {
     event.preventDefault()
-    if (active.current) return
-    const controller = new AbortController()
-    active.current = controller
-    setError('')
-    setAudio(null)
-    setBusy(true)
-    try {
-      const result = await fetch('/api/v1/audio/speech', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, model, voice: model === 'piper-amy' ? 'amy' : voice, format }),
-        signal: controller.signal,
-      })
-      if (!result.ok) {
-        const payload = await result.json().catch(() => ({}))
-        throw new Error(payload.error || 'Speech synthesis failed')
-      }
-      const blob = await result.blob()
-      if (!controller.signal.aborted) setAudio({ url: URL.createObjectURL(blob), format })
-    } catch (error) {
-      setError(controller.signal.aborted ? 'Synthesis canceled.' : error instanceof Error ? error.message : 'Speech synthesis failed')
-    } finally {
-      if (active.current === controller) active.current = null
-      setBusy(false)
+    if (available && text.trim() && textBytes <= 4096) {
+      void synthesize({ text, model, voice: model === 'piper-amy' ? 'amy' : voice, format })
     }
   }
 
@@ -68,7 +41,7 @@ export function Speech({ espeak, piper, compressed }: { espeak: boolean; piper: 
       </select></label>}
       <label>Text<textarea rows={5} maxLength={4096} value={text} onChange={event => setText(event.target.value)} placeholder="Enter the text you want to hear" required /><span className="muted">{textBytes} / 4096 bytes</span></label>
       <div className="form-actions">{busy ?
-        <button type="button" className="button secondary" onClick={event => { event.preventDefault(); active.current?.abort() }}><X size={16} /> Cancel</button> :
+        <button type="button" className="button secondary" onClick={cancel}><X size={16} /> Cancel</button> :
         <button className="button primary" disabled={!available || !text.trim() || textBytes > 4096}><Play size={16} /> Synthesize</button>}
       </div>
     </form>
