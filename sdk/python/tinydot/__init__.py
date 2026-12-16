@@ -4,11 +4,12 @@ from .client import (
     RetrievalResult,
     ScannedPage,
     ScannedRetrievalResult,
+    SpokenRetrievalResult,
     TinyDotClient,
     TinyDotError,
 )
 
 __all__ = [
     "ChatMessage", "PipelineDefinition", "RetrievalResult", "ScannedPage", "ScannedRetrievalResult",
-    "TinyDotClient", "TinyDotError",
+    "SpokenRetrievalResult", "TinyDotClient", "TinyDotError",
 ]

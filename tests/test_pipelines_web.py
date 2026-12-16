@@ -1,4 +1,5 @@
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -9,6 +10,7 @@ import time
 import unittest
 import urllib.error
 import urllib.request
+import wave
 from test_vision_web import PNG
 
 
@@ -116,6 +118,22 @@ class PipelinesWebTests(unittest.TestCase):
         expect(page.locator(".pipeline-results li").first).to_contain_text("A compass points north.")
         expect(page.get_by_text("Cited pages 2", exact=True)).to_be_visible()
         self.assertEqual(len(scans), 2)
+        page.get_by_label("Input source").select_option("voice")
+        expect(run).to_be_disabled()
+        recording = io.BytesIO()
+        with wave.open(recording, "wb") as audio:
+            audio.setparams((1, 2, 16000, 0, "NONE", "not compressed"))
+            audio.writeframes(bytes(3200))
+        page.get_by_label("Query recording", exact=True).set_input_files({
+            "name": "query.wav", "mimeType": "audio/wav", "buffer": recording.getvalue(),
+        })
+        with page.expect_response(lambda response: response.url.endswith("/pipelines/docs-1/voice")) as voice:
+            run.click()
+        self.assertEqual(voice.value.status, 200)
+        self.assertEqual(voice.value.json()["query"], "compass")
+        expect(page.get_by_role("heading", name="Transcribed query")).to_be_visible()
+        expect(page.locator(".pipeline-results li").first).to_contain_text("A compass points north.")
+        expect(page.get_by_text("Cited passages 2", exact=True)).to_be_visible()
         with page.expect_download() as transfer:
             page.get_by_role("link", name="Export JSON").click()
         definition = json.loads(Path(transfer.value.path()).read_text())
@@ -124,6 +142,7 @@ class PipelinesWebTests(unittest.TestCase):
         self.assertEqual(definition["answerModel"], "fixture-answer")
         self.assertNotIn("query", definition)
         self.assertNotIn("documents", definition)
+        self.assertNotIn("audio", definition)
 
         page.reload()
         navigation.click()
@@ -208,8 +227,17 @@ class PipelinesWebTests(unittest.TestCase):
             "print('Dough rises.' if page.endswith(b'bread') else 'A compass points north.')\n"
         )
         ocr.chmod(0o700)
+        stt = root / "stt-fixture-worker"
+        stt.write_text(
+            "#!/usr/bin/python3\n"
+            "import sys\n"
+            "assert sys.argv[-2] == 'pocketsphinx'\n"
+            "assert sys.stdin.buffer.read().startswith(b'RIFF')\n"
+            "print('{\"text\":\"compass\"}')\n"
+        )
+        stt.chmod(0o700)
         env = dict(os.environ, TINYDOT_HOME=str(root / "store"), TINYDOT_LLAMA_EMBEDDING=str(worker),
-                   TINYDOT_LLAMA=str(worker), TINYDOT_TESSERACT=str(ocr))
+                   TINYDOT_LLAMA=str(worker), TINYDOT_TESSERACT=str(ocr), TINYDOT_STT_PYTHON=str(stt))
         for name, task, arch in (("fixture-embed", "embeddings", "bert"), ("fixture-rank", "reranking", "jina-bert-v2"),
                                  ("fixture-answer", "text-generation", "llama")):
             payload = ("GGUF" + name).encode()

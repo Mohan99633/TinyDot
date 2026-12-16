@@ -37,6 +37,10 @@ export interface ScannedRetrievalResult extends RetrievalResult {
   documents: string[];
 }
 
+export interface SpokenRetrievalResult extends RetrievalResult {
+  query: string;
+}
+
 export interface ClientOptions {
   baseURL?: string;
   password?: string;
@@ -172,6 +176,17 @@ export class TinyDotClient {
       mediaType: image.type,
     })));
     return this.#post(path, { query, pages }, options);
+  }
+
+  /** Search documents using a recording. The result includes the transcribed query. */
+  async voicePipeline(id: string, audio: Blob, documents: readonly string[],
+    options?: RequestOptions & { transcriptionModel?: "pocketsphinx" | "whisper-tiny-en" })
+      : Promise<SpokenRetrievalResult> {
+    const path = pipelinePath(id) + "/voice";
+    options?.signal?.throwIfAborted();
+    return this.#post(path, {
+      audio: base64(new Uint8Array(await audio.arrayBuffer())), documents, transcriptionModel: options?.transcriptionModel,
+    }, options);
   }
 
   deletePipeline(id: string, options?: RequestOptions): Promise<void> {

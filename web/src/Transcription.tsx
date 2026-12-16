@@ -1,10 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { AudioLines, CircleAlert, Upload, X } from 'lucide-react'
-
-const uploadLimit = 12 * 1024 * 1024
-
-const mediaTypes: Record<string, string> = { wav: 'audio/wav', mp3: 'audio/mpeg', flac: 'audio/flac', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg' }
+import { audioUploadLimit as uploadLimit, audioUploadType } from './audioUpload'
 
 export function Transcription({ pocket, whisper, compressed }: { pocket: boolean; whisper: boolean; compressed: boolean }) {
   const available = pocket || whisper
@@ -15,9 +12,8 @@ export function Transcription({ pocket, whisper, compressed }: { pocket: boolean
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const active = useRef<AbortController | null>(null)
-  const extension = file?.name.split('.').pop()?.toLowerCase() ?? ''
-  const mediaType = Object.hasOwn(mediaTypes, extension) ? mediaTypes[extension] : undefined
-  const supported = !!mediaType && (compressed || extension === 'wav')
+  const mediaType = audioUploadType(file, compressed)
+  const supported = !!mediaType
 
   useEffect(() => () => { active.current?.abort() }, [])
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { CircleAlert, Image, X } from 'lucide-react'
-import { encodeImage } from './encodeImage'
+import { encodeFile } from './encodeFile'
 
 const maxImageBytes = 4 * 1024 * 1024
 const maxPromptBytes = 1024
@@ -44,7 +44,7 @@ export function Vision({ models, available, onModels }: {
     setBusy(true)
     clearAnswer()
     try {
-      const image = await encodeImage(file)
+      const image = await encodeFile(file)
       controller.signal.throwIfAborted()
       const response = await fetch('/api/v1/vision', {
         method: 'POST',

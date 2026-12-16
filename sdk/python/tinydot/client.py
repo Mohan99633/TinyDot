@@ -52,6 +52,10 @@ class ScannedRetrievalResult(RetrievalResult):
     documents: list[str]
 
 
+class SpokenRetrievalResult(RetrievalResult):
+    query: str
+
+
 class TinyDotError(Exception):
     """An HTTP error returned by TinyDot."""
 
@@ -196,6 +200,16 @@ class TinyDotClient:
             {"image": base64.b64encode(page["image"]).decode("ascii"), "mediaType": page["media_type"]}
             for page in pages
         ])
+
+    def voice_pipeline(
+        self, pipeline_id: str, audio: bytes, documents: Sequence[str], *,
+        transcription_model: Literal["pocketsphinx", "whisper-tiny-en"] | None = None,
+    ) -> SpokenRetrievalResult:
+        """Search documents using an audio recording. The result includes the transcribed query."""
+        return self._post(
+            _pipeline_path(pipeline_id) + "/voice", audio=base64.b64encode(audio).decode("ascii"),
+            documents=list(documents), transcriptionModel=transcription_model,
+        )
 
     def delete_pipeline(self, pipeline_id: str) -> None:
         self._request("DELETE", _pipeline_path(pipeline_id))

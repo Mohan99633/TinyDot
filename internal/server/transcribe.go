@@ -44,19 +44,26 @@ func transcriptionHandler(models backend.TranscriptionModels) http.HandlerFunc {
 			return
 		}
 		result, err := worker.Transcribe(r.Context(), audio)
-		switch {
-		case err == nil:
-			writeJSON(w, 200, result)
-		case errors.Is(err, backend.ErrInvalidRequest):
-			failure(w, 400, err.Error())
-		case errors.Is(err, backend.ErrBusy):
-			failure(w, 429, err.Error())
-		case errors.Is(err, backend.ErrTranscriberUnavailable), errors.Is(err, backend.ErrWhisperUnavailable), errors.Is(err, backend.ErrAudioDecoderUnavailable):
-			failure(w, 503, err.Error())
-		case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
-			failure(w, 504, "transcription cancelled or timed out")
-		default:
-			failure(w, 502, "transcription worker failed; check the selected model installation")
+		if err != nil {
+			status, message := transcriptionFailure(err)
+			failure(w, status, message)
+			return
 		}
+		writeJSON(w, 200, result)
+	}
+}
+
+func transcriptionFailure(err error) (int, string) {
+	switch {
+	case errors.Is(err, backend.ErrInvalidRequest):
+		return 400, err.Error()
+	case errors.Is(err, backend.ErrBusy):
+		return 429, err.Error()
+	case errors.Is(err, backend.ErrTranscriberUnavailable), errors.Is(err, backend.ErrWhisperUnavailable), errors.Is(err, backend.ErrAudioDecoderUnavailable):
+		return 503, err.Error()
+	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
+		return 504, "transcription cancelled or timed out"
+	default:
+		return 502, "transcription worker failed; check the selected model installation"
 	}
 }

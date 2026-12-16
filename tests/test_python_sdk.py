@@ -126,3 +126,14 @@ class PythonSDKTests(unittest.TestCase):
             {"image": "cG5n", "mediaType": "image/png"},
             {"image": "anBn", "mediaType": "image/jpeg"},
         ]})
+
+    def test_spoken_query_upload_returns_transcript_and_results(self):
+        self.reply({"query": "north", "results": [{"index": 1}]})
+        result = self.client.voice_pipeline("docs:local", b"RIFF", ["bread", "compass"], transcription_model="whisper-tiny-en")
+        self.assertEqual(result["query"], "north")
+        self.assertEqual(result["results"][0]["index"], 1)
+        method, path, _, body = self.requests[0]
+        self.assertEqual((method, path), ("POST", "/api/v1/pipelines/docs%3Alocal/voice"))
+        self.assertEqual(json.loads(body), {
+            "audio": "UklGRg==", "documents": ["bread", "compass"], "transcriptionModel": "whisper-tiny-en",
+        })

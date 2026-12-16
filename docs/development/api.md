@@ -41,6 +41,8 @@ curl --json '{"text":"TinyDot speaks locally.","voice":"en-us"}' \
   http://localhost:8080/api/v1/audio/speech --output speech.wav
 ```
 
+## Transcription
+
 Transcription accepts mono or stereo 16-bit PCM WAV at 8–48 kHz. With FFmpeg explicitly configured, it also accepts MP3 (`audio/mpeg`), FLAC (`audio/flac`), and Ogg Vorbis or Opus (`audio/ogg`). Audio is limited to 12 MiB per file. PocketSphinx and Whisper tiny.en accept up to 60 decoded seconds. Whisper divides recordings longer than 30 seconds at quiet points when possible, then returns one transcript in recording order. The native endpoint defaults to PocketSphinx. To select Whisper, use `?model=whisper-tiny-en` on the transcription path. Empty recognition returns an empty string. Invalid audio returns 400, oversized bodies 413, and an unavailable worker or required decoder 503. The API cancels the worker on disconnect and caps a transcription at 60 seconds.
 
 ```sh
@@ -126,6 +128,14 @@ The run response includes `answer.model` and `answer.status`. A `cited` answer i
 Each page supplies one passage. The OCR stage uses the configured Tesseract worker and English language data. If a page yields no text or its text exceeds the retrieval limit of 1,536 UTF-8 bytes, the request returns 400 with the one-based page number. Crop long pages into smaller images if needed. An unsuccessful OCR stage stops the run before retrieval. Only one scanned retrieval request runs at a time. A concurrent request returns 429. The full run has a two-minute deadline after request validation and a disconnect cancels the current stage.
 
 The response has the same fields as `/run` plus `documents`, the recognized text in upload order. Result indices and optional answer citations point to this array. TinyDot handles images and queries in request memory and sends the image bytes to the local OCR worker over standard input. In the Web UI, choose **Scanned pages** as the input source in **Pipelines**, then select the images and run the pipeline.
+
+#### Retrieve with a spoken query
+
+`POST /api/v1/pipelines/{id}/voice` accepts JSON with `audio` (standard base64), `documents` (one to 15 text passages), and an optional `transcriptionModel`. The default is `pocketsphinx`. Select `whisper-tiny-en` to use the pinned Whisper worker. The recording follows the [transcription endpoint's audio limits](#transcription). The JSON body can be up to 17 MiB.
+
+TinyDot transcribes the recording locally and uses the resulting text as the query. A recording with no recognized speech or a query over 512 UTF-8 bytes returns 400 before retrieval. The response adds `query` to the standard retrieval result. Ranking and optional citations use the original document indices. One spoken retrieval request runs at a time across saved pipelines, with a two-minute deadline for transcription and retrieval together. Disconnecting cancels the active stage.
+
+In the Web UI, choose **Spoken query** as the input source, select a recording, and enter the text passages. The workspace shows the query it recognized above the results.
 
 ## OpenAI-compatible text
 

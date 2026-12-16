@@ -105,3 +105,16 @@ test("rejects redirects, cancellation, and credentials on remote cleartext", asy
     /requires HTTPS/,
   );
 });
+
+test("sends a spoken query and returns the transcript", async t => {
+  const server = await fixture(t);
+  const client = new TinyDotClient({ baseURL: server.baseURL });
+  server.reply({ query: "north", results: [{ index: 1 }] });
+  const reply = await client.voicePipeline("docs:local", new Blob(["RIFF"]), ["bread", "compass"],
+    { transcriptionModel: "whisper-tiny-en" });
+  assert.equal(reply.query, "north");
+  assert.equal(reply.results[0].index, 1);
+  assert.equal(server.requests[0].path, "/api/v1/pipelines/docs%3Alocal/voice");
+  assert.deepEqual(JSON.parse(server.requests[0].body),
+    { audio: "UklGRg==", documents: ["bread", "compass"], transcriptionModel: "whisper-tiny-en" });
+});

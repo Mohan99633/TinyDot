@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ArrowRight, CircleAlert, Download, GitBranch, Play, Plus, Upload, X } from 'lucide-react'
-import { encodeImage } from './encodeImage'
+import { encodeFile } from './encodeFile'
+import { audioUploadLimit, audioUploadType } from './audioUpload'
 
 type Pipeline = {
   schemaVersion: 1; id: string; task: 'retrieval'; embeddingModel: string; rerankingModel: string
@@ -10,8 +11,9 @@ type Pipeline = {
 type ModelOption = { id: string; name: string }
 type Match = { index: number; embeddingScore: number; relevanceScore: number }
 type Answer = { model: string; status: 'cited' | 'insufficient_context' | 'unverified'; text?: string; citations?: number[] }
-type RunResult = { documents: string[]; matches: Match[]; answer?: Answer; pageNames?: string[] }
+type RunResult = { documents: string[]; matches: Match[]; answer?: Answer; pageNames?: string[]; transcript?: string }
 type Operation = 'save' | 'import' | 'run' | 'delete'
+type InputSource = 'text' | 'scans' | 'voice'
 
 const endpoint = '/api/v1/pipelines'
 const maxDefinitionBytes = 4 * 1024
@@ -30,9 +32,10 @@ async function pipelineRequest<T>(path: string, signal: AbortSignal, method = 'G
   return payload as T
 }
 
-export function Pipelines({ embeddings, rerankers, chatModels, available, chatAvailable, ocrAvailable, onModels }: {
+export function Pipelines({ embeddings, rerankers, chatModels, available, chatAvailable, ocrAvailable, pocket, whisper, compressedAudio, onModels }: {
   embeddings: ModelOption[]; rerankers: ModelOption[]; chatModels: ModelOption[]
-  available?: boolean; chatAvailable?: boolean; ocrAvailable?: boolean; onModels: () => void
+  available?: boolean; chatAvailable?: boolean; ocrAvailable?: boolean
+  pocket: boolean; whisper: boolean; compressedAudio: boolean; onModels: () => void
 }) {
   const [definitions, setDefinitions] = useState<Pipeline[]>()
   const [listError, setListError] = useState('')
@@ -48,8 +51,10 @@ export function Pipelines({ embeddings, rerankers, chatModels, available, chatAv
   const [topN, setTopN] = useState('3')
   const [query, setQuery] = useState('')
   const [passages, setPassages] = useState('')
-  const [scanned, setScanned] = useState(false)
+  const [source, setSource] = useState<InputSource>('text')
   const [pages, setPages] = useState<File[]>([])
+  const [recording, setRecording] = useState<File | null>(null)
+  const [voiceModel, setVoiceModel] = useState('pocketsphinx')
   const [result, setResult] = useState<RunResult>()
   const [error, setError] = useState<{ operation: Operation; message: string }>()
   const [savedMessage, setSavedMessage] = useState<{ operation: 'save' | 'import'; message: string }>()
@@ -62,6 +67,12 @@ export function Pipelines({ embeddings, rerankers, chatModels, available, chatAv
   const rerankingModel = rerankers.find(item => item.id === reranker)?.id ?? rerankers[0]?.id
   const selectedAnswerModel = chatModels.some(item => item.id === answerModel) ? answerModel : ''
   const documents = passages.split(/\r?\n/).map(text => text.trim()).filter(Boolean)
+  const scanned = source === 'scans'
+  const spoken = source === 'voice'
+  const canTranscribe = pocket || whisper
+  const transcriptionModel = pocket && whisper ? voiceModel : whisper ? 'whisper-tiny-en' : 'pocketsphinx'
+  const validRecording = !!recording && recording.size > 0 && recording.size <= audioUploadLimit &&
+    !!audioUploadType(recording, compressedAudio)
   const validQuery = !!query.trim() && encoder.encode(query).length <= 512 && !query.includes('\0')
   const validPassages = documents.length > 0 && documents.length <= 15 &&
     documents.every(text => encoder.encode(text).length <= 1536 && !text.includes('\0'))
@@ -77,8 +88,8 @@ export function Pipelines({ embeddings, rerankers, chatModels, available, chatAv
   }
   const modelsInstalled = stages.every(stage => stage.installed)
   const answerReady = !definition?.answerModel || !!chatAvailable
-  const canRun = available && modelsInstalled && answerReady && validQuery &&
-    (scanned ? ocrAvailable && validPages : validPassages)
+  const canRun = available && modelsInstalled && answerReady &&
+    (spoken ? canTranscribe && validRecording && validPassages : validQuery && (scanned ? ocrAvailable && validPages : validPassages))
   const validImport = !!importFile && importFile.size > 0 && importFile.size <= maxDefinitionBytes
   const selectedPath = definition ? '/' + encodeURIComponent(definition.id) : ''
 
@@ -160,13 +171,22 @@ export function Pipelines({ embeddings, rerankers, chatModels, available, chatAv
       if (scanned) {
         const encodedPages = await Promise.all(pages.map(async file => ({
           mediaType: /\.png$/i.test(file.name) ? 'image/png' : 'image/jpeg',
-          image: await encodeImage(file),
+          image: await encodeFile(file),
         })))
         signal.throwIfAborted()
         const response = await pipelineRequest<{ results: Match[]; answer?: Answer; documents: string[] }>(
           selectedPath + '/scan', signal, 'POST', { query, pages: encodedPages },
         )
         setResult({ documents: response.documents, matches: response.results, answer: response.answer, pageNames: pages.map(file => file.name) })
+        return
+      }
+      if (spoken && recording) {
+        const audio = await encodeFile(recording)
+        signal.throwIfAborted()
+        const response = await pipelineRequest<{ results: Match[]; answer?: Answer; query: string }>(
+          selectedPath + '/voice', signal, 'POST', { audio, documents, transcriptionModel },
+        )
+        setResult({ documents, matches: response.results, answer: response.answer, transcript: response.query })
         return
       }
       const response = await pipelineRequest<{ results: Match[]; answer?: Answer }>(selectedPath + '/run', signal, 'POST', { query, documents })
@@ -218,15 +238,35 @@ export function Pipelines({ embeddings, rerankers, chatModels, available, chatAv
         </div>}
         {available === false && <p className="muted">Set TINYDOT_LLAMA_EMBEDDING to the llama-embedding executable and restart TinyDot.</p>}
         {!answerReady && <p className="muted">Configure the local text worker to run the answer stage.</p>}
-        <label>Query<textarea rows={2} maxLength={512} value={query} disabled={!!busy} required
-          onChange={event => setQuery(event.target.value)} /></label>
-        {query && !validQuery && <p className="muted" role="status">Use a nonempty query of up to 512 UTF-8 bytes.</p>}
-        <label>Input source<select value={scanned ? 'scans' : 'text'} disabled={!!busy} onChange={event => {
-          setScanned(event.target.value === 'scans')
+        <label>Input source<select value={source} disabled={!!busy} onChange={event => {
+          const value = event.target.value
+          setSource(value === 'scans' || value === 'voice' ? value : 'text')
           setPages([])
+          setRecording(null)
           setResult(undefined)
           setError(undefined)
-        }}><option value="text">Text passages</option><option value="scans">Scanned pages</option></select></label>
+        }}><option value="text">Text passages</option><option value="scans">Scanned pages</option><option value="voice">Spoken query</option></select></label>
+        {spoken ? <>
+          {pocket && whisper && <label>Transcription model<select value={transcriptionModel} disabled={!!busy}
+            onChange={event => setVoiceModel(event.target.value)}>
+            <option value="pocketsphinx">PocketSphinx</option><option value="whisper-tiny-en">Whisper tiny.en</option>
+          </select></label>}
+          <label><span id="pipeline-voice-label">Query recording</span>
+            <input type="file" accept={compressedAudio ? '.wav,.mp3,.flac,.ogg,.oga,.opus' : '.wav'}
+              disabled={!!busy || !canTranscribe} required aria-labelledby="pipeline-voice-label"
+              aria-describedby="pipeline-voice-help"
+              onChange={event => { setRecording(event.target.files?.[0] ?? null); setResult(undefined); setError(undefined) }} />
+            <span id="pipeline-voice-help" className="muted">
+              {compressedAudio ? 'PCM WAV, MP3, FLAC, or Ogg' : '16-bit PCM WAV'}. Up to 60 seconds and 12 MiB.
+            </span>
+          </label>
+          {!canTranscribe && <p className="muted" role="status">Configure PocketSphinx or Whisper tiny.en and restart TinyDot.</p>}
+          {recording && !validRecording && <p className="muted" role="status">Choose a supported, nonempty audio file up to 12 MiB.</p>}
+        </> : <>
+          <label>Query<textarea rows={2} maxLength={512} value={query} disabled={!!busy} required
+            onChange={event => setQuery(event.target.value)} /></label>
+          {query && !validQuery && <p className="muted" role="status">Use a nonempty query of up to 512 UTF-8 bytes.</p>}
+        </>}
         {scanned ? <>
           <label><span id="pipeline-scan-label">Scanned pages</span>
             <input type="file" multiple accept=".png,.jpg,.jpeg" disabled={!!busy || !ocrAvailable} required
@@ -248,9 +288,10 @@ export function Pipelines({ embeddings, rerankers, chatModels, available, chatAv
           }}><X size={16} /> Cancel run</button>
           : <button type="submit" className="button primary" disabled={!!busy || !canRun}><Play size={16} /> Run pipeline</button>}
         </div>
-        {busy === 'run' && <p className="muted" role="status">{scanned ? 'Reading and ranking scanned pages…' : definition.answerModel ? 'Running retrieval and answer stages…' : 'Ranking passages…'}</p>}
+        {busy === 'run' && <p className="muted" role="status">{spoken ? 'Running transcription and retrieval…' : scanned ? 'Reading and ranking scanned pages…' : definition.answerModel ? 'Running retrieval and answer stages…' : 'Ranking passages…'}</p>}
       </form>}
       {error && (error.operation === 'run' || error.operation === 'delete') && <p className="notice" role="status"><CircleAlert size={16} />{error.message}</p>}
+      {result?.transcript && <div className="response"><h3>Transcribed query</h3><p>{result.transcript}</p></div>}
       {result?.answer && <div className="response" role="status"><h3>Answer</h3>
         {result.answer.status === 'cited' ? <>
           <p>{result.answer.text}</p>

@@ -34,6 +34,8 @@ console.log(passages[run.results[0].index]);
 
 To scan images with a saved pipeline, use `client.scanPipeline("reference", query, images)` with an array of PNG or JPEG `Blob` objects. Set each blob's media type. The response includes `documents`, the extracted text in upload order.
 
+Use `client.voicePipeline("reference", audio, passages)` with a recording `Blob` to search text passages. The result includes the transcribed `query`. Pass `{ transcriptionModel: "whisper-tiny-en" }` as the final argument to select the configured Whisper worker.
+
 The default origin is `http://127.0.0.1:8080`. Use the `baseURL` option to connect to another port or HTTPS origin. Set `password` for an authenticated remote runtime. The client refuses to send that password over remote HTTP and rejects redirects. Requests accept an `AbortSignal` through their final options argument. The default timeout is 150 seconds and can be set with `timeoutMs`.
 
 Use a `Blob` with the appropriate media type for vision, OCR, and transcription inputs. Speech returns an `ArrayBuffer` with audio bytes. HTTP errors use `TinyDotError` with a `status` and `detail` field. Fetch errors retain their standard types. Streaming is available directly through the HTTP API. [HTTP API](https://github.com/Mohan99633/TinyDot/blob/main/docs/development/api.md)

@@ -32,6 +32,8 @@ print(passages[run["results"][0]["index"]])
 
 To run the same saved pipeline with scanned pages, call `client.scan_pipeline("reference", query, pages)`. Each page has a byte string in `image` and either `image/png` or `image/jpeg` in `media_type`. The result includes `documents`, the extracted text in upload order.
 
+Use `client.voice_pipeline("reference", audio, passages)` with recording bytes to search text passages. The result includes the transcribed `query`. Pass `transcription_model="whisper-tiny-en"` to select the configured Whisper worker.
+
 The client also supports buffered text generation, chat, embeddings, reranking, image understanding, OCR, speech, and transcription. Chat, embeddings, and reranking return the API's JSON response. Generation, image understanding, OCR, and transcription return text. Speech returns audio bytes. Streaming is available directly through the HTTP API. [HTTP API](https://github.com/Mohan99633/TinyDot/blob/main/docs/development/api.md)
 
 The default origin is `http://127.0.0.1:8080`. To use a different port, pass its complete origin to `TinyDotClient`. For an authenticated remote runtime, pass its HTTPS origin and the configured runtime password via the `password` argument. The client applies native Basic or compatible Bearer authentication as appropriate and does not follow redirects.
