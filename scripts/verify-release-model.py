@@ -4,6 +4,7 @@ import argparse
 from contextlib import nullcontext
 import hashlib
 import http.client
+import io
 import json
 import math
 import os
@@ -13,6 +14,7 @@ import socket
 import subprocess
 import tempfile
 import time
+import wave
 
 RETRIEVAL_DOCUMENTS = [
     "Bread dough rises in a warm room.",
@@ -145,20 +147,81 @@ def check_retrieval_result(result, model, embedding, reranker):
     matches = result["results"]
     if (result["embeddingModel"] != embedding or result["rerankingModel"] != reranker or len(matches) != 1 or
             matches[0]["index"] != 1 or not all(math.isfinite(matches[0][key]) for key in ("embeddingScore", "relevanceScore"))):
-        raise RuntimeError("The saved pipeline did not rank the compass passage first")
+        raise RuntimeError("The saved pipeline did not rank the second passage first")
     answer = result["answer"]
     status = answer["status"]
     if answer["model"] != model:
         raise RuntimeError("The saved pipeline returned an unexpected answer model")
     if status == "cited":
         if answer["citations"] != [1] or not answer["text"].strip():
-            raise RuntimeError("The answer did not cite the supplied compass passage")
+            raise RuntimeError("The answer did not cite the supplied second passage")
     elif status not in {"unverified", "insufficient_context"} or answer.get("text") or answer.get("citations"):
         raise RuntimeError("The answer stage returned an invalid uncited response")
     return {"topPassageIndex": matches[0]["index"], "answerStatus": status}
 
 
-def check_chat(binary, env, model, chromium, streaming, retrieval_models=None, scan=False):
+def voice_recording(raw_path):
+    samples = raw_path.read_bytes()
+    if hashlib.sha256(samples).hexdigest() != "f15c60ec54059d8b66e410d0064945a0b0a04ea56e1ddca1958e493c0cf70e71":
+        raise RuntimeError("Unexpected PocketSphinx goforward recording checksum")
+    recording = io.BytesIO()
+    with wave.open(recording, "wb") as audio:
+        audio.setparams((1, 2, 16000, 0, "NONE", "not compressed"))
+        audio.writeframes(samples)
+    return recording.getvalue()
+
+
+def check_spoken_result(result, model, embedding, reranker):
+    if result.get("query") != "go forward ten meters":
+        raise RuntimeError("PocketSphinx did not return the expected transcript")
+    report = check_retrieval_result(result, model, embedding, reranker)
+    if report["answerStatus"] != "cited":
+        raise RuntimeError("Spoken retrieval did not produce a cited answer for playback")
+    return report
+
+
+def check_spoken_pipeline(port, chromium, raw_path, model, embedding, reranker):
+    from playwright.sync_api import expect, sync_playwright
+
+    recording = voice_recording(raw_path)
+    passage = "The robot must go forward ten meters along the marked path."
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=str(chromium), headless=True)
+        try:
+            page = browser.new_page()
+            page.add_init_script("""document.addEventListener('playing', event => {
+                if (event.target.matches('audio[aria-label="Answer audio"]')) event.target.dataset.played = "yes"
+            }, true)""")
+            page.goto(f"http://127.0.0.1:{port}/")
+            page.get_by_role("button", name="Pipelines", exact=True).click()
+            expect(page.get_by_role("combobox", name="Saved pipeline")).to_have_value("release-retrieval")
+            page.get_by_label("Input source").select_option("voice")
+            page.get_by_label("Query recording", exact=True).set_input_files({
+                "name": "goforward.wav", "mimeType": "audio/wav", "buffer": recording,
+            })
+            page.get_by_role("textbox", name="Passages").fill("Bread dough rises in a warm room.\n" + passage)
+            with page.expect_response("**/pipelines/release-retrieval/voice", timeout=130_000) as voice:
+                page.get_by_role("button", name="Run pipeline").click()
+            if voice.value.status != 200:
+                raise RuntimeError(f"Spoken retrieval returned HTTP {voice.value.status}")
+            result = voice.value.json()
+            report = check_spoken_result(result, model, embedding, reranker)
+            expect(page.get_by_text(result["query"], exact=True)).to_be_visible()
+            expect(page.locator(".pipeline-results li").first).to_contain_text(passage)
+            expect(page.get_by_text("Cited passages 2", exact=True)).to_be_visible()
+            with page.expect_response("**/api/v1/audio/speech") as speech:
+                page.get_by_role("button", name="Read aloud").click()
+            payload = speech.value.request.post_data_json
+            if (speech.value.status != 200 or payload["model"] != "espeak-ng" or
+                    payload["text"] != result["answer"]["text"].replace("[2]", "").strip()):
+                raise RuntimeError("Expected eSpeak NG narration of the cited answer without reference markers")
+            expect(page.locator('audio[aria-label="Answer audio"]')).to_have_attribute("data-played", "yes", timeout=10_000)
+            return {**report, "transcriptionModel": "pocketsphinx", "playedWith": "espeak-ng"}
+        finally:
+            browser.close()
+
+
+def check_chat(binary, env, model, chromium, streaming, retrieval_models=None, scan=False, voice=None):
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         port = listener.getsockname()[1]
@@ -202,6 +265,8 @@ def check_chat(binary, env, model, chromium, streaming, retrieval_models=None, s
                 if scan and not health.get("ocrAvailable"):
                     raise RuntimeError("Configure Tesseract and English language data via TINYDOT_TESSERACT")
                 result["retrieval"] = check_retrieval(port, model, *retrieval_models, scan_chromium=chromium if scan else None)
+                if voice is not None:
+                    result["retrieval"]["spoken"] = check_spoken_pipeline(port, chromium, voice, model, *retrieval_models)
             return result
         finally:
             server.terminate()
@@ -226,7 +291,7 @@ def install_verified(binary, manifest_path, directory, env, local_artifact=None)
             "verifiedArtifactBytes": artifact["bytes"], "verifiedSHA256": digest}
 
 
-def verify(binary, manifest_path, local_artifact, chromium, store=None, streaming=False, retrieval=None, scan=False):
+def verify(binary, manifest_path, local_artifact, chromium, store=None, streaming=False, retrieval=None, scan=False, voice=None):
     if store is not None:
         store.mkdir(mode=0o700)
     store_context = tempfile.TemporaryDirectory(prefix="tinydot-release-model-") if store is None else nullcontext(store)
@@ -243,7 +308,7 @@ def verify(binary, manifest_path, local_artifact, chromium, store=None, streamin
         if not text.strip():
             raise RuntimeError("The CLI returned no model output")
         models = [item["model"] for item in retrieval_receipts]
-        chat = check_chat(binary, env, model, chromium, streaming, models or None, scan=scan)
+        chat = check_chat(binary, env, model, chromium, streaming, models or None, scan=scan, voice=voice)
         if retrieval_receipts:
             chat["retrieval"]["artifacts"] = retrieval_receipts
     return {
@@ -266,13 +331,16 @@ def main():
     parser.add_argument("--retrieval", nargs=2, type=Path, metavar=("EMBEDDING_MANIFEST", "RERANKER_MANIFEST"),
                         help="pull two pinned models and check a saved retrieval and answer workflow")
     parser.add_argument("--scan", action="store_true", help="check the same pipeline with scanned PNG and JPEG pages")
+    parser.add_argument("--voice", type=Path, metavar="GOFORWARD_RAW", help="check spoken retrieval and answer playback")
     args = parser.parse_args()
+    if args.voice and not (args.retrieval and args.chromium):
+        parser.error("--voice requires --retrieval and --chromium")
     if args.scan and not (args.retrieval and args.chromium):
         parser.error("--scan requires --retrieval and --chromium")
     try:
         result = verify(args.binary.resolve(), args.manifest.resolve(), args.local_artifact, args.chromium,
                         args.store.resolve() if args.store is not None else None, streaming=args.streaming,
-                        retrieval=[path.resolve() for path in args.retrieval] if args.retrieval else None, scan=args.scan)
+                        retrieval=[path.resolve() for path in args.retrieval] if args.retrieval else None, scan=args.scan, voice=args.voice)
     except (AssertionError, OSError, ValueError, KeyError, IndexError, ImportError, RuntimeError, subprocess.SubprocessError) as error:
         parser.exit(1, f"Release model check failed: {error}\n")
     print(json.dumps(result, indent=2))

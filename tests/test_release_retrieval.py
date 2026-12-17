@@ -77,3 +77,25 @@ class ReleaseRetrievalTests(unittest.TestCase):
                     else:
                         with self.assertRaisesRegex(RuntimeError, "expected text in upload order"):
                             release.check_retrieval(8090, "chat", "embed", "rank", scan_chromium=Path("chromium"))
+
+    def test_spoken_release_requires_expected_transcript_and_cited_answer(self):
+        run = {
+            "query": "go forward ten meters",
+            "embeddingModel": "embed", "rerankingModel": "rank",
+            "results": [{"index": 1, "embeddingScore": 0.8, "relevanceScore": 0.9}],
+            "answer": {"model": "chat", "status": "cited", "text": "[2] Go forward ten meters.", "citations": [1]},
+        }
+        self.assertEqual(release.check_spoken_result(run, "chat", "embed", "rank"),
+                         {"topPassageIndex": 1, "answerStatus": "cited"})
+        for change in [
+            {"query": "go forward two meters"},
+            {"answer": {"model": "chat", "status": "insufficient_context"}},
+            {"answer": {**run["answer"], "citations": [0]}},
+            {"rerankingModel": "other"},
+        ]:
+            with self.subTest(change=change), self.assertRaises(RuntimeError):
+                release.check_spoken_result({**run, **change}, "chat", "embed", "rank")
+
+    def test_spoken_release_rejects_modified_recording(self):
+        with self.assertRaisesRegex(RuntimeError, "checksum"):
+            release.voice_recording(Path(__file__))
