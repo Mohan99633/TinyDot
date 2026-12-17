@@ -144,10 +144,12 @@ jobs:
           report = json.loads(Path('model-verification.json').read_text())
           retrieval = report['retrieval']
           scanned = retrieval['scanned']
+          spoken = retrieval['spoken']
           print(f"::notice title=Linux release candidate verified::Version {report['version']} passed CLI and Chromium chat, "
                 "stream cancellation and recovery, and saved text, spoken and scanned retrieval with three checksum-verified public models. "
                 f"Scanned {scanned['pageCount']} pages. Top page index {scanned['topPassageIndex']}. "
-                f"Answer status {scanned['answerStatus']}. Spoken answer played with {retrieval['spoken']['playedWith']}.")
+                f"Scanned answer {scanned['answerStatus']}. Spoken answer {spoken['answerStatus']}. "
+                f"Played {spoken['playbackSource']} query answer with {spoken['playedWith']}.")
           PY
       - uses: actions/upload-artifact@v4
         with:

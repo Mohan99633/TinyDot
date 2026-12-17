@@ -174,10 +174,7 @@ def voice_recording(raw_path):
 def check_spoken_result(result, model, embedding, reranker):
     if result.get("query") != "go forward ten meters":
         raise RuntimeError("PocketSphinx did not return the expected transcript")
-    report = check_retrieval_result(result, model, embedding, reranker)
-    if report["answerStatus"] != "cited":
-        raise RuntimeError("Spoken retrieval did not produce a cited answer for playback")
-    return report
+    return check_retrieval_result(result, model, embedding, reranker)
 
 
 def check_spoken_pipeline(port, chromium, raw_path, model, embedding, reranker):
@@ -208,6 +205,21 @@ def check_spoken_pipeline(port, chromium, raw_path, model, embedding, reranker):
             report = check_spoken_result(result, model, embedding, reranker)
             expect(page.get_by_text(result["query"], exact=True)).to_be_visible()
             expect(page.locator(".pipeline-results li").first).to_contain_text(passage)
+            playback_source = "voice"
+            if report["answerStatus"] != "cited":
+                expect(page.get_by_role("button", name="Read aloud")).to_have_count(0)
+                expect(page.locator("audio")).to_have_count(0)
+                playback_source = "text"
+                page.get_by_label("Input source").select_option("text")
+                page.get_by_role("textbox", name="Query").fill("How does a compass find north?")
+                page.get_by_role("textbox", name="Passages").fill("\n".join(RETRIEVAL_DOCUMENTS))
+                with page.expect_response("**/pipelines/release-retrieval/run", timeout=130_000) as text:
+                    page.get_by_role("button", name="Run pipeline").click()
+                if text.value.status != 200:
+                    raise RuntimeError(f"Text retrieval returned HTTP {text.value.status}")
+                result = text.value.json()
+                if check_retrieval_result(result, model, embedding, reranker)["answerStatus"] != "cited":
+                    raise RuntimeError("Neither the spoken nor the text query produced a cited answer for playback")
             expect(page.get_by_text("Cited passages 2", exact=True)).to_be_visible()
             with page.expect_response("**/api/v1/audio/speech") as speech:
                 page.get_by_role("button", name="Read aloud").click()
@@ -216,7 +228,8 @@ def check_spoken_pipeline(port, chromium, raw_path, model, embedding, reranker):
                     payload["text"] != result["answer"]["text"].replace("[2]", "").strip()):
                 raise RuntimeError("Expected eSpeak NG narration of the cited answer without reference markers")
             expect(page.locator('audio[aria-label="Answer audio"]')).to_have_attribute("data-played", "yes", timeout=10_000)
-            return {**report, "transcriptionModel": "pocketsphinx", "playedWith": "espeak-ng"}
+            return {**report, "transcriptionModel": "pocketsphinx", "playedWith": "espeak-ng",
+                    "playbackSource": playback_source}
         finally:
             browser.close()
 

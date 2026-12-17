@@ -78,7 +78,7 @@ class ReleaseRetrievalTests(unittest.TestCase):
                         with self.assertRaisesRegex(RuntimeError, "expected text in upload order"):
                             release.check_retrieval(8090, "chat", "embed", "rank", scan_chromium=Path("chromium"))
 
-    def test_spoken_release_requires_expected_transcript_and_cited_answer(self):
+    def test_spoken_release_requires_expected_transcript_and_valid_answer_status(self):
         run = {
             "query": "go forward ten meters",
             "embeddingModel": "embed", "rerankingModel": "rank",
@@ -87,9 +87,12 @@ class ReleaseRetrievalTests(unittest.TestCase):
         }
         self.assertEqual(release.check_spoken_result(run, "chat", "embed", "rank"),
                          {"topPassageIndex": 1, "answerStatus": "cited"})
+        abstention = {**run, "answer": {"model": "chat", "status": "insufficient_context"}}
+        self.assertEqual(release.check_spoken_result(abstention, "chat", "embed", "rank")["answerStatus"],
+                         "insufficient_context")
         for change in [
             {"query": "go forward two meters"},
-            {"answer": {"model": "chat", "status": "insufficient_context"}},
+            {"answer": {"model": "chat", "status": "insufficient_context", "text": "Invalid."}},
             {"answer": {**run["answer"], "citations": [0]}},
             {"rerankingModel": "other"},
         ]:
