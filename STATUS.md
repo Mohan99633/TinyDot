@@ -149,6 +149,8 @@ The Pipelines workspace can read cited answers aloud with the configured local s
 
 The Linux release check now exercises spoken retrieval and answer playback in Chromium. A local run with the checksum-verified PocketSphinx recording and real eSpeak NG passed using fixture ranking and generation workers. The hosted check requires the pinned retrieval and answer models. The first hosted retry ranked the spoken command correctly but returned no cited answer. The verifier checks that uncited responses offer no playback and then requires a cited compass answer to play separately in this case.
 
+At `776f192`, the [hosted Linux check](https://github.com/Mohan99633/TinyDot/actions/runs/50165815602/job/154700856562) passed the full spoken path. PocketSphinx recognized “go forward ten meters,” BGE and Jina ranked passage two first, SmolLM2 cited that passage, and Chromium played the spoken query’s answer through eSpeak NG. The separate text fallback was unnecessary on this run. A previous run returned no citation, so the example does not establish consistent answer quality. Scanned retrieval cited page two, and the separate CPU chat benchmark completed all 100 requests without failure. [Cross-platform CI](https://github.com/Mohan99633/TinyDot/actions/runs/50165815555) and [native CPU verification](https://github.com/Mohan99633/TinyDot/actions/runs/50165815599) passed.
+
 The Pipelines workspace can duplicate a definition under a new ID. Mobile Chromium tests cover changing limits, resolving missing models, rejecting duplicate IDs, restoring unsaved edits, and exporting the unchanged original.
 
 1. Review the v0.2 CPU scope and package distribution.
