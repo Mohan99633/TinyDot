@@ -113,6 +113,8 @@ curl --json '{"query":"What tool points north?","documents":["Bread dough rises.
 
 Open **Pipelines** in the embedded Web UI to select the installed models, set the shortlist and result limits, and save a definition. Select a saved pipeline, enter a query and one passage per line, then run it to see the ranked passages and both scores. The workspace can cancel an active run, download definition JSON, and delete a saved definition.
 
+Choose **Duplicate** to copy a saved pipeline’s models and limits into a separate form. Enter an unused ID and adjust the settings, then choose **Save pipeline**. Replace any missing models or select **Retrieval only** to omit a missing answer model. Saving or canceling the copy restores your previous creation draft. The original definition stays unchanged.
+
 Use **Import pipeline** to load an exported JSON definition up to 4 KiB. TinyDot checks it with the same validation as an API save. A different definition with an existing ID reports a conflict. Each stage shows its required model ID and marks missing models. You can save the definition first, then open the model inventory to install its dependencies.
 
 #### Optional answer stage

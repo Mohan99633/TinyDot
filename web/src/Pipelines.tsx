@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { ArrowRight, CircleAlert, Download, GitBranch, Play, Plus, Upload, X } from 'lucide-react'
+import { ArrowRight, CircleAlert, Copy, Download, GitBranch, Play, Plus, Upload, X } from 'lucide-react'
 import { encodeFile } from './encodeFile'
 import { audioUploadLimit, audioUploadType } from './audioUpload'
 import { AnswerAudio } from './AnswerAudio'
@@ -42,14 +42,26 @@ export function Pipelines({ embeddings, rerankers, chatModels, available, chatAv
   const [listError, setListError] = useState('')
   const [reload, setReload] = useState(0)
   const [selected, setSelected] = useState('')
-  const [id, setID] = useState('')
+  const [draft, setDraft] = useState({ id: '', embedding: '', reranker: '', answerModel: '', candidateCount: '8', topN: '3' })
+  const [copy, setCopy] = useState<(typeof draft) & { original: string }>()
+  const idInput = useRef<HTMLInputElement>(null)
+  const { id, embedding, reranker, answerModel, candidateCount, topN } = copy ?? draft
+
+  function edit(change: Partial<typeof draft>) {
+    if (copy) setCopy({ ...copy, ...change })
+    else setDraft({ ...draft, ...change })
+  }
+
+  function duplicate(item: Pipeline) {
+    setCopy({ original: item.id, id: '', embedding: item.embeddingModel, reranker: item.rerankingModel,
+      answerModel: item.answerModel ?? '', candidateCount: String(item.candidateCount), topN: String(item.topN) })
+    setConfirmDelete(false)
+    setSavedMessage(undefined)
+    setError(undefined)
+    idInput.current?.focus()
+  }
   const [importFile, setImportFile] = useState<File>()
   const importInput = useRef<HTMLInputElement>(null)
-  const [embedding, setEmbedding] = useState('')
-  const [reranker, setReranker] = useState('')
-  const [answerModel, setAnswerModel] = useState('')
-  const [candidateCount, setCandidateCount] = useState('8')
-  const [topN, setTopN] = useState('3')
   const [query, setQuery] = useState('')
   const [passages, setPassages] = useState('')
   const [source, setSource] = useState<InputSource>('text')
@@ -64,9 +76,14 @@ export function Pipelines({ embeddings, rerankers, chatModels, available, chatAv
   const active = useRef<AbortController | null>(null)
 
   const definition = definitions?.find(item => item.id === selected) ?? definitions?.[0]
-  const embeddingModel = embeddings.find(item => item.id === embedding)?.id ?? embeddings[0]?.id
-  const rerankingModel = rerankers.find(item => item.id === reranker)?.id ?? rerankers[0]?.id
-  const selectedAnswerModel = chatModels.some(item => item.id === answerModel) ? answerModel : ''
+  const embeddingModel = embedding || embeddings[0]?.id
+  const rerankingModel = reranker || rerankers[0]?.id
+  const missingEmbedding = embeddingModel && !embeddings.some(item => item.id === embeddingModel)
+  const missingReranker = rerankingModel && !rerankers.some(item => item.id === rerankingModel)
+  const missingAnswer = answerModel && !chatModels.some(item => item.id === answerModel)
+  const duplicateID = definitions?.some(item => item.id === id)
+  const canSave = definitions && embeddingModel && rerankingModel && !duplicateID &&
+    !missingEmbedding && !missingReranker && !missingAnswer
   const documents = passages.split(/\r?\n/).map(text => text.trim()).filter(Boolean)
   const scanned = source === 'scans'
   const spoken = source === 'voice'
@@ -130,11 +147,11 @@ export function Pipelines({ embeddings, rerankers, chatModels, available, chatAv
 
   function save(event: FormEvent) {
     event.preventDefault()
-    if (!embeddingModel || !rerankingModel || !definitions || active.current) return
+    if (!canSave || !embeddingModel || !rerankingModel || active.current) return
     persistDefinition('save', {
       schemaVersion: 1, id, task: 'retrieval', embeddingModel, rerankingModel,
       candidateCount: Number(candidateCount), topN: Number(topN),
-      ...(selectedAnswerModel && { answerModel: selectedAnswerModel }),
+      ...(answerModel && { answerModel }),
     })
   }
 
@@ -157,7 +174,8 @@ export function Pipelines({ embeddings, rerankers, chatModels, available, chatAv
         setImportFile(undefined)
         if (importInput.current) importInput.current.value = ''
       } else {
-        setID('')
+        if (copy) setCopy(undefined)
+        else edit({ id: '' })
       }
       setSavedMessage({ operation, message: (operation === 'import' ? 'Imported ' : 'Saved ') + saved.id + '.' })
     })
@@ -228,6 +246,9 @@ export function Pipelines({ embeddings, rerankers, chatModels, available, chatAv
         </div>
         <div className="pipeline-actions">
           <a className="button secondary" href={endpoint + selectedPath} download={definition.id + '.json'}><Download size={16} /> Export JSON</a>
+          <button type="button" className="button secondary" disabled={!!busy || !!copy} onClick={() => duplicate(definition)}>
+            <Copy size={16} /> Duplicate
+          </button>
           {!confirmDelete && <button type="button" className="button secondary" disabled={!!busy} onClick={() => setConfirmDelete(true)}>Delete</button>}
           {confirmDelete && <>
             <button type="button" className="button secondary" disabled={!!busy} onClick={remove}>Confirm delete</button>
@@ -310,28 +331,38 @@ export function Pipelines({ embeddings, rerankers, chatModels, available, chatAv
       </ol></div>}
     </section>
     <section className="panel view-panel">
-      <div className="panel-header"><h2>Create retrieval pipeline</h2><Plus size={19} /></div>
+      <div className="panel-header"><h2>{copy ? 'Duplicate pipeline' : 'Create retrieval pipeline'}</h2><Plus size={19} /></div>
       <form className="generate-form" onSubmit={save}>
-        <label>Pipeline ID<input value={id} onChange={event => setID(event.target.value)} maxLength={80}
+        {copy && <p className="muted pipeline-copy">Copying settings from <strong>{copy.original}</strong>. Enter a new ID to save a separate pipeline.</p>}
+        <label>Pipeline ID<input ref={idInput} value={id} onChange={event => edit({ id: event.target.value })} maxLength={80}
           pattern="[a-z0-9][a-z0-9._:\\-]{0,79}" title="Use lowercase letters, digits, dots, underscores, colons or hyphens." placeholder="document-search" required disabled={!!busy} /></label>
-        <label>Embedding model<select value={embeddingModel ?? ''} disabled={!embeddingModel || !!busy} onChange={event => setEmbedding(event.target.value)}>
+        {duplicateID && <p className="muted" role="status">This ID is already in use. Choose a new pipeline ID.</p>}
+        <label>Embedding model<select value={embeddingModel ?? ''} disabled={!embeddingModel || !!busy} onChange={event => edit({ embedding: event.target.value })}>
           {!embeddingModel && <option value="">Install an embedding model</option>}
+          {missingEmbedding && <option disabled value={embeddingModel}>Missing · {embeddingModel}</option>}
           {embeddings.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-        <label>Reranking model<select value={rerankingModel ?? ''} disabled={!rerankingModel || !!busy} onChange={event => setReranker(event.target.value)}>
+        <label>Reranking model<select value={rerankingModel ?? ''} disabled={!rerankingModel || !!busy} onChange={event => edit({ reranker: event.target.value })}>
           {!rerankingModel && <option value="">Install a reranking model</option>}
+          {missingReranker && <option disabled value={rerankingModel}>Missing · {rerankingModel}</option>}
           {rerankers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-        <label>Answer model<select value={selectedAnswerModel} disabled={!!busy} onChange={event => setAnswerModel(event.target.value)}>
+        <label>Answer model<select value={answerModel} disabled={!!busy} onChange={event => edit({ answerModel: event.target.value })}>
           <option value="">Retrieval only</option>
+          {missingAnswer && <option disabled value={answerModel}>Missing · {answerModel}</option>}
           {chatModels.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select></label>
         <div className="pipeline-limits">
           <label>Shortlist size<input type="number" min={1} max={15} value={candidateCount} required disabled={!!busy}
-            onChange={event => setCandidateCount(event.target.value)} /></label>
+            onChange={event => edit({ candidateCount: event.target.value })} /></label>
           <label>Results to return<input type="number" min={1} max={candidateCount || 15} value={topN} required disabled={!!busy}
-            onChange={event => setTopN(event.target.value)} /></label>
+            onChange={event => edit({ topN: event.target.value })} /></label>
         </div>
-        <div className="form-actions"><button type="submit" className="button primary"
-          disabled={!!busy || !definitions || !embeddingModel || !rerankingModel}><Plus size={16} /> Save pipeline</button></div>
+        {(missingEmbedding || missingReranker || missingAnswer) &&
+          <p className="muted" role="status">Choose replacements for missing models before saving.</p>}
+        <div className="pipeline-actions">
+          <button type="submit" className="button primary" disabled={!!busy || !canSave}><Plus size={16} /> Save pipeline</button>
+          {copy && <button type="button" className="button secondary" disabled={!!busy}
+            onClick={() => { setCopy(undefined); setError(undefined) }}>Cancel copy</button>}
+        </div>
       </form>
       {error?.operation === 'save' && <p className="notice" role="status"><CircleAlert size={16} />{error.message}</p>}
       {savedMessage?.operation === 'save' && <p className="notice" role="status">{savedMessage.message}</p>}

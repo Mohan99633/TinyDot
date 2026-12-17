@@ -149,6 +149,8 @@ The Pipelines workspace can read cited answers aloud with the configured local s
 
 The Linux release check now exercises spoken retrieval and answer playback in Chromium. A local run with the checksum-verified PocketSphinx recording and real eSpeak NG passed using fixture ranking and generation workers. The hosted check requires the pinned retrieval and answer models.
 
+The Pipelines workspace can duplicate a definition under a new ID. Mobile Chromium tests cover changing limits, resolving missing models, rejecting duplicate IDs, restoring unsaved edits, and exporting the unchanged original.
+
 1. Review the v0.2 CPU scope and package distribution.
 2. Validate acceleration on supported hardware and continue multimodal expansion.
 3. Extend the retrieval workspace to additional typed stages and a general workflow editor.
