@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added conditional edits to saved retrieval pipelines in the Web UI, native API, and both SDKs. Conflicting edits can be saved as a separate copy in the UI.
 - Added CPU embeddings for installed BERT GGUF models through `/v1/embeddings` with string and batch input.
 - Added a bounded recovery path for malformed output from the macOS CPU embedding worker.
 - Added offline CPU reranking for installed Jina BERT GGUF models through `/v1/rerank`.

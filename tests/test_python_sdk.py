@@ -25,7 +25,7 @@ class PythonSDKTests(unittest.TestCase):
                 self.end_headers()
                 self.wfile.write(data)
 
-            do_GET = do_POST = do_DELETE = respond
+            do_GET = do_POST = do_PUT = do_DELETE = respond
 
             def log_message(self, *args):
                 pass
@@ -102,6 +102,18 @@ class PythonSDKTests(unittest.TestCase):
         self.assertEqual(json.loads(self.requests[0][3]), definition)
         self.assertEqual(self.requests[3][1], "/api/v1/pipelines/docs%3Alocal/run")
         self.assertEqual(self.requests[4][:2], ("DELETE", "/api/v1/pipelines/docs%3Alocal"))
+
+    def test_conditional_pipeline_update(self):
+        expected = {"schemaVersion": 1, "task": "retrieval", "id": "docs:local", "embeddingModel": "embed",
+                    "rerankingModel": "rank", "candidateCount": 4, "topN": 1}
+        changed = dict(expected, topN=2)
+        self.reply(changed)
+        self.reply({"error": "pipeline changed"}, status=409)
+        self.assertEqual(self.client.update_pipeline(expected, changed), changed)
+        self.assertEqual(self.requests[0][:2], ("PUT", "/api/v1/pipelines/docs%3Alocal"))
+        self.assertEqual(json.loads(self.requests[0][3]), {"expected": expected, "definition": changed})
+        with self.assertRaisesRegex(TinyDotError, "409: pipeline changed"):
+            self.client.update_pipeline(expected, changed)
 
     def test_does_not_follow_redirects_or_send_password_to_remote_http(self):
         self.responses.append((302, {"Location": "/redirect-target"}, b""))

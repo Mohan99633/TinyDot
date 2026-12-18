@@ -188,6 +188,11 @@ class TinyDotClient:
     def save_pipeline(self, definition: PipelineDefinition) -> PipelineDefinition:
         return self._post_json("/api/v1/pipelines", definition)
 
+    def update_pipeline(self, expected: PipelineDefinition, definition: PipelineDefinition) -> PipelineDefinition:
+        """Replace a saved pipeline only if the supplied snapshot is still current."""
+        body = json.dumps({"expected": expected, "definition": definition}).encode("utf-8")
+        return self._request("PUT", _pipeline_path(expected["id"]), body, content_type="application/json")
+
     def get_pipeline(self, pipeline_id: str) -> PipelineDefinition:
         return self._request("GET", _pipeline_path(pipeline_id))
 

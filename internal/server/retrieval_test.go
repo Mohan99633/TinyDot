@@ -110,6 +110,8 @@ func TestRetrievalPipelineHTTP(t *testing.T) {
 		t.Fatalf("worker calls: embeddings=%d, reranking=%d", embedded, ranked)
 	}
 	saved := `{"schemaVersion":1,"id":"search","task":"retrieval","embeddingModel":"embeddings","rerankingModel":"reranking","candidateCount":3,"topN":2}`
+	updated := strings.Replace(saved, `"topN":2`, `"topN":1`, 1)
+	update := `{"expected":` + saved + `,"definition":` + updated + `}`
 	for _, test := range []struct {
 		method, path, body string
 		status             int
@@ -123,7 +125,14 @@ func TestRetrievalPipelineHTTP(t *testing.T) {
 		{"GET", "", "", 200, saved},
 		{"POST", "/search/run", `{"query":"compass","documents":["bread","north","navigation","sail"],"embeddingModel":"other"}`, 400, "expected one pipeline run"},
 		{"POST", "/search/run", `{"query":"compass","documents":["bread","north","navigation","sail"]}`, 200, `"results":[{"index":2`},
+		{"PUT", "/search", saved, 400, "expected original"},
+		{"PUT", "/other", update, 400, "match the pipeline ID"},
+		{"PUT", "/search", strings.Replace(update, `"topN":1`, `"topN":5`, 1), 400, "topN"},
+		{"PUT", "/search", update, 200, updated},
+		{"PUT", "/search", update, 409, "changed or was deleted"},
+		{"GET", "/search", "", 200, updated},
 		{"DELETE", "/search", "", 204, ""},
+		{"PUT", "/search", update, 409, "changed or was deleted"},
 		{"DELETE", "/search", "", 204, ""},
 		{"GET", "/search", "", 404, "pipeline is not saved"},
 	} {

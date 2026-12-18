@@ -47,3 +47,38 @@ func TestSavedPipelinePersistsInExistingModelStore(t *testing.T) {
 		t.Fatalf("deleted pipeline lookup: %v", err)
 	}
 }
+
+func TestConcurrentPipelineEdits(t *testing.T) {
+	store, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	initial := pipeline.Definition{SchemaVersion: 1, ID: "docs", Task: "retrieval",
+		EmbeddingModel: "bge", RerankingModel: "jina", CandidateCount: 4, TopN: 2}
+	if err := store.SavePipeline(t.Context(), initial); err != nil {
+		t.Fatal(err)
+	}
+	edits := []pipeline.Definition{initial, initial}
+	edits[0].TopN = 1
+	edits[1].AnswerModel = "chat"
+	results := make(chan error, 2)
+	for _, edit := range edits {
+		go func() { results <- store.UpdatePipeline(t.Context(), initial, edit) }()
+	}
+	var wins, conflicts int
+	for range edits {
+		switch err := <-results; {
+		case err == nil:
+			wins++
+		case errors.Is(err, ErrPipelineChanged):
+			conflicts++
+		default:
+			t.Fatal(err)
+		}
+	}
+	saved, err := store.Pipeline(t.Context(), initial.ID)
+	if err != nil || wins != 1 || conflicts != 1 || (saved != edits[0] && saved != edits[1]) {
+		t.Fatalf("wins=%d conflicts=%d saved=%+v err=%v", wins, conflicts, saved, err)
+	}
+}

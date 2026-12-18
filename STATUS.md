@@ -153,6 +153,8 @@ At `776f192`, the [hosted Linux check](https://github.com/Mohan99633/TinyDot/act
 
 The Pipelines workspace can duplicate a definition under a new ID. Mobile Chromium tests cover changing limits, resolving missing models, rejecting duplicate IDs, restoring unsaved edits, and exporting the unchanged original.
 
+Saved retrieval pipelines support in-place edits in the Web UI, native HTTP API, and both SDKs. SQLite compares the original settings and applies the replacement atomically. A concurrent-write test verified one winner, and Chromium verified that a conflicting draft could be saved separately without overwriting the newer settings. [Editing pipelines](docs/development/api.md#saved-retrieval-pipelines)
+
 1. Review the v0.2 CPU scope and package distribution.
 2. Validate acceleration on supported hardware and continue multimodal expansion.
 3. Extend the retrieval workspace to additional typed stages and a general workflow editor.

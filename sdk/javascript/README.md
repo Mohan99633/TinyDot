@@ -6,7 +6,7 @@ Use the ESM client from Node.js 22 or later. It includes TypeScript declarations
 mkdir -p bin
 npm --prefix sdk/javascript ci
 npm pack ./sdk/javascript --pack-destination "$PWD/bin"
-npm install ./bin/tinydot-sdk-0.2.0-rc.3.tgz
+npm install ./bin/tinydot-sdk-0.2.0-rc.4.tgz
 ```
 
 The build needs TypeScript. The installed package has no dependencies. TinyDot still needs the model files and workers for each inference operation. [TinyDot setup](https://github.com/Mohan99633/TinyDot/blob/main/docs/development/setup.md)
@@ -39,3 +39,12 @@ Use `client.voicePipeline("reference", audio, passages)` with a recording `Blob`
 The default origin is `http://127.0.0.1:8080`. Use the `baseURL` option to connect to another port or HTTPS origin. Set `password` for an authenticated remote runtime. The client refuses to send that password over remote HTTP and rejects redirects. Requests accept an `AbortSignal` through their final options argument. The default timeout is 150 seconds and can be set with `timeoutMs`.
 
 Use a `Blob` with the appropriate media type for vision, OCR, and transcription inputs. Speech returns an `ArrayBuffer` with audio bytes. HTTP errors use `TinyDotError` with a `status` and `detail` field. Fetch errors retain their standard types. Streaming is available directly through the HTTP API. [HTTP API](https://github.com/Mohan99633/TinyDot/blob/main/docs/development/api.md)
+
+## Edit a pipeline
+
+Keep the original definition unchanged and pass a modified copy as the second argument. Both IDs must match. If the saved settings differ or the pipeline was deleted, the runtime returns HTTP 409. Review the latest definition before retrying.
+
+```javascript
+const original = await client.getPipeline("reference");
+const updated = await client.updatePipeline(original, { ...original, topN: 1 });
+```

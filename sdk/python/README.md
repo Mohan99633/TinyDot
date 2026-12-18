@@ -39,3 +39,12 @@ The client also supports buffered text generation, chat, embeddings, reranking, 
 The default origin is `http://127.0.0.1:8080`. To use a different port, pass its complete origin to `TinyDotClient`. For an authenticated remote runtime, pass its HTTPS origin and the configured runtime password via the `password` argument. The client applies native Basic or compatible Bearer authentication as appropriate and does not follow redirects.
 
 Catch `TinyDotError` to inspect a response's HTTP `status` and `message`. Connection and timeout failures use Python's standard exceptions. The default socket timeout is 150 seconds and can be changed via the `timeout` argument.
+
+## Edit a pipeline
+
+Keep the original definition unchanged and pass a modified copy as the second argument. Both IDs must match. If the saved settings differ or the pipeline was deleted, the runtime returns HTTP 409. Review the latest definition before retrying.
+
+```python
+original = client.get_pipeline("reference")
+updated = client.update_pipeline(original, {**original, "topN": 1})
+```

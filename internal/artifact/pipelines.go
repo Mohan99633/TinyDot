@@ -75,3 +75,37 @@ func readPipeline(row interface{ Scan(...any) error }) (pipeline.Definition, err
 	}
 	return definition, definition.Validate()
 }
+
+var ErrPipelineChanged = errors.New("pipeline changed or was deleted since it was loaded")
+
+// UpdatePipeline compares the original definition and writes its replacement
+// in one SQLite statement, including when another process shares the store.
+func (s *Store) UpdatePipeline(ctx context.Context, expected, definition pipeline.Definition) error {
+	if expected.ID != definition.ID {
+		return errors.New("cannot change pipeline ID")
+	}
+	if err := expected.Validate(); err != nil {
+		return err
+	}
+	if err := definition.Validate(); err != nil {
+		return err
+	}
+	before, err := json.Marshal(expected)
+	if err != nil {
+		return err
+	}
+	after, err := json.Marshal(definition)
+	if err != nil {
+		return err
+	}
+	result, err := s.db.ExecContext(ctx, "UPDATE pipelines SET definition = ? WHERE id = ? AND definition = ?",
+		string(after), definition.ID, string(before))
+	if err != nil {
+		return err
+	}
+	count, err := result.RowsAffected()
+	if err == nil && count == 0 {
+		return ErrPipelineChanged
+	}
+	return err
+}

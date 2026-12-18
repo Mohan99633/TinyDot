@@ -118,3 +118,18 @@ test("sends a spoken query and returns the transcript", async t => {
   assert.deepEqual(JSON.parse(server.requests[0].body),
     { audio: "UklGRg==", documents: ["bread", "compass"], transcriptionModel: "whisper-tiny-en" });
 });
+
+test("updates a saved pipeline conditionally and surfaces stale writes", async t => {
+  const server = await fixture(t);
+  const client = new TinyDotClient({ baseURL: server.baseURL });
+  const expected = { schemaVersion: 1, task: "retrieval", id: "docs:local", embeddingModel: "embed",
+    rerankingModel: "rank", candidateCount: 4, topN: 1 };
+  const definition = { ...expected, topN: 2 };
+  server.reply(definition);
+  server.replies.push([409, {}, '{"error":"pipeline changed"}']);
+  assert.deepEqual(await client.updatePipeline(expected, definition), definition);
+  assert.equal(server.requests[0].method, "PUT");
+  assert.equal(server.requests[0].path, "/api/v1/pipelines/docs%3Alocal");
+  assert.deepEqual(JSON.parse(server.requests[0].body), { expected, definition });
+  await assert.rejects(client.updatePipeline(expected, definition), { status: 409 });
+});

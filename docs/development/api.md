@@ -113,6 +113,10 @@ curl --json '{"query":"What tool points north?","documents":["Bread dough rises.
 
 Open **Pipelines** in the embedded Web UI to select the installed models, set the shortlist and result limits, and save a definition. Select a saved pipeline, enter a query and one passage per line, then run it to see the ranked passages and both scores. The workspace can cancel an active run, download definition JSON, and delete a saved definition.
 
+Choose **Edit** to change a saved pipeline’s models, shortlist size, or result count. **Save changes** keeps the same ID. **Keep as copy** lets you enter another ID without changing the original. If someone else saves a different definition or deletes the pipeline, TinyDot keeps your draft and refreshes the saved list. Cancel the edit to review the current settings or save your draft as a copy.
+
+For programmatic edits, send `PUT /api/v1/pipelines/{id}` with a JSON object containing two full definitions. Set `expected` to the definition returned by GET and `definition` to the replacement. Both IDs must match the path. The request is limited to 8 KiB. A successful update returns the replacement with HTTP 200. Comparison and replacement are atomic. A missing pipeline or different stored settings return HTTP 409. Fetch the latest definition and review the differences before retrying. The comparison uses settings, so a change followed by a revert to identical settings still matches.
+
 Choose **Duplicate** to copy a saved pipeline’s models and limits into a separate form. Enter an unused ID and adjust the settings, then choose **Save pipeline**. Replace any missing models or select **Retrieval only** to omit a missing answer model. Saving or canceling the copy restores your previous creation draft. The original definition stays unchanged.
 
 Use **Import pipeline** to load an exported JSON definition up to 4 KiB. TinyDot checks it with the same validation as an API save. A different definition with an existing ID reports a conflict. Each stage shows its required model ID and marks missing models. You can save the definition first, then open the model inventory to install its dependencies.

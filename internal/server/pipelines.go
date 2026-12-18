@@ -43,6 +43,33 @@ func registerSavedPipelines(mux *http.ServeMux, runtime core.Runtime) {
 			writeJSON(w, 200, definition)
 		}
 	})
+	mux.HandleFunc("PUT /api/v1/pipelines/{id}", func(w http.ResponseWriter, r *http.Request) {
+		var input struct {
+			Expected   pipeline.Definition `json:"expected"`
+			Definition pipeline.Definition `json:"definition"`
+		}
+		if !readPipelineJSON(w, r, &input, "expected original and replacement pipeline definitions", 8<<10) {
+			return
+		}
+		if input.Expected.ID != r.PathValue("id") || input.Definition.ID != r.PathValue("id") {
+			failure(w, 400, "both definitions must match the pipeline ID")
+			return
+		}
+		for _, definition := range []pipeline.Definition{input.Expected, input.Definition} {
+			if err := definition.Validate(); err != nil {
+				failure(w, 400, err.Error())
+				return
+			}
+		}
+		switch err := runtime.Store.UpdatePipeline(r.Context(), input.Expected, input.Definition); {
+		case errors.Is(err, artifact.ErrPipelineChanged):
+			failure(w, 409, err.Error())
+		case err != nil:
+			failure(w, 500, "could not update pipeline")
+		default:
+			writeJSON(w, 200, input.Definition)
+		}
+	})
 	mux.HandleFunc("DELETE /api/v1/pipelines/{id}", func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		if !manifest.ValidID(id) {

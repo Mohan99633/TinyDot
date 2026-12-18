@@ -157,6 +157,12 @@ export class TinyDotClient {
     return this.#post("/api/v1/pipelines", definition, options);
   }
 
+  /** Replace a saved pipeline only if the supplied snapshot is still current. */
+  updatePipeline(expected: PipelineDefinition, definition: PipelineDefinition, options?: RequestOptions)
+      : Promise<PipelineDefinition> {
+    return this.#request("PUT", pipelinePath(expected.id), options, JSON.stringify({ expected, definition }), "application/json");
+  }
+
   getPipeline(id: string, options?: RequestOptions): Promise<PipelineDefinition> {
     return this.#request("GET", pipelinePath(id), options);
   }
