@@ -25,6 +25,28 @@ Set `TINYDOT_LLAMA` to the absolute path of the trusted `llama-completion` worke
 
 See `docs/development/setup.md` for Piper Amy and Whisper tiny.en installation, `docs/development/api.md` for the local API, and `licenses/` for the compiled runtime and embedded UI notices.
 
+## Try the included retrieval workflow
+
+Check the three manifests without downloading anything. From the extracted directory, run
+
+```sh
+./tinydot validate --pipeline examples/pipelines/reference.json \
+  examples/bge-small-en-v1.5-q4_k_m.json examples/jina-reranker-v1-tiny-en-q4_k_m.json \
+  examples/smollm2-135m-instruct-q4_0.json
+```
+
+These three artifacts total 149,959,488 bytes. Review their licenses, then use `./tinydot pull` with each manifest you still need. Configure `TINYDOT_LLAMA_EMBEDDING` and `TINYDOT_LLAMA` as described in the [worker setup guide](docs/development/setup.md) before starting the server.
+
+In **Pipelines**, import `examples/pipelines/reference.json`. Ask “How does a compass find north?” and enter the following passages, one per line.
+
+```text
+Bread dough rises in a warm room.
+A compass needle aligns with the Earth's magnetic field and points north.
+Oceans cover most of the Earth.
+```
+
+Run the pipeline and check whether passage two ranks first. The model may abstain. A citation identifies a source and does not guarantee factual accuracy.
+
 ## Verify the release model
 
 With Python 3.11 or later and the compatible worker configured, run the release check from the extracted archive:

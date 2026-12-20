@@ -155,6 +155,8 @@ The Pipelines workspace can duplicate a definition under a new ID. Mobile Chromi
 
 Saved retrieval pipelines support in-place edits in the Web UI, native HTTP API, and both SDKs. SQLite compares the original settings and applies the replacement atomically. A concurrent-write test verified one winner, and Chromium verified that a conflicting draft could be saved separately without overwriting the newer settings. [Editing pipelines](docs/development/api.md#saved-retrieval-pipelines)
 
+The v0.2 CPU candidate includes an importable [reference pipeline](examples/pipelines/reference.json) and [offline manifest validation](docs/development/models.md#check-a-contribution-offline). The CLI checks stage compatibility and counts unique artifact bytes without opening the model store. The Linux release check uses the packaged workflow. Model weights and worker executables remain separate.
+
 1. Review the v0.2 CPU scope and package distribution.
 2. Validate acceleration on supported hardware and continue multimodal expansion.
 3. Extend the retrieval workspace to additional typed stages and a general workflow editor.

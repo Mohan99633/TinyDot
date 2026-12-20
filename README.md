@@ -32,6 +32,10 @@ TINYDOT_LLAMA=/absolute/path/to/llama-completion ./bin/tinydot run model-id 'Onc
 
 See the [model manifest guide](docs/development/models.md) for creating a manifest or pulling a verified, revision-pinned public artifact from the CLI or **Installed models** view. The Web UI’s **Generate** view streams text from the same configured worker and supports cancellation. This adapter performs text completion with a single local GGUF file. Open **Chat** to keep a conversation with an installed model that declares a compatible template.
 
+## Retrieval and cited answers
+
+Use **Pipelines** to rank text or scanned pages, search with a spoken query, and optionally read a cited answer aloud. The [reference definition](examples/pipelines/reference.json) connects BGE, Jina, and SmolLM2. [Check the model set offline](docs/development/models.md#check-a-contribution-offline) and [try the workflow](docs/development/linux-release.md#try-the-included-retrieval-workflow).
+
 ## Speech synthesis
 
 Install [eSpeak NG](https://github.com/espeak-ng/espeak-ng) and its voice data, or set `TINYDOT_ESPEAK` to a trusted executable. The **Speech** view generates playable, downloadable audio. eSpeak NG offers US or UK English. The optional Piper Amy model adds a neural US English voice. WAV is the default. Set `TINYDOT_FFMPEG` to a trusted FFmpeg executable with MP3 and FLAC encoders to enable those output formats. The CLI writes audio to standard output:

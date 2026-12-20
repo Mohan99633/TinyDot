@@ -35,6 +35,7 @@ const help = `TinyDot — All AI. All Local.
   tinydot list
   tinydot show MODEL
   tinydot estimate [--optimize exact|auto|low-memory] MODEL
+  tinydot validate [--pipeline DEFINITION] MANIFEST [MANIFEST ...]
   tinydot import MANIFEST GGUF [PROJECTOR_GGUF]
   tinydot pull MANIFEST
   tinydot run [--max-tokens 128] [--optimize exact|auto|low-memory] MODEL PROMPT
@@ -76,6 +77,8 @@ func run(ctx context.Context, args []string) error {
 	case "version", "--version":
 		fmt.Println(version)
 		return nil
+	case "validate":
+		return validateFiles(args, os.Stdout)
 	case "unload":
 		return unload(ctx, args)
 	case "ocr":

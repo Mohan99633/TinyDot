@@ -28,9 +28,9 @@ class ReleaseRetrievalTests(unittest.TestCase):
                     if path == "/api/v1/pipelines":
                         saved.update(body)
                         return json.dumps(body).encode()
-                    if path == "/api/v1/pipelines/release-retrieval":
+                    if path == "/api/v1/pipelines/reference":
                         return json.dumps(saved).encode()
-                    self.assertEqual(path, "/api/v1/pipelines/release-retrieval/run")
+                    self.assertEqual(path, "/api/v1/pipelines/reference/run")
                     self.assertEqual(len(body["documents"]), 3)
                     return json.dumps({
                         "embeddingModel": "embed", "rerankingModel": "rank",
@@ -65,7 +65,7 @@ class ReleaseRetrievalTests(unittest.TestCase):
                         self.assertEqual(body["pages"], pages)
                         return json.dumps({**run, "documents": documents}).encode()
                     return json.dumps({
-                        "schemaVersion": 1, "id": "release-retrieval", "task": "retrieval",
+                        "schemaVersion": 1, "id": "reference", "task": "retrieval",
                         "embeddingModel": "embed", "rerankingModel": "rank", "answerModel": "chat",
                         "candidateCount": 2, "topN": 1,
                     }).encode()

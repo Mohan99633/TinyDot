@@ -1,6 +1,23 @@
 # Model manifests
 
-The [v1 JSON Schema](../../schemas/model-v1.schema.json) describes single-file Llama GGUF text-completion models. Other architectures and modalities are outside the current adapter contract. Declare the upstream publisher, license, quantization, and format. Confirm the model license and source independently. A filename or discovered Hub entry alone does not establish compatibility.
+The [v1 JSON Schema](../../schemas/model-v1.schema.json) covers Llama text generation, BERT embeddings, Jina reranking, and vision-language GGUF models with a separate projector. Declare the upstream publisher, license, quantization, and format. Confirm the model license and source independently. A filename or discovered Hub entry alone does not establish compatibility.
+
+## Check a contribution offline
+
+Run `tinydot validate model.json` before importing or sharing a manifest. To check a saved pipeline against a set of models, pass its definition and the corresponding manifests from the repository or extracted package.
+
+```sh
+tinydot validate --pipeline examples/pipelines/reference.json \
+  examples/bge-small-en-v1.5-q4_k_m.json \
+  examples/jina-reranker-v1-tiny-en-q4_k_m.json \
+  examples/smollm2-135m-instruct-q4_0.json
+```
+
+The CLI reads local JSON files without opening a store, downloading artifacts, or starting workers. It checks model IDs, the required tasks, and the answer model’s chat template. A duplicate model ID, inconsistent sizes for the same digest, or an invalid input fails the command. Each model manifest can be up to 64 KiB and the pipeline up to 4 KiB.
+
+The JSON report includes the declared license, revision when present, and size of each model including any projector. `hasURL` means a download URL was supplied. `uniqueArtifactBytes` counts all supplied artifacts once per SHA-256, including any extra models. It does not account for cache contents, temporary files, or runtime RAM. Verify upstream licensing, file availability, actual hashes, and inference separately.
+
+## Local import
 
 The following is a local-import manifest template. Replace the zero digest and sample size with the actual values before use.
 

@@ -5,6 +5,8 @@ on:
     paths:
       - .github/workflows/verify-linux-release.yml
       - scripts/verify-release-model.py
+      - examples/pipelines/reference.json
+      - cmd/tinydot/validate.go
       - internal/core/retrieval_answer.go
       - internal/core/scanned_retrieval.go
       - internal/server/scanned_retrieval.go
@@ -90,6 +92,10 @@ jobs:
           tar -xzf "$CANDIDATE.tar.gz"
           test "$("./$CANDIDATE/tinydot" version)" = "$VERSION"
           "./$CANDIDATE/tinydot" doctor
+          cd "$CANDIDATE"
+          export TINYDOT_HOME="$RUNNER_TEMP/validation-only"
+          ./tinydot validate --pipeline examples/pipelines/reference.json examples/*.json
+          test ! -e "$TINYDOT_HOME"
       - name: Build the pinned CPU workers
         run: |
           git clone --depth 1 --branch b8999 https://github.com/ggml-org/llama.cpp.git "$RUNNER_TEMP/llama.cpp"

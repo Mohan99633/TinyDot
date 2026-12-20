@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "reference",
+  "task": "retrieval",
+  "embeddingModel": "bge-small-en-v1.5:q4_k_m",
+  "rerankingModel": "jina-reranker-v1-tiny-en:q4_k_m",
+  "answerModel": "smollm2-135m-instruct:q4_0",
+  "candidateCount": 2,
+  "topN": 1
+}

@@ -122,8 +122,10 @@ def scan_pages(chromium):
 
 
 def check_retrieval(port, model, embedding, reranker, scan_chromium=None):
-    definition = {"schemaVersion": 1, "id": "release-retrieval", "task": "retrieval", "embeddingModel": embedding,
-                  "rerankingModel": reranker, "answerModel": model, "candidateCount": 2, "topN": 1}
+    starter = Path(__file__).resolve().parents[1] / "examples" / "pipelines" / "reference.json"
+    definition = json.loads(starter.read_text(encoding="utf-8"))
+    # Keep the shipped stages and limits when verifying alternate pinned model sets.
+    definition.update(embeddingModel=embedding, rerankingModel=reranker, answerModel=model)
     if json.loads(request(port, "/api/v1/pipelines", definition)) != definition:
         raise RuntimeError("Pipeline save did not preserve the model identities and limits")
     path = "/api/v1/pipelines/" + definition["id"]
@@ -191,13 +193,13 @@ def check_spoken_pipeline(port, chromium, raw_path, model, embedding, reranker):
             }, true)""")
             page.goto(f"http://127.0.0.1:{port}/")
             page.get_by_role("button", name="Pipelines", exact=True).click()
-            expect(page.get_by_role("combobox", name="Saved pipeline")).to_have_value("release-retrieval")
+            expect(page.get_by_role("combobox", name="Saved pipeline")).to_have_value("reference")
             page.get_by_label("Input source").select_option("voice")
             page.get_by_label("Query recording", exact=True).set_input_files({
                 "name": "goforward.wav", "mimeType": "audio/wav", "buffer": recording,
             })
             page.get_by_role("textbox", name="Passages").fill("Bread dough rises in a warm room.\n" + passage)
-            with page.expect_response("**/pipelines/release-retrieval/voice", timeout=130_000) as voice:
+            with page.expect_response("**/pipelines/reference/voice", timeout=130_000) as voice:
                 page.get_by_role("button", name="Run pipeline").click()
             if voice.value.status != 200:
                 raise RuntimeError(f"Spoken retrieval returned HTTP {voice.value.status}")
@@ -213,7 +215,7 @@ def check_spoken_pipeline(port, chromium, raw_path, model, embedding, reranker):
                 page.get_by_label("Input source").select_option("text")
                 page.get_by_role("textbox", name="Query").fill("How does a compass find north?")
                 page.get_by_role("textbox", name="Passages").fill("\n".join(RETRIEVAL_DOCUMENTS))
-                with page.expect_response("**/pipelines/release-retrieval/run", timeout=130_000) as text:
+                with page.expect_response("**/pipelines/reference/run", timeout=130_000) as text:
                     page.get_by_role("button", name="Run pipeline").click()
                 if text.value.status != 200:
                     raise RuntimeError(f"Text retrieval returned HTTP {text.value.status}")

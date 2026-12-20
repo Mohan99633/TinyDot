@@ -22,6 +22,8 @@ cp "$readme" "$package/README.md"
 cp docs/development/{api,compatibility,dependencies,models,setup,troubleshooting}.md "$package/docs/development/"
 cp schemas/model-v1.schema.json "$package/schemas/"
 cp examples/{smollm2-135m-instruct-q4_0,bge-small-en-v1.5-q4_k_m,jina-reranker-v1-tiny-en-q4_k_m,smolvlm-256m-instruct-q8_0}.json "$package/examples/"
+mkdir -p "$package/examples/pipelines"
+cp examples/pipelines/reference.json "$package/examples/pipelines/"
 cp scripts/{verify-release-model,verify-embeddings}.py "$package/scripts/"
 
 cp "$(shell_path "$(go env GOROOT)")/"{LICENSE,PATENTS} "$package/licenses/go/"
