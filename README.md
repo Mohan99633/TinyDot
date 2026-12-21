@@ -8,14 +8,13 @@ Run chat, speech, image understanding, OCR and document retrieval locally. TinyD
 
 Start a local chat with a CPU and about 106 MB of downloads on first use, plus the TinyDot archive. Use Ubuntu 24.04 x86-64 or a compatible Linux system with Bash, curl, tar, gzip, sha256sum, OpenSSL 3 and libgomp. No account, API key, GPU, Docker, Go or Node.js is required.
 
-Run these commands in a fresh directory. They download the [v0.2.0 release](https://github.com/Mohan99633/TinyDot/releases/tag/v0.2.0), verify the archive and start TinyDot.
+Copy this block into a terminal in a fresh directory. It downloads the [Linux archive](https://github.com/Mohan99633/TinyDot/releases/download/v0.2.0/tinydot-0.2.0-linux-x86_64.tar.gz), checks its SHA-256 against the published digest and starts TinyDot.
 
 ```bash
 file=tinydot-0.2.0-linux-x86_64.tar.gz
 url=https://github.com/Mohan99633/TinyDot/releases/download/v0.2.0
 curl -fLO "$url/$file" &&
-curl -fLO "$url/$file.sha256" &&
-sha256sum -c "$file.sha256" &&
+echo "80096293faf21427599a4a51ded3de76cac816e5d5c16a15c018348a0cb2e4e5  $file" | sha256sum -c - &&
 tar -xzf "$file" &&
 cd tinydot-0.2.0-linux-x86_64 &&
 bash quickstart.sh
@@ -39,6 +38,18 @@ The [launcher](https://github.com/Mohan99633/TinyDot/blob/v0.2.0/quickstart.sh) 
 For a download-free first look at the UI, run `./tinydot serve` instead of the launcher. Optional features such as speech, vision, and retrieval require separate workers and models.
 
 ![TinyDot overview displaying the local runtime and detected hardware](docs/development/tinydot-overview.png)
+
+### Try the local API
+
+Leave the default quick start running. In a second terminal, send a message to SmolLM2 135M.
+
+```sh
+curl -sS http://127.0.0.1:8080/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"smollm2-135m-instruct:q4_0","messages":[{"role":"user","content":"What is a compass?"}],"max_tokens":64}'
+```
+
+Read the reply in `choices[0].message.content`. For another model, get its exact ID with `curl -sS http://127.0.0.1:8080/v1/models`. [Release notes and checksum](https://github.com/Mohan99633/TinyDot/releases/tag/v0.2.0) · [Troubleshooting](docs/development/troubleshooting.md)
 
 ## Build from source
 

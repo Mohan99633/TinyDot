@@ -4,6 +4,15 @@
 
 **v0.2.0 CPU scope.** The Linux archive adds a verified chat launcher with four model options, including Qwen2.5 and Qwen2.5 Coder. The runtime includes retrieval, OCR, image understanding and SDK support. Optional workers and model files are separate downloads. Accelerator offload, additional modalities, signing and the backend plugin ecosystem remain open.
 
+## Published v0.2.0 checks
+
+The [Linux x86-64 release](https://github.com/Mohan99633/TinyDot/releases/tag/v0.2.0) was built from `c8e4078`. Its archive SHA-256 is `80096293faf21427599a4a51ded3de76cac816e5d5c16a15c018348a0cb2e4e5`. The public archive was downloaded again and verified against the digest.
+
+- [Release verification](https://github.com/Mohan99633/TinyDot/actions/runs/50847514894) checked fresh downloads and cached restarts for SmolLM2 135M, SmolLM2 360M, Qwen2.5 0.5B and Qwen2.5 Coder 0.5B. Each returned a nonempty reply under its own ID. Both Qwen presets reported a 24 MiB F16 attention cache. These checks establish execution and model identity. They do not measure answer or code quality.
+- The [CPU benchmark and retrieval run](https://github.com/Mohan99633/TinyDot/actions/runs/50847514894/job/156936044421) completed all 100 SmolLM2 benchmark requests. Scanned and spoken retrieval returned cited answers. Chromium played the spoken query’s answer through eSpeak NG.
+- [CI](https://github.com/Mohan99633/TinyDot/actions/runs/50847180645), [embedding, reranking and vision checks](https://github.com/Mohan99633/TinyDot/actions/runs/50847180684), and [macOS and Windows installer checks](https://github.com/Mohan99633/TinyDot/actions/runs/50847180641) passed. The published runtime archive targets Linux x86-64.
+- In the local Cloud workspace, 23 Python checks, seven JavaScript tests, Go race tests, vet and live SDK updates passed. Cloud egress blocked a direct Qwen model pull. The optional one-shot llama.cpp worker intermittently returned empty output for the tiny locally trained bigram fixture. The Linux quick start uses the resident server, which completed 20 consecutive fixture calls.
+
 ## Implemented
 
 - Go CLI and configurable HTTP runtime, Linux CPU/RAM/storage detection, loopback defaults, and authenticated remote opt-in.
@@ -28,7 +37,9 @@
 - Dependency-free Python and JavaScript SDKs for buffered inference, inventory, diagnostics, and saved retrieval pipelines. The JavaScript package includes TypeScript declarations. [Python SDK](sdk/python/README.md) · [JavaScript SDK](sdk/javascript/README.md)
 - Unit and integration tests, three-platform GitHub Actions builds, and an opt-in real-worker smoke test.
 
-## Validation
+## Historical validation log
+
+These entries record earlier development checkpoints. For current results, see [published v0.2.0 checks](#published-v020-checks).
 
 Linux x86-64 Debian 13 Cloud environment, four Go runtime threads, 32 GiB effective RAM, no accelerator device nodes detected. Go 1.27.4, GCC 14.2.0, Node.js 24.22.3. llama.cpp tag `b8999`, commit `b97ebdc98f6053604a19d861c08d8087601b96e0`.
 
@@ -71,7 +82,7 @@ Linux x86-64 Debian 13 Cloud environment, four Go runtime threads, 32 GiB effect
 
 `python3 benchmarks/core.py bin/tinydot`, five Linux runs of the text-only milestone, with an empty SQLite store and no worker configured. Release-style `-trimpath` binary size: 15,470,520 bytes. Median readiness: 6.53 ms, maximum: 11.67 ms. Median idle RSS: 10,576 KiB, maximum: 10,756 KiB. Readiness is polled every 5 ms and includes process startup and the first successful HTTP request. Initial review thresholds on this same configuration are 24 ms maximum observed readiness and 22 MiB maximum observed idle RSS, approximately twice the baseline maxima. These are control-plane measurements and review thresholds, without portability or performance guarantees.
 
-## Next implementation priorities
+## Development history
 
 The CPU chat benchmark records both worker modes under cold, warm, and concurrent fixture load. A five-client trial completed 75/75 per-request and 71/75 resident requests. All 20 standalone controlled cancellation trials confirmed that a disconnected queued prompt never reached the worker and that the queue continued to drain. [CPU baseline and cancellation results](docs/development/cpu-baseline.md)
 
@@ -156,6 +167,8 @@ The Pipelines workspace can duplicate a definition under a new ID. Mobile Chromi
 Saved retrieval pipelines support in-place edits in the Web UI, native HTTP API, and both SDKs. SQLite compares the original settings and applies the replacement atomically. A concurrent-write test verified one winner, and Chromium verified that a conflicting draft could be saved separately without overwriting the newer settings. [Editing pipelines](docs/development/api.md#saved-retrieval-pipelines)
 
 The v0.2 CPU candidate includes an importable [reference pipeline](examples/pipelines/reference.json) and [offline manifest validation](docs/development/models.md#check-a-contribution-offline). The CLI checks stage compatibility and counts unique artifact bytes without opening the model store. The Linux release check uses the packaged workflow. Model weights and worker executables remain separate.
+
+## Next implementation priorities
 
 1. Verify further CPU model families and maintain the Linux quick start.
 2. Validate acceleration on supported hardware and continue multimodal expansion.

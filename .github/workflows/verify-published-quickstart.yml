@@ -1,0 +1,49 @@
+name: Verify published quick start
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/verify-published-quickstart.yml
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Download the published Linux archive and check the README digest
+        run: |
+          # Read data from the instructions without executing Markdown as shell.
+          python3 - <<'PY'
+          import re
+          import subprocess
+          from pathlib import Path
+
+          block = Path("README.md").read_text().split("```bash\n", 1)[1].split("```", 1)[0]
+          version = re.search(r"^file=tinydot-(\d+\.\d+\.\d+)-linux-x86_64\.tar\.gz$", block, re.M)[1]
+          digest = re.search(r'^echo "([0-9a-f]{64})  \$file" \| sha256sum -c -', block, re.M)[1]
+          url = f"https://github.com/Mohan99633/TinyDot/releases/download/v{version}"
+          if f"url={url}" not in block.splitlines():
+              raise SystemExit("Unexpected release URL")
+          folder = Path("published")
+          folder.mkdir()
+          name = f"tinydot-{version}-linux-x86_64"
+          archive = name + ".tar.gz"
+          subprocess.run(["curl", "-fsSLO", "--proto", "=https", "--retry", "3", f"{url}/{archive}"],
+                         cwd=folder, check=True)
+          subprocess.run(["sha256sum", "-c", "-"], cwd=folder, check=True, text=True,
+                         input=f"{digest}  {archive}\n")
+          subprocess.run(["tar", "-xzf", archive], cwd=folder, check=True)
+          binary = folder / name / "tinydot"
+          if subprocess.check_output([binary, "version"], text=True).strip() != version:
+              raise SystemExit("Archive version mismatch")
+          PY
+      - name: Start the published launcher and chat twice
+        run: python3 scripts/verify-quickstart.py published/tinydot-*-linux-x86_64 tiny
