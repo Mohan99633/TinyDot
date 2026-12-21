@@ -1,17 +1,17 @@
 # TinyDot status
 
-**Latest published release:** TinyDot v0.1.1 for Linux x86-64 CPU. The Phase 2 MVP shipped as v0.1.0 and was updated after the first public-model benchmark. [TinyDot v0.1.1](https://github.com/Mohan99633/TinyDot/releases/tag/v0.1.1) · [Seven-day release plan](ROADMAP.md)
+[Published releases](https://github.com/Mohan99633/TinyDot/releases) · [Linux quick start](README.md#quick-start-for-linux-x86-64) · [Remaining engineering phases](ROADMAP.md#remaining-engineering-phases)
 
-**Current development:** The v0.2 CPU review adds embeddings, reranking, OCR, and image understanding alongside unsigned native installers. Hardware acceleration, additional modalities, and the backend plugin and pipeline ecosystem remain in the engineering roadmap. [Remaining phases](ROADMAP.md#remaining-engineering-phases)
+**v0.2.0 CPU scope.** The Linux archive adds a verified chat launcher with four model options, including Qwen2.5 and Qwen2.5 Coder. The runtime includes retrieval, OCR, image understanding and SDK support. Optional workers and model files are separate downloads. Accelerator offload, additional modalities, signing and the backend plugin ecosystem remain open.
 
 ## Implemented
 
 - Go CLI and configurable HTTP runtime, Linux CPU/RAM/storage detection, loopback defaults, and authenticated remote opt-in.
 - Linux accelerator diagnostics for visible NVIDIA, AMD KFD, DRM render, and Linux accelerator interfaces. The CLI, hardware API, and Web UI report available device metadata.
-- Public Hugging Face search, v1 Llama GGUF manifests, SQLite inventory, and SHA-256 content-addressed storage. Local import and public artifact pulls share verification. Downloads support bounded HTTPS redirect handling and validated Range resumption. The CLI and Web UI report transfer progress, checksum verification, and cache reuse. The Web UI accepts pinned manifests and refreshes the inventory after installation.
+- Public Hugging Face search, v1 GGUF manifests, SQLite inventory, and SHA-256 content-addressed storage. Local import and public artifact pulls share verification. Downloads support bounded HTTPS redirect handling and validated Range resumption. The CLI and Web UI report transfer progress, checksum verification, and cache reuse. The Web UI accepts pinned manifests and refreshes the inventory after installation.
 - CPU llama.cpp text generation with a typed adapter, cancellation, and offline model execution using local assets. A per-process scheduler admits one text request at a time, queues up to four contenders in arrival order, and checks available RAM before dispatch. Queue waits and worker execution have separate deadlines. The worker accepts a pinned external executable.
 - Linux daemons can opt into a resident `llama-server` worker for one CPU artifact, using a private Unix socket and configurable idle unloading. Worker failures, active cancellation, switching artifacts, and daemon shutdown release the process and remove its socket directory.
-- CPU text admission includes the F16 attention-cache estimate for supported Llama GGUF metadata. `tinydot estimate MODEL` reports the same budget and available RAM where reported.
+- CPU text admission includes the F16 attention-cache estimate for supported Llama and Qwen2 GGUF metadata. `tinydot estimate MODEL` reports the same budget and available RAM where reported.
 - The CLI can plan and run a fitting installed GGUF variant with `--optimize auto` or `--optimize low-memory`. Alternatives require an explicit group, a matching pinned source revision, and a matching attention-cache estimate. Default CLI and HTTP requests use the exact model ID.
 - OpenAI-compatible text model listing, retrieval, and single-prompt text completions with buffered or SSE responses.
 - Web UI chat for template-enabled models, with optional system instructions and in-memory conversation history.
@@ -157,7 +157,7 @@ Saved retrieval pipelines support in-place edits in the Web UI, native HTTP API,
 
 The v0.2 CPU candidate includes an importable [reference pipeline](examples/pipelines/reference.json) and [offline manifest validation](docs/development/models.md#check-a-contribution-offline). The CLI checks stage compatibility and counts unique artifact bytes without opening the model store. The Linux release check uses the packaged workflow. Model weights and worker executables remain separate.
 
-1. Review the v0.2 CPU scope and package distribution.
+1. Verify further CPU model families and maintain the Linux quick start.
 2. Validate acceleration on supported hardware and continue multimodal expansion.
 3. Extend the retrieval workspace to additional typed stages and a general workflow editor.
 

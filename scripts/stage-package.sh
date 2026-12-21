@@ -24,6 +24,7 @@ cp schemas/model-v1.schema.json "$package/schemas/"
 cp examples/{smollm2-135m-instruct-q4_0,bge-small-en-v1.5-q4_k_m,jina-reranker-v1-tiny-en-q4_k_m,smolvlm-256m-instruct-q8_0}.json "$package/examples/"
 mkdir -p "$package/examples/pipelines"
 cp examples/pipelines/reference.json "$package/examples/pipelines/"
+cp examples/{qwen2.5-0.5b-instruct,qwen2.5-coder-0.5b-instruct,smollm2-360m-instruct}-q4_k_m.json "$package/examples/"
 cp scripts/{verify-release-model,verify-embeddings}.py "$package/scripts/"
 
 cp "$(shell_path "$(go env GOROOT)")/"{LICENSE,PATENTS} "$package/licenses/go/"

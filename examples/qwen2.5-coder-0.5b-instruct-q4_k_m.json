@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "qwen2.5-coder-0.5b-instruct:q4_k_m",
+  "name": "Qwen2.5 Coder 0.5B Instruct",
+  "publisher": "Qwen",
+  "source": "https://huggingface.co/Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF",
+  "revision": "ebb2015119c907b064c512bf053e945850b5875f",
+  "architecture": "qwen2",
+  "task": "text-generation",
+  "backend": "llama.cpp",
+  "license": "Apache-2.0",
+  "quantization": "Q4_K_M",
+  "chatTemplate": "chatml",
+  "artifact": {
+    "format": "gguf",
+    "bytes": 491400064,
+    "sha256": "1d9614638d18024d0fbb36575a15f1302a3adf044df10345688ec4f6e1c4ff32",
+    "url": "https://huggingface.co/Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF/resolve/ebb2015119c907b064c512bf053e945850b5875f/qwen2.5-coder-0.5b-instruct-q4_k_m.gguf"
+  }
+}

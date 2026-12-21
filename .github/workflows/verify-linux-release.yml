@@ -5,6 +5,10 @@ on:
     paths:
       - .github/workflows/verify-linux-release.yml
       - scripts/verify-release-model.py
+      - quickstart.sh
+      - scripts/verify-quickstart.py
+      - examples/qwen*.json
+      - examples/smollm2*.json
       - examples/pipelines/reference.json
       - cmd/tinydot/validate.go
       - internal/core/retrieval_answer.go
@@ -71,6 +75,29 @@ jobs:
             bin/${{ steps.package_config.outputs.name }}.tar.gz.sha256
           if-no-files-found: error
           retention-days: 7
+
+  quickstart:
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [tiny, small, qwen, coder]
+    env:
+      CANDIDATE: ${{ needs.package.outputs.name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-candidate
+      - name: Verify fresh and cached chat
+        run: |
+          sha256sum -c "$CANDIDATE.tar.gz.sha256"
+          tar -xzf "$CANDIDATE.tar.gz"
+          python3 scripts/verify-quickstart.py "$CANDIDATE" "${{ matrix.preset }}"
 
   verify:
     needs: package
@@ -202,7 +229,7 @@ jobs:
 
   stage-release-assets:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.draft_release_tag != '' }}
-    needs: [package, verify]
+    needs: [package, verify, quickstart]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

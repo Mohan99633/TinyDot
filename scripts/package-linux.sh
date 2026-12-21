@@ -18,6 +18,7 @@ staging=$(mktemp -d)
 trap 'rm -rf -- "$staging"' EXIT
 package="$staging/$name"
 bash scripts/stage-package.sh "$version" "$package" tinydot docs/development/linux-release.md
+cp quickstart.sh "$package/"
 
 archive="$name.tar.gz"
 LC_ALL=C tar -C "$staging" --sort=name --mtime='@0' --owner=0 --group=0 --numeric-owner -cf - "$name" \

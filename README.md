@@ -2,13 +2,45 @@
 
 **All AI. All Local.**
 
-TinyDot is a local-first runtime for discovering, verifying, and running models. TinyDot supports CPU text generation through llama.cpp, offline speech synthesis through eSpeak NG or Piper Amy, and English transcription through PocketSphinx or Whisper tiny.en. Each worker is installed separately. It includes SQLite inventory, SHA-256-addressed GGUF storage, and a React workspace embedded in the Go executable.
+Run chat, speech, image understanding, OCR and document retrieval locally. TinyDot serves a browser workspace and HTTP API from one executable. The Linux quick start installs a verified CPU worker and your choice of chat model.
+
+## Quick start for Linux x86-64
+
+Start a local chat with a CPU and about 106 MB of downloads on first use, plus the TinyDot archive. Use Ubuntu 24.04 x86-64 or a compatible Linux system with Bash, curl, tar, gzip, sha256sum, OpenSSL 3 and libgomp. No account, API key, GPU, Docker, Go or Node.js is required.
+
+Run these commands in a fresh directory. They download the [v0.2.0 release](https://github.com/Mohan99633/TinyDot/releases/tag/v0.2.0), verify the archive and start TinyDot.
+
+```bash
+file=tinydot-0.2.0-linux-x86_64.tar.gz
+url=https://github.com/Mohan99633/TinyDot/releases/download/v0.2.0
+curl -fLO "$url/$file" &&
+curl -fLO "$url/$file.sha256" &&
+sha256sum -c "$file.sha256" &&
+tar -xzf "$file" &&
+cd tinydot-0.2.0-linux-x86_64 &&
+bash quickstart.sh
+```
+
+Open **[127.0.0.1:8080](http://127.0.0.1:8080)** and select **Chat**. Try “Explain why the sky is blue in two sentences.” Press **Ctrl+C** to stop. Run `bash quickstart.sh` again from the extracted folder to restart. For a different port, use `TINYDOT_PORT=8090 bash quickstart.sh`.
+
+### Choose a chat model
+
+Run one command from the extracted directory, then select that model in Chat. Each command installs only its selected model. Model sizes are rounded decimal megabytes.
+
+| Command | Model | Model download |
+| --- | --- | ---: |
+| `bash quickstart.sh` | [SmolLM2 135M Instruct](https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF) | 92 MB |
+| `bash quickstart.sh small` | [SmolLM2 360M Instruct](https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF) | 271 MB |
+| `bash quickstart.sh qwen` | [Qwen2.5 0.5B Instruct](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF) | 491 MB |
+| `bash quickstart.sh coder` | [Qwen2.5 Coder 0.5B Instruct](https://huggingface.co/Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF) | 491 MB |
+
+The [launcher](https://github.com/Mohan99633/TinyDot/blob/v0.2.0/quickstart.sh) fetches the [llama.cpp b8999 CPU worker](https://github.com/ggml-org/llama.cpp/releases/tag/b8999) from GitHub and a pinned GGUF from Hugging Face. It checks both downloads with SHA-256. Subsequent starts reuse verified files offline. The default worker uses a private local socket and unloads the model after 30 seconds idle. Small models can make mistakes. Review generated code before running it.
+
+For a download-free first look at the UI, run `./tinydot serve` instead of the launcher. Optional features such as speech, vision, and retrieval require separate workers and models.
 
 ![TinyDot overview displaying the local runtime and detected hardware](docs/development/tinydot-overview.png)
 
-## Quick start
-
-For the Linux x86-64 binary archive, see the [release package instructions](docs/development/linux-release.md).
+## Build from source
 
 Build from source with Go 1.25+, a C compiler with CGO support, and Node.js 24 with npm. The compiled runtime serves the API and Web UI without Node.js.
 

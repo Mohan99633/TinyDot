@@ -82,12 +82,15 @@ func (m Manifest) Validate() error {
 		}
 	}
 	if m.Backend != "llama.cpp" ||
-		!(m.Task == TextGeneration && m.Architecture == "llama" || m.Task == Embeddings && m.Architecture == "bert" ||
+		!(m.Task == TextGeneration && (m.Architecture == "llama" || m.Architecture == "qwen2") || m.Task == Embeddings && m.Architecture == "bert" ||
 			m.Task == Reranking && m.Architecture == "jina-bert-v2" || m.Task == VisionLanguage && m.Architecture == "llama") {
-		return errors.New("expected a GGUF model for llama text generation, bert embeddings, jina-bert-v2 reranking, or llama vision-language")
+		return errors.New("expected a GGUF model for llama or qwen2 text generation, bert embeddings, jina-bert-v2 reranking, or llama vision-language")
 	}
 	if m.Task != TextGeneration && (m.ChatTemplate != "" || m.VariantGroup != "") {
 		return errors.New("chat templates and text variant groups require a text-generation model")
+	}
+	if m.Architecture == "qwen2" && m.ChatTemplate != "" && m.ChatTemplate != ChatML {
+		return errors.New("qwen2 chat requires chatml")
 	}
 	switch m.ChatTemplate {
 	case "", ChatML, Llama3Chat:

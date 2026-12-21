@@ -1,6 +1,6 @@
 # Model manifests
 
-The [v1 JSON Schema](../../schemas/model-v1.schema.json) covers Llama text generation, BERT embeddings, Jina reranking, and vision-language GGUF models with a separate projector. Declare the upstream publisher, license, quantization, and format. Confirm the model license and source independently. A filename or discovered Hub entry alone does not establish compatibility.
+The [v1 JSON Schema](../../schemas/model-v1.schema.json) covers Llama and Qwen2 text generation, BERT embeddings, Jina reranking, and vision-language GGUF models with a separate projector. Declare the upstream publisher, license, quantization, and format. Confirm the model license and source independently. A filename or discovered Hub entry alone does not establish compatibility.
 
 ## Check a contribution offline
 
@@ -62,7 +62,7 @@ Set `task` to `vision-language` and `architecture` to `llama` for the supported 
 
 ### CPU memory estimates
 
-Run `tinydot estimate MODEL` for the installed model's admission budget and available RAM, when the operating system reports it. The command reads local metadata without starting llama.cpp. It counts the full artifact size and a 512 MiB reserve. For little-endian GGUF v2 and v3 Llama models with supported scalar attention metadata, it also counts an F16 key/value cache at the worker's 2,048-token context length. For unsupported or incomplete metadata, `attentionCacheBytes` is omitted and the artifact and reserve still apply. `fits` compares the estimate with an available-memory snapshot. Actual peak memory can vary with the model and backend.
+Run `tinydot estimate MODEL` for the installed model's admission budget and available RAM, when the operating system reports it. The command reads local metadata without starting llama.cpp. It counts the full artifact size and a 512 MiB reserve. For little-endian GGUF v2 and v3 Llama and Qwen2 models with supported scalar attention metadata, it also counts an F16 key/value cache at the worker's 2,048-token context length. For unsupported or incomplete metadata, `attentionCacheBytes` is omitted and the artifact and reserve still apply. `fits` compares the estimate with an available-memory snapshot. Actual peak memory can vary with the model and backend.
 
 ### Selecting an installed quantization
 
@@ -85,6 +85,8 @@ On `serve`, the selected profile applies to text and chat requests from HTTP cli
 ### Chat-capable models
 
 Use `tinydot chat MODEL 'Your message'` for a single chat turn through the CLI. The command uses the model's declared template. Use `tinydot run MODEL PROMPT` for plain text completion.
+
+For Qwen2.5 and Qwen2.5 Coder Instruct, use the GGUF architecture `qwen2` and template `chatml`. The [general chat](../../examples/qwen2.5-0.5b-instruct-q4_k_m.json) and [coding](../../examples/qwen2.5-coder-0.5b-instruct-q4_k_m.json) manifests each pin one 0.5B Q4_K_M file. Both use a 24 MiB estimated F16 attention cache at 2,048 tokens. Qwen2 base models can omit the template for plain completion. Other Qwen architecture families need separate validation.
 
 Set `chatTemplate` to `chatml` or `llama3` only when the upstream model and tokenizer use that format. The native inventory returns this field for chat-capable entries. TinyDot supports these fixed templates and keeps the manifest attached to the selected model ID. Plain text generation remains available for manifests without a chat preset. If the blob is already installed without a chat preset, give the chat manifest a distinct model ID. Its verified artifact can be reused by digest.
 

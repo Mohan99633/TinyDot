@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	"strings"
 )
 
 const (
@@ -18,7 +19,7 @@ const (
 	maxGGUFStrings  = 1 << 19
 )
 
-// LlamaCacheBytes estimates the F16 KV cache of a uniform Llama model at the
+// LlamaCacheBytes estimates the F16 KV cache of a uniform Llama or Qwen2 model at the
 // CPU worker's context length. Unsupported metadata leaves the estimate unset.
 func LlamaCacheBytes(path string) (*uint64, error) {
 	info, err := os.Stat(path)
@@ -53,31 +54,39 @@ func readLlamaCacheBytes(source io.Reader) *uint64 {
 
 	var layers, embedding, heads, kvHeads, keyLength, valueLength uint32
 	dimensions := map[string]*uint32{
-		"llama.block_count":             &layers,
-		"llama.embedding_length":        &embedding,
-		"llama.attention.head_count":    &heads,
-		"llama.attention.head_count_kv": &kvHeads,
-		"llama.attention.key_length":    &keyLength,
-		"llama.attention.value_length":  &valueLength,
+		"block_count":             &layers,
+		"embedding_length":        &embedding,
+		"attention.head_count":    &heads,
+		"attention.head_count_kv": &kvHeads,
+		"attention.key_length":    &keyLength,
+		"attention.value_length":  &valueLength,
 	}
-	var architecture string
+	var architecture, namespace string
 	for range header.MetadataCount {
 		key, ok := readGGUFString(in, 1024)
 		var kind uint32
 		if !ok || binary.Read(in, binary.LittleEndian, &kind) != nil {
 			return nil
 		}
-		value := dimensions[key]
+		prefix, field, _ := strings.Cut(key, ".")
+		var value *uint32
+		if prefix == "llama" || prefix == "qwen2" {
+			value = dimensions[field]
+		}
 		switch {
 		case key == "general.architecture":
 			if kind != ggufString || architecture != "" {
 				return nil
 			}
 			architecture, ok = readGGUFString(in, 128)
-			if !ok || architecture != "llama" {
+			if !ok || (architecture != "llama" && architecture != "qwen2") {
 				return nil
 			}
 		case value != nil:
+			if namespace != "" && namespace != prefix {
+				return nil
+			}
+			namespace = prefix
 			if kind != ggufUint32 || *value != 0 || binary.Read(in, binary.LittleEndian, value) != nil || *value == 0 || *value > 1<<16 {
 				return nil
 			}
@@ -87,7 +96,7 @@ func readLlamaCacheBytes(source io.Reader) *uint64 {
 			}
 		}
 	}
-	if architecture == "" || layers == 0 || heads == 0 || embedding < heads || embedding%heads != 0 {
+	if architecture == "" || architecture != namespace || layers == 0 || heads == 0 || embedding < heads || embedding%heads != 0 {
 		return nil
 	}
 	if kvHeads == 0 {

@@ -2,6 +2,14 @@
 
 The archive contains the TinyDot executable, embedded Web UI, pinned model manifests, and license notices. The executable needs a Linux x86-64 system with a compatible glibc. Obtain the optional inference executables and model files separately using `docs/development/setup.md` from the archive.
 
+## Start a local chat
+
+From the extracted directory, run `bash quickstart.sh` for SmolLM2 135M. Use `bash quickstart.sh small` for SmolLM2 360M, `bash quickstart.sh qwen` for Qwen2.5 0.5B, or `bash quickstart.sh coder` for Qwen2.5 Coder 0.5B. Open **Chat** at http://127.0.0.1:8080 and select the installed model. To change the port run `TINYDOT_PORT=8090 bash quickstart.sh`. Stop with Ctrl+C.
+
+The launcher uses Bash, curl, tar, gzip and sha256sum. The default llama.cpp b8999 Linux x86-64 CPU worker needs a compatible glibc, OpenSSL 3 and libgomp. On first use, the launcher downloads a checksum-pinned archive from GitHub into `$XDG_CACHE_HOME/tinydot` (default `~/.cache/tinydot`). It checks the archive again on each start, extracts the worker into a temporary directory under this cache and removes the temporary directory on exit. Model downloads come from pinned Hugging Face revisions. TinyDot checks the local model cache before downloading. The default worker uses a private socket and a 30-second keep-alive.
+
+For an existing trusted worker, set `TINYDOT_LLAMA` to its absolute path to skip the worker download. To start without any downloads, follow the manual steps below.
+
 ## Verify and start
 
 Run `sha256sum -c` with the `.tar.gz.sha256` file beside the archive. Extract the archive and run these commands from the extracted directory.

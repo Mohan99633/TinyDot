@@ -100,3 +100,26 @@ func TestReadLlamaCacheBytes(t *testing.T) {
 		}
 	}
 }
+
+func TestQwen2Cache(t *testing.T) {
+	entries := []ggufTestEntry{
+		ggufTestDimension("qwen2.block_count", 24),
+		ggufTestDimension("qwen2.embedding_length", 896),
+		ggufTestDimension("qwen2.attention.head_count", 14),
+		ggufTestDimension("qwen2.attention.head_count_kv", 2),
+		{"general.architecture", ggufString, ggufTestString("qwen2")},
+	}
+	estimate := func() *uint64 { return readLlamaCacheBytes(bytes.NewReader(ggufTestFile(t, 3, entries...))) }
+	if got := estimate(); got == nil || *got != 24<<20 {
+		t.Fatalf("expected 24 MiB cache, got %v", got)
+	}
+	entries[4].value = ggufTestString("llama")
+	if estimate() != nil {
+		t.Fatal("wrong namespace accepted")
+	}
+	entries[4].value = ggufTestString("qwen2")
+	entries[0].key = "llama.block_count"
+	if estimate() != nil {
+		t.Fatal("mixed namespaces accepted")
+	}
+}

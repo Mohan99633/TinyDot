@@ -25,7 +25,7 @@ The release scope is local text generation and chat, text-to-speech, and speech-
 
 ## Remaining engineering phases
 
-The Linux CPU MVP and its v0.1.1 update have shipped. The current review work covers the v0.2 CPU increment. Finish its distribution and verification before expanding the supported release scope. [Current evidence](STATUS.md) · [Platform and model compatibility](docs/development/compatibility.md)
+The Linux CPU MVP and its v0.1.1 update have shipped. The v0.2 CPU milestone adds multimodal retrieval, local developer SDKs and a Linux quick start with four chat presets. [Current evidence](STATUS.md) · [Platform and model compatibility](docs/development/compatibility.md)
 
 | Phase | Evidence so far | Remaining completion gates |
 | --- | --- | --- |

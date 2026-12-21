@@ -50,3 +50,22 @@ func TestLocalVariantGroupRequiresPinnedSource(t *testing.T) {
 		t.Fatal("invalid group accepted")
 	}
 }
+
+func TestQwen2TextManifests(t *testing.T) {
+	m := Manifest{SchemaVersion: 1, ID: "qwen", Name: "Qwen", Publisher: "Qwen", Architecture: "qwen2", Task: TextGeneration, Backend: "llama.cpp", License: "Apache-2.0", Quantization: "Q4_K_M", Artifact: Artifact{Format: "gguf", Bytes: 64, SHA256: strings.Repeat("a", 64)}}
+	for _, template := range []string{"", ChatML} {
+		m.ChatTemplate = template
+		if err := m.Validate(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	m.ChatTemplate = Llama3Chat
+	if m.Validate() == nil {
+		t.Fatal("accepted Llama 3 template for Qwen2")
+	}
+	m.ChatTemplate = ""
+	m.Task = Embeddings
+	if m.Validate() == nil {
+		t.Fatal("accepted a Qwen2 embedding model")
+	}
+}

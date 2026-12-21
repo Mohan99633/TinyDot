@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
+
+- Added a Linux x86-64 chat launcher with verified CPU worker and model downloads and offline restarts.
+- Added Qwen2 GGUF text generation with ChatML and attention memory estimates. New pinned presets cover Qwen2.5 0.5B Instruct, Qwen2.5 Coder 0.5B Instruct and SmolLM2 360M Instruct.
 
 - Added offline model and pipeline validation with `tinydot validate` and a reference pipeline for cited retrieval.
 - Added conditional edits to saved retrieval pipelines in the Web UI, native API, and both SDKs. Conflicting edits can be saved as a separate copy in the UI.
