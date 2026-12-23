@@ -6,7 +6,15 @@
 
 ## Development catalog
 
-The Linux quick start, CLI and Model hub now share [pinned chat manifests](internal/catalog/models.json). Browse with `bash quickstart.sh list` or `tinydot catalog`. Use an exact ID to install one GGUF. Catalog metadata ships in the binary, and weights remain separate. The [CPU verification run](https://github.com/Mohan99633/TinyDot/actions/runs/51388127868) uses a clean store per model. The published v0.2.0 archive retains its four options.
+The Linux quick start, CLI and Model hub now share [pinned chat manifests](internal/catalog/models.json). Browse with `bash quickstart.sh list` or `tinydot catalog`. Use an exact ID to install one GGUF. Catalog metadata ships in the binary, and weights remain separate. The [CPU verification run](https://github.com/Mohan99633/TinyDot/actions/runs/51388127868) tested 108 distinct chat checkpoints in clean stores on Linux x86-64 using llama.cpp b8999. Each passed a verified GGUF pull and returned assistant text under its own model ID. This covers one short prompt per model. Answer quality, task accuracy, long-context behavior and GPU performance remain unmeasured. The published v0.2.0 archive retains its four options.
+
+| Catalog category | Checkpoints |
+| --- | ---: |
+| Coding | 8 |
+| General | 43 |
+| Multilingual | 27 |
+| Reasoning | 18 |
+| Specialist | 12 |
 
 Local validation includes Go tests with the race detector, vet, the web build, 25 Python checks including Chromium and seven JavaScript SDK checks. The catalog browser test intercepts downloads and verifies the selected manifest and inventory refresh. Hosted CPU checks perform actual downloads and inference.
 

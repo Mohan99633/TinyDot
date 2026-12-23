@@ -53,7 +53,7 @@ Read the reply in `choices[0].message.content`. For another model, get its exact
 
 ## Browse the model catalog in a development build
 
-The [source build](#build-from-source) includes a searchable, offline catalog of 100+ chat models. The published v0.2.0 archive above has the original four presets. From this checkout, build the binary and try a model on Linux x86-64.
+The [source build](#build-from-source) includes a searchable, offline catalog of 108 chat models. The published v0.2.0 archive above has the original four presets. From this checkout, build the binary and try a model on Linux x86-64.
 
 ```sh
 make install-web && make build
