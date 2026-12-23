@@ -156,7 +156,7 @@
       "architecture": "qwen2",
       "task": "text-generation",
       "backend": "llama.cpp",
-      "license": "apache-2.0",
+      "license": "MIT",
       "quantization": "Q4_K_M",
       "chatTemplate": "deepseek",
       "artifact": {
@@ -180,7 +180,7 @@
       "architecture": "qwen2",
       "task": "text-generation",
       "backend": "llama.cpp",
-      "license": "apache-2.0",
+      "license": "MIT",
       "quantization": "Q4_K_M",
       "chatTemplate": "deepseek",
       "artifact": {
@@ -1081,12 +1081,12 @@
   },
   {
     "category": "Multilingual",
-    "upstream": "scb10x/llama3.2-typhoon2-3b-instruct",
+    "upstream": "typhoon-ai/llama3.2-typhoon2-3b-instruct",
     "manifest": {
       "schemaVersion": 1,
       "id": "llama3.2-typhoon2-3b-instruct",
       "name": "llama3.2-typhoon2-3b-instruct",
-      "publisher": "scb10x",
+      "publisher": "typhoon-ai",
       "source": "https://huggingface.co/tensorblock/llama3.2-typhoon2-3b-instruct-GGUF",
       "revision": "1fcf3022f5b8447be15af39254e185be32a09512",
       "architecture": "llama",
@@ -1105,12 +1105,12 @@
   },
   {
     "category": "Reasoning",
-    "upstream": "scb10x/llama3.2-typhoon2-t1-3b-research-preview",
+    "upstream": "typhoon-ai/llama3.2-typhoon2-t1-3b-research-preview",
     "manifest": {
       "schemaVersion": 1,
       "id": "llama3.2-typhoon2-t1-3b-research-preview",
       "name": "llama3.2-typhoon2-t1-3b-research-preview",
-      "publisher": "scb10x",
+      "publisher": "typhoon-ai",
       "source": "https://huggingface.co/tensorblock/llama3.2-typhoon2-t1-3b-research-preview-GGUF",
       "revision": "fe5d4dc7d5b2d62f7cd97ccdfcc821ce5445daef",
       "architecture": "llama",
@@ -1129,7 +1129,7 @@
   },
   {
     "category": "General",
-    "upstream": "meta-llama/Meta-Llama-3.1-8B-Instruct",
+    "upstream": "meta-llama/Llama-3.1-8B-Instruct",
     "manifest": {
       "schemaVersion": 1,
       "id": "meta-llama-3.1-8b-instruct",
@@ -1249,7 +1249,7 @@
   },
   {
     "category": "Specialist",
-    "upstream": "numind/NuExtract-v1.5",
+    "upstream": "numind/NuExtract-1.5",
     "manifest": {
       "schemaVersion": 1,
       "id": "nuextract-v1.5",
@@ -1297,12 +1297,12 @@
   },
   {
     "category": "Coding",
-    "upstream": "all-hands/openhands-lm-1.5b-v0.1",
+    "upstream": "OpenHands/openhands-lm-1.5b-v0.1",
     "manifest": {
       "schemaVersion": 1,
       "id": "openhands-lm-1.5b-v0.1",
       "name": "openhands-lm-1.5b-v0.1",
-      "publisher": "all-hands",
+      "publisher": "OpenHands",
       "source": "https://huggingface.co/lmstudio-community/openhands-lm-1.5b-v0.1-GGUF",
       "revision": "a2e60f64c007a92093acc8615ea650f7a7fdfe24",
       "architecture": "qwen2",
@@ -2281,7 +2281,7 @@
   },
   {
     "category": "General",
-    "upstream": "HuggingFaceTB/SmolLM-1.7B-Instruct-v0.2",
+    "upstream": "HuggingFaceTB/SmolLM-1.7B-Instruct",
     "manifest": {
       "schemaVersion": 1,
       "id": "smollm-1.7b-instruct-v0.2",
@@ -2305,7 +2305,7 @@
   },
   {
     "category": "General",
-    "upstream": "HuggingFaceTB/SmolLM-135M-Instruct-v0.2",
+    "upstream": "HuggingFaceTB/SmolLM-135M-Instruct",
     "manifest": {
       "schemaVersion": 1,
       "id": "smollm-135m-instruct-v0.2",

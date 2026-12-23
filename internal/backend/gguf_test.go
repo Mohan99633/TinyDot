@@ -123,3 +123,17 @@ func TestQwen2Cache(t *testing.T) {
 		t.Fatal("mixed namespaces accepted")
 	}
 }
+
+func TestQwen3ExplicitDimensions(t *testing.T) {
+	data := ggufTestFile(t, 3,
+		ggufTestEntry{"general.architecture", ggufString, ggufTestString("qwen3")},
+		ggufTestDimension("qwen3.block_count", 28),
+		ggufTestDimension("qwen3.embedding_length", 1024),
+		ggufTestDimension("qwen3.attention.head_count", 16),
+		ggufTestDimension("qwen3.attention.head_count_kv", 8),
+		ggufTestDimension("qwen3.attention.key_length", 128),
+		ggufTestDimension("qwen3.attention.value_length", 128))
+	if got := readLlamaCacheBytes(bytes.NewReader(data)); got == nil || *got != 224<<20 {
+		t.Fatalf("expected 224 MiB cache, got %v", got)
+	}
+}

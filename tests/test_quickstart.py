@@ -32,3 +32,17 @@ class QuickStartTests(unittest.TestCase):
             self.assertIn(b"Worker checksum failed", result.stderr)
             self.assertEqual((cache.parent / "commands").read_text(), "validate\n")
             self.assertEqual(list(cache.glob("worker.*")), [])
+
+    def test_catalog_id_passed_as_one_argument(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "quickstart.sh").write_bytes(self.script.read_bytes())
+            fake = root / "tinydot"
+            fake.write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$TINYDOT_HOME/commands"\n')
+            fake.chmod(0o700)
+            env = dict(os.environ, TINYDOT_HOME=tmp, TINYDOT_LLAMA="/bin/true", TINYDOT_LLAMA_SERVER="")
+            for option in ("list", "qwen3-0.6b"):
+                subprocess.run(["bash", root / "quickstart.sh", option], env=env, capture_output=True, check=True)
+            lines = (root / "commands").read_text().splitlines()
+            self.assertEqual(lines[:-1], ["catalog", "catalog qwen3-0.6b", "pull --catalog qwen3-0.6b"])
+            self.assertTrue(lines[-1].startswith("serve --host 127.0.0.1 --port "))

@@ -6,6 +6,7 @@ The UI and these endpoints share the runtime origin. The native API is versioned
 | --- | --- |
 | `GET /api/v1/health` | Runtime readiness, version, and whether the worker executable was found |
 | `GET /api/v1/hardware` | OS, CPU, and available memory and storage information where reported |
+| `GET /api/v1/catalog` | Offline array of `{category, upstream, manifest}` entries. Submit the selected `manifest` to the pull endpoint to install. |
 | `GET /api/v1/models` | Local model manifests |
 | `POST /api/v1/models/pull` | Install a pinned GGUF manifest and stream progress as newline-delimited JSON. |
 | `DELETE /api/v1/models/resident` | Release the idle resident CPU worker and reclaim its memory. |
@@ -199,7 +200,7 @@ with client.completions.create(
 
 ### Chat completions
 
-Choose a model with a manifest declaring the template its tokenizer and training expect, either `chatml` or `llama3`. Send up to 32 messages with one optional first `system` message, alternating `user` and `assistant` turns, and a final `user` message. Each `content` is a UTF-8 string. The rendered prompt is limited to 8192 bytes. The API rejects reserved template tokens in message content.
+Choose a model with a manifest declaring the [chat template](models.md#chat-templates) its tokenizer and training expect. Send up to 32 messages with one optional first `system` message, alternating `user` and `assistant` turns, and a final `user` message. Each `content` is a UTF-8 string. The rendered prompt is limited to 8192 bytes. The API rejects reserved template tokens in message content.
 
 Chat accepts either `max_tokens` or `max_completion_tokens` (1–512, default 128), optional `n: 1`, and `stream`. Text content and the three roles above are supported. Tools, multimodal message parts, and sampling overrides are outside this subset. Inspect a model's manifest through the native inventory to see its configured `chatTemplate`.
 

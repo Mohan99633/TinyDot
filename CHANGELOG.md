@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Added an offline chat catalog to the CLI, Linux quick start, HTTP API and Model hub. Downloads remain opt-in and checksum-verified.
+- Added GGUF chat support for Qwen3, Gemma 2 and 3, Phi-3, LFM2 and SmolLM3, plus DeepSeek R1 Qwen and Zephyr prompt formats.
+
 ## 0.2.0
 
 - Added a Linux x86-64 chat launcher with verified CPU worker and model downloads and offline restarts.

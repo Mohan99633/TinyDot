@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { ReactNode } from 'react'
 import { CircleAlert, Download, X } from 'lucide-react'
 import { readNDJSON } from './streams'
 
@@ -26,6 +26,25 @@ function describe(event: PullEvent): string {
 
 export function ModelPull({ available, onInstalled }: { available: boolean; onInstalled: () => void }) {
   const [file, setFile] = useState<File | null>(null)
+  return <section className="panel view-panel">
+    <div className="panel-header"><h2>Pull a model</h2><Download size={18} /></div>
+    <PullControls available={available} onInstalled={onInstalled} file={file}>
+      {busy => <label>Model manifest<input type="file" accept=".json,application/json" disabled={busy}
+        onChange={event => setFile(event.target.files?.[0] ?? null)} />
+        <span className="muted">Choose a v1 JSON manifest with a pinned artifact URL and SHA-256.</span>
+      </label>}
+    </PullControls>
+  </section>
+}
+
+type PullProps = {
+  available: boolean
+  file: File | null
+  onInstalled: () => void
+  children: (busy: boolean) => ReactNode
+}
+
+export function PullControls({ available, onInstalled, file, children }: PullProps) {
   const [progress, setProgress] = useState<PullEvent | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -37,8 +56,13 @@ export function ModelPull({ available, onInstalled }: { available: boolean; onIn
     active.current = null
   }, [])
 
-  async function start(event: FormEvent) {
-    event.preventDefault()
+  useEffect(() => {
+    setProgress(null)
+    setStopped(false)
+    setError('')
+  }, [file])
+
+  async function start() {
     if (!available || !file || file.size > manifestLimit || active.current) return
     const controller = new AbortController()
     active.current = controller
@@ -74,26 +98,18 @@ export function ModelPull({ available, onInstalled }: { available: boolean; onIn
     }
   }
 
-  return <section className="panel view-panel">
-    <div className="panel-header"><h2>Pull a model</h2><Download size={18} /></div>
-    <form className="generate-form" onSubmit={start}>
-      <label>Model manifest<input type="file" accept=".json,application/json" disabled={busy} onChange={event => {
-        setFile(event.target.files?.[0] ?? null)
-        setProgress(null)
-        setStopped(false)
-        setError('')
-      }} />
-        <span className="muted">Choose a v1 JSON manifest with a pinned artifact URL and SHA-256.</span>
-      </label>
+  return <>
+    <div className="generate-form">
+      {children(busy)}
       {file && file.size > manifestLimit && <p className="notice" role="status">The manifest exceeds 64 KiB.</p>}
       <div className="form-actions">{busy ?
         <button type="button" className="button secondary" onClick={event => { event.preventDefault(); active.current?.abort() }}><X size={16} /> Cancel pull</button> :
-        <button type="submit" className="button primary" disabled={!available || !file || file.size > manifestLimit}><Download size={16} /> Pull model</button>}
+        <button type="button" onClick={start} className="button primary" disabled={!available || !file || file.size > manifestLimit}><Download size={16} /> Pull model</button>}
       </div>
-    </form>
+    </div>
     {progress?.stage === 'downloading' && busy && <div className="meter"><progress aria-label="Model download progress" max={progress.total} value={progress.received} /></div>}
     {progress && !error && !stopped && <p className="muted" role="status">{describe(progress)}</p>}
     {stopped && <p className="muted" role="status">Pull stopped. Use the same manifest to resume a partial download.</p>}
     {error && <p className="notice" role="status"><CircleAlert size={16} />{error}</p>}
-  </section>
+  </>
 }

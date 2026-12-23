@@ -4,6 +4,12 @@
 
 **v0.2.0 CPU scope.** The Linux archive adds a verified chat launcher with four model options, including Qwen2.5 and Qwen2.5 Coder. The runtime includes retrieval, OCR, image understanding and SDK support. Optional workers and model files are separate downloads. Accelerator offload, additional modalities, signing and the backend plugin ecosystem remain open.
 
+## Development catalog
+
+The Linux quick start, CLI and Model hub now share [pinned chat manifests](internal/catalog/models.json). Browse with `bash quickstart.sh list` or `tinydot catalog`. Use an exact ID to install one GGUF. Catalog metadata ships in the binary, and weights remain separate. The [CPU verification run](https://github.com/Mohan99633/TinyDot/actions/runs/51388127868) uses a clean store per model. The published v0.2.0 archive retains its four options.
+
+Local validation includes Go tests with the race detector, vet, the web build, 25 Python checks including Chromium and seven JavaScript SDK checks. The catalog browser test intercepts downloads and verifies the selected manifest and inventory refresh. Hosted CPU checks perform actual downloads and inference.
+
 ## Published v0.2.0 checks
 
 The [Linux x86-64 release](https://github.com/Mohan99633/TinyDot/releases/tag/v0.2.0) was built from `c8e4078`. Its archive SHA-256 is `80096293faf21427599a4a51ded3de76cac816e5d5c16a15c018348a0cb2e4e5`. The public archive was downloaded again and verified against the digest.
@@ -20,11 +26,11 @@ The [Linux x86-64 release](https://github.com/Mohan99633/TinyDot/releases/tag/v0
 - Public Hugging Face search, v1 GGUF manifests, SQLite inventory, and SHA-256 content-addressed storage. Local import and public artifact pulls share verification. Downloads support bounded HTTPS redirect handling and validated Range resumption. The CLI and Web UI report transfer progress, checksum verification, and cache reuse. The Web UI accepts pinned manifests and refreshes the inventory after installation.
 - CPU llama.cpp text generation with a typed adapter, cancellation, and offline model execution using local assets. A per-process scheduler admits one text request at a time, queues up to four contenders in arrival order, and checks available RAM before dispatch. Queue waits and worker execution have separate deadlines. The worker accepts a pinned external executable.
 - Linux daemons can opt into a resident `llama-server` worker for one CPU artifact, using a private Unix socket and configurable idle unloading. Worker failures, active cancellation, switching artifacts, and daemon shutdown release the process and remove its socket directory.
-- CPU text admission includes the F16 attention-cache estimate for supported Llama and Qwen2 GGUF metadata. `tinydot estimate MODEL` reports the same budget and available RAM where reported.
+- CPU text admission includes the F16 attention-cache estimate for supported Llama, Qwen2, Qwen3, Phi3 and SmolLM3 GGUF metadata. `tinydot estimate MODEL` reports the same budget and available RAM where reported.
 - The CLI can plan and run a fitting installed GGUF variant with `--optimize auto` or `--optimize low-memory`. Alternatives require an explicit group, a matching pinned source revision, and a matching attention-cache estimate. Default CLI and HTTP requests use the exact model ID.
 - OpenAI-compatible text model listing, retrieval, and single-prompt text completions with buffered or SSE responses.
 - Web UI chat for template-enabled models, with optional system instructions and in-memory conversation history.
-- OpenAI-compatible chat completions for models declaring a ChatML or Llama 3 template. Supports ordered text history, buffered replies, and SSE.
+- OpenAI-compatible chat completions for models declaring a [supported chat template](docs/development/models.md#chat-templates). Supports ordered text history, buffered replies, and SSE.
 - Native text generation streaming with provisional deltas and a final normalized response. The Web UI renders text live and preserves partial output on cancellation.
 - Embedded React/Vite UI for overview, inventory, public model search, and text generation. The Go executable serves both API and UI.
 - Offline speech synthesis through eSpeak NG with US and UK English voices, WAV output, and CLI, API, and Web UI entry points.
@@ -46,7 +52,7 @@ Linux x86-64 Debian 13 Cloud environment, four Go runtime threads, 32 GiB effect
 - Go tests, race detector, vet, formatting check, module verification, and production build passed locally.
 - Vite production build and npm audit passed. A Chromium test exercised runtime data, Hub search, importing and refreshing the inventory, generating actual text, switching theme, and mobile layout.
 - Built llama.cpp from the pinned revision and ran CLI and API-backed inference with a locally trained 120,896-byte bigram GGUF. This checks the real CPU backend and offline artifact path. It provides no pretrained LLM output-quality evidence.
-- The OpenAI Python SDK exercised buffered and streaming multi-turn chat with both fixed templates and the real CPU worker using the local text fixture. Template choice, message order, stop filtering, and rejection of reserved delimiters are covered by tests. Public instruction-tuned chat model quality has not been validated.
+- The OpenAI Python SDK exercised buffered and streaming multi-turn chat with ChatML and Llama 3 templates and the real CPU worker using the local text fixture. Template choice, message order, stop filtering, and rejection of reserved delimiters are covered by tests. Public instruction-tuned chat model quality has not been validated.
 - Chromium verified chat model filtering, two CPU-backed turns, history across navigation, chat reset, and mobile layout. A deterministic worker verified live partial replies, cancellation, draft preservation, and retry.
 - The OpenAI Python SDK listed and retrieved a locally installed GGUF model and completed text requests in buffered and SSE modes using the real llama.cpp CPU worker. SDK tests verified missing-model and unsupported-option errors. The native streaming endpoint and CLI also passed.
 - The pinned llama.cpp CPU worker emitted provisional text and a final response with the local GGUF fixture. HTTP tests verified that deltas arrived before worker completion and that disconnect stopped the worker. Chromium verified the live view, cancellation without resubmission, and retained partial output.

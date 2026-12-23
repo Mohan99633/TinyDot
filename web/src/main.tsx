@@ -6,6 +6,8 @@ import { Chat } from './Chat'
 import { Speech } from './Speech'
 import { Transcription } from './Transcription'
 import { ModelPull } from './ModelPull'
+import { Catalog } from './Catalog'
+import { size } from './size'
 import { OCR } from './OCR'
 import { Vision } from './Vision'
 import { Pipelines } from './Pipelines'
@@ -21,7 +23,7 @@ type Hardware = {
   memoryTotal?: number; memoryAvailable?: number; diskAvailable?: number; acceleratorStatus: string;
   acceleratorDevices?: { path: string; vendor?: string; driver?: string }[]
 }
-type Model = { id: string; name: string; license: string; quantization: string; task: 'text-generation' | 'embeddings' | 'reranking' | 'vision-language'; chatTemplate?: 'chatml' | 'llama3' | ''; artifact: { bytes: number }; projector?: { bytes: number } }
+type Model = { id: string; name: string; license: string; quantization: string; task: 'text-generation' | 'embeddings' | 'reranking' | 'vision-language'; chatTemplate?: string; artifact: { bytes: number }; projector?: { bytes: number } }
 type HubModel = { id: string; pipeline_tag?: string; downloads?: number }
 
 const navigation = [
@@ -43,14 +45,6 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error(body.error || 'Request failed (' + response.status + ')')
   }
   return await response.json() as T
-}
-
-function size(bytes?: number) {
-  if (bytes === undefined) return 'Unavailable'
-  if (bytes === 0) return '0 B'
-  const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB']
-  const exponent = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1)
-  return (bytes / 1024 ** exponent).toLocaleString(undefined, { maximumFractionDigits: 1 }) + ' ' + units[exponent]
 }
 
 function App() {
@@ -245,18 +239,21 @@ function App() {
             {navigator.clipboard && <button className="button secondary" onClick={() => void copyCommand()}>{copied ? <Check size={16} /> : <Terminal size={16} />}{copied ? 'Copied' : 'Copy command'}</button>}
           </section>
         </>}
-        {view === 'Model hub' && <section className="panel view-panel">
-          <div className="panel-header"><h2>Search Hugging Face</h2><Globe2 size={18} /></div>
-          <p className="muted">Search public model metadata. Compatibility and licenses must be verified before importing.</p>
-          <form className="search-form" onSubmit={search}><label className="field"><Search size={18} /><input aria-label="Model search" placeholder="Search by model name" value={query} onChange={e => setQuery(e.target.value)} minLength={2} maxLength={128} required /></label>
-            <button className="button primary" disabled={searching}>{searching ? 'Searching…' : 'Search'}</button></form>
-          {searchError && notice(searchError)}
-          {results && (results.length ? <ul className="model-list">{results.map(model => <li key={model.id}>
-            <div className="list-icon"><Box size={18} /></div><div><strong>{model.id}</strong><small>{model.pipeline_tag || 'Task unspecified'}{model.downloads !== undefined ? ' · ' + model.downloads.toLocaleString() + ' downloads' : ''}</small></div>
-            <a className="button secondary" href={'https://huggingface.co/' + model.id.split('/').map(encodeURIComponent).join('/')} target="_blank" rel="noreferrer">Model card <ArrowUpRight size={15} /></a>
-          </li>)}</ul> : <p className="muted" role="status">No matching models.</p>)}
-        </section>}
-        <div hidden={view !== 'Chat'}><Chat models={models} ready={!!health?.inferenceAvailable} onModels={() => setView('Installed models')} /></div>
+        {view === 'Model hub' && <>
+          <Catalog available={!!health} installed={models ?? []} onInstalled={() => void refresh()} />
+          <section className="panel view-panel">
+            <div className="panel-header"><h2>Search Hugging Face</h2><Globe2 size={18} /></div>
+            <p className="muted">Search public model metadata. Compatibility and licenses must be verified before importing.</p>
+            <form className="search-form" onSubmit={search}><label className="field"><Search size={18} /><input aria-label="Model search" placeholder="Search by model name" value={query} onChange={e => setQuery(e.target.value)} minLength={2} maxLength={128} required /></label>
+              <button className="button primary" disabled={searching}>{searching ? 'Searching…' : 'Search'}</button></form>
+            {searchError && notice(searchError)}
+            {results && (results.length ? <ul className="model-list">{results.map(model => <li key={model.id}>
+              <div className="list-icon"><Box size={18} /></div><div><strong>{model.id}</strong><small>{model.pipeline_tag || 'Task unspecified'}{model.downloads !== undefined ? ' · ' + model.downloads.toLocaleString() + ' downloads' : ''}</small></div>
+              <a className="button secondary" href={'https://huggingface.co/' + model.id.split('/').map(encodeURIComponent).join('/')} target="_blank" rel="noreferrer">Model card <ArrowUpRight size={15} /></a>
+            </li>)}</ul> : <p className="muted" role="status">No matching models.</p>)}
+          </section>
+        </>}
+        <div hidden={view !== 'Chat'}><Chat models={models} ready={!!health?.inferenceAvailable} onModels={() => setView('Model hub')} /></div>
         {view === 'Speech' && <><Speech espeak={!!(health?.espeakSpeechAvailable ?? health?.speechAvailable)} piper={!!health?.piperSpeechAvailable} compressed={!!health?.compressedSpeechAvailable} /><Transcription pocket={!!(health?.pocketSphinxAvailable ?? health?.transcriptionAvailable)} whisper={!!health?.whisperAvailable} compressed={!!health?.compressedAudioAvailable} /></>}
         {view === 'OCR' && <OCR available={!!health?.ocrAvailable} />}
         {view === 'Vision' && <Vision available={health ? !!health.visionAvailable : undefined}

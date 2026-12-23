@@ -3,13 +3,13 @@ import type { FormEvent } from 'react'
 import { ArrowRight, CircleAlert, MessageSquare, Plus, Send, X } from 'lucide-react'
 import { readChatEvents } from './streams'
 
-type ChatModel = { id: string; name: string; chatTemplate?: 'chatml' | 'llama3' | '' }
+type ChatModel = { task: string; id: string; name: string; chatTemplate?: string }
 type Message = { role: 'user' | 'assistant'; content: string }
 type PendingTurn = { prompt: string; reply: string }
 type ChatEvent = { choices: { delta: { content?: string }; finish_reason: string | null }[] }
 
 export function Chat({ models, ready, onModels }: { models?: ChatModel[]; ready: boolean; onModels: () => void }) {
-  const available = models?.filter(model => model.chatTemplate === 'chatml' || model.chatTemplate === 'llama3') ?? []
+  const available = models?.filter(model => model.task === 'text-generation' && !!model.chatTemplate) ?? []
   const [choice, setChoice] = useState('')
   const [history, setHistory] = useState<Message[]>([])
   const [pending, setPending] = useState<PendingTurn | null>(null)
@@ -99,8 +99,8 @@ export function Chat({ models, ready, onModels }: { models?: ChatModel[]; ready:
     {models && available.length === 0 && !history.length && !pending && <div className="empty">
       <div className="empty-icon"><MessageSquare size={23} /></div>
       <h3>No chat-capable models installed</h3>
-      <p>Install a GGUF model with a ChatML or Llama 3 template declared in its manifest.</p>
-      <button type="button" className="button secondary" onClick={onModels}>Installed models <ArrowRight size={15} /></button>
+      <p>Choose a chat model from the local catalog to get started.</p>
+      <button type="button" className="button secondary" onClick={onModels}>Browse catalog <ArrowRight size={15} /></button>
     </div>}
     {(available.length > 0 || history.length > 0 || pending) && <>
       <div className="chat-settings generate-form">

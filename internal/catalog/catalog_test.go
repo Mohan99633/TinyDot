@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -53,5 +54,36 @@ func TestPresets(t *testing.T) {
 		if err != nil || got != m {
 			t.Errorf("preset mismatch for %s: %v", m.ID, err)
 		}
+	}
+}
+
+func TestDuplicateEntries(t *testing.T) {
+	rows, err := List()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, field := range []string{"id", "upstream", "digest", "url", "template"} {
+		t.Run(field, func(t *testing.T) {
+			pair := []Entry{rows[0], rows[1]}
+			switch field {
+			case "id":
+				pair[1].Manifest.ID = pair[0].Manifest.ID
+			case "upstream":
+				pair[1].Upstream = strings.ToUpper(pair[0].Upstream)
+			case "digest":
+				pair[1].Manifest.Artifact.SHA256 = pair[0].Manifest.Artifact.SHA256
+			case "url":
+				pair[1].Manifest.Artifact.URL = ""
+			case "template":
+				pair[1].Manifest.ChatTemplate = ""
+			}
+			raw, err := json.Marshal(pair)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := parse(string(raw)); err == nil {
+				t.Fatal("invalid catalog accepted")
+			}
+		})
 	}
 }

@@ -2,17 +2,18 @@
 package catalog
 
 import (
-	"bytes"
 	_ "embed"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
+	"sync"
 
 	"github.com/Mohan99633/TinyDot/internal/manifest"
 )
 
 //go:embed models.json
-var data []byte
+var data string
 
 type Entry struct {
 	Category string            `json:"category"`
@@ -20,9 +21,17 @@ type Entry struct {
 	Manifest manifest.Manifest `json:"manifest"`
 }
 
+var load = sync.OnceValues(func() ([]Entry, error) { return parse(data) })
+
 func List() ([]Entry, error) {
+	entries, err := load()
+	// Chat manifests are value types with no projector.
+	return slices.Clone(entries), err
+}
+
+func parse(raw string) ([]Entry, error) {
 	var entries []Entry
-	d := json.NewDecoder(bytes.NewReader(data))
+	d := json.NewDecoder(strings.NewReader(raw))
 	d.DisallowUnknownFields()
 	if err := d.Decode(&entries); err != nil {
 		return nil, err
@@ -43,7 +52,7 @@ func List() ([]Entry, error) {
 }
 
 func Lookup(id string) (manifest.Manifest, error) {
-	entries, err := List()
+	entries, err := load()
 	if err != nil {
 		return manifest.Manifest{}, err
 	}

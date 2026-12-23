@@ -51,6 +51,28 @@ curl -sS http://127.0.0.1:8080/v1/chat/completions \
 
 Read the reply in `choices[0].message.content`. For another model, get its exact ID with `curl -sS http://127.0.0.1:8080/v1/models`. [Release notes and checksum](https://github.com/Mohan99633/TinyDot/releases/tag/v0.2.0) · [Troubleshooting](docs/development/troubleshooting.md)
 
+## Browse the model catalog in a development build
+
+The [source build](#build-from-source) includes a searchable, offline catalog of 100+ chat models. The published v0.2.0 archive above has the original four presets. From this checkout, build the binary and try a model on Linux x86-64.
+
+```sh
+make install-web && make build
+bash quickstart.sh list
+bash quickstart.sh qwen3-0.6b
+```
+
+Open **Model hub → Chat model catalog** to choose a quick pick or filter by model, publisher or category. Select a model to see its file size, license label and source links. **Pull model** downloads just that GGUF. Choose the installed model in **Chat**.
+
+| Starting point | Model ID | Download |
+| --- | --- | ---: |
+| Small chat model | `gemma-3-270m-it` | 242 MiB |
+| General chat | `qwen3-0.6b` | 610 MiB |
+| Coding | `qwen2.5-coder-1.5b-instruct` | 1,066 MiB |
+| Reasoning | `deepseek-r1-distill-qwen-1.5b` | 1,066 MiB |
+| Larger instruction model | `qwen3-4b-instruct-2507` | 2,382 MiB |
+
+Sizes are rounded up. RAM requirements are higher. Review the model and GGUF terms before downloading. [Catalog details and limits](docs/development/models.md#built-in-chat-catalog) · [Verification evidence](docs/development/compatibility.md)
+
 ## Build from source
 
 Build from source with Go 1.25+, a C compiler with CGO support, and Node.js 24 with npm. The compiled runtime serves the API and Web UI without Node.js.

@@ -1,6 +1,37 @@
 # Model manifests
 
-The [v1 JSON Schema](../../schemas/model-v1.schema.json) covers Llama and Qwen2 text generation, BERT embeddings, Jina reranking, and vision-language GGUF models with a separate projector. Declare the upstream publisher, license, quantization, and format. Confirm the model license and source independently. A filename or discovered Hub entry alone does not establish compatibility.
+The [v1 JSON Schema](../../schemas/model-v1.schema.json) covers text generation, BERT embeddings, Jina reranking, and vision-language GGUF models with a separate projector. Declare the upstream publisher, license, quantization, and format. Confirm the model license and source independently. A filename or discovered Hub entry alone does not establish compatibility.
+
+## Built-in chat catalog
+
+The executable embeds one pinned manifest per selected upstream checkpoint. Different sizes and fine-tunes count separately. A second quantization of the same checkpoint does not count again. Catalog entries are independent of the installed inventory. Listing and inspecting them require no network or data directory.
+
+```sh
+tinydot catalog
+tinydot catalog qwen3-0.6b > qwen3.json
+tinydot validate qwen3.json
+tinydot pull --catalog qwen3-0.6b
+tinydot estimate qwen3-0.6b
+```
+
+The listing shows the exact ID, category, rounded-up file size in MiB, quantization and upstream license label. A single ID prints its complete GGUF manifest. Review the upstream model card and the quantizer's source, including base-model terms. Some licenses restrict research or commercial use. Catalog inclusion grants no additional rights. The runtime ships no weights. A pull uses the same checks and resume behavior as a manifest file. On Linux x86-64, `bash quickstart.sh MODEL_ID` also configures the CPU worker and starts the local server.
+
+Model hub filters the catalog locally, with the smallest downloads first. The separate Hugging Face search sends the query to the Hub. To see only installed IDs, use `tinydot list` or `GET /v1/models`.
+
+The catalog exercises text chat only. A model trained for extraction, tools or code may require a specific prompt. TinyDot does not execute generated tool calls. The CPU worker uses a 2,048-token context and accepts up to 512 new tokens, even for models with longer training contexts. Reasoning may use the available tokens before a final answer appears. File size excludes KV cache, backend and operating system memory.
+
+### Chat templates
+
+| GGUF architecture | Allowed chat templates |
+| --- | --- |
+| `llama` | `chatml`, `llama3`, `zephyr` |
+| `qwen2` | `chatml`, `deepseek` for the R1 Qwen distillations |
+| `qwen3` | `qwen3` for direct answers on hybrid models, `chatml` for compatible instruction or thinking variants |
+| `gemma2`, `gemma3` | `gemma` with any initial system instructions folded into the first user turn |
+| `phi3` | `phi3` |
+| `lfm2`, `smollm3` | `chatml` |
+
+Templates are fixed in TinyDot. It never executes a template program supplied by a model repository.
 
 ## Check a contribution offline
 
@@ -62,7 +93,7 @@ Set `task` to `vision-language` and `architecture` to `llama` for the supported 
 
 ### CPU memory estimates
 
-Run `tinydot estimate MODEL` for the installed model's admission budget and available RAM, when the operating system reports it. The command reads local metadata without starting llama.cpp. It counts the full artifact size and a 512 MiB reserve. For little-endian GGUF v2 and v3 Llama and Qwen2 models with supported scalar attention metadata, it also counts an F16 key/value cache at the worker's 2,048-token context length. For unsupported or incomplete metadata, `attentionCacheBytes` is omitted and the artifact and reserve still apply. `fits` compares the estimate with an available-memory snapshot. Actual peak memory can vary with the model and backend.
+Run `tinydot estimate MODEL` for the installed model's admission budget and available RAM, when the operating system reports it. The command reads local metadata without starting llama.cpp. It counts the full artifact size and a 512 MiB reserve. For little-endian GGUF v2 and v3 Llama, Qwen2, Qwen3, Phi3 and SmolLM3 models with supported scalar attention metadata, it also counts an F16 key/value cache at the worker's 2,048-token context length. For unsupported or incomplete metadata, `attentionCacheBytes` is omitted and the artifact and reserve still apply. `fits` compares the estimate with an available-memory snapshot. Actual peak memory can vary with the model and backend.
 
 ### Selecting an installed quantization
 
@@ -86,8 +117,8 @@ On `serve`, the selected profile applies to text and chat requests from HTTP cli
 
 Use `tinydot chat MODEL 'Your message'` for a single chat turn through the CLI. The command uses the model's declared template. Use `tinydot run MODEL PROMPT` for plain text completion.
 
-For Qwen2.5 and Qwen2.5 Coder Instruct, use the GGUF architecture `qwen2` and template `chatml`. The [general chat](../../examples/qwen2.5-0.5b-instruct-q4_k_m.json) and [coding](../../examples/qwen2.5-coder-0.5b-instruct-q4_k_m.json) manifests each pin one 0.5B Q4_K_M file. Both use a 24 MiB estimated F16 attention cache at 2,048 tokens. Qwen2 base models can omit the template for plain completion. Other Qwen architecture families need separate validation.
+For Qwen2.5 and Qwen2.5 Coder Instruct, use the GGUF architecture `qwen2` and template `chatml`. The [general chat](../../examples/qwen2.5-0.5b-instruct-q4_k_m.json) and [coding](../../examples/qwen2.5-coder-0.5b-instruct-q4_k_m.json) manifests each pin one 0.5B Q4_K_M file. Both use a 24 MiB estimated F16 attention cache at 2,048 tokens. Qwen2 base models can omit the template for plain completion.
 
-Set `chatTemplate` to `chatml` or `llama3` only when the upstream model and tokenizer use that format. The native inventory returns this field for chat-capable entries. TinyDot supports these fixed templates and keeps the manifest attached to the selected model ID. Plain text generation remains available for manifests without a chat preset. If the blob is already installed without a chat preset, give the chat manifest a distinct model ID. Its verified artifact can be reused by digest.
+Choose a [chat template](#chat-templates) matching the upstream tokenizer and training format. The native inventory returns this field for chat-capable entries. TinyDot supports these fixed templates and keeps the manifest attached to the selected model ID. Plain text generation remains available for manifests without a chat preset. If the blob is already installed without a chat preset, give the chat manifest a distinct model ID. Its verified artifact can be reused by digest.
 
 Open **Chat** in the Web UI to select an installed chat-capable model. Add optional system instructions before sending the first message. The Conversation view sends completed turns with each new message and displays replies as they arrive. Cancel leaves partial text visible and the draft editable. Retrying sends the draft with only the completed history. The conversation stays in memory for the current page session. Use **New chat** to clear it or change models.
