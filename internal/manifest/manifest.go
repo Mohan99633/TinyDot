@@ -7,12 +7,18 @@ import (
 	"io"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 )
 
 const MaxBytes = 64 << 10
 
 const (
+	GemmaChat      = "gemma"
+	Phi3Chat       = "phi3"
+	ZephyrChat     = "zephyr"
+	Qwen3Chat      = "qwen3"
+	DeepSeekChat   = "deepseek"
 	ChatML         = "chatml"
 	Llama3Chat     = "llama3"
 	TextGeneration = "text-generation"
@@ -20,6 +26,17 @@ const (
 	Reranking      = "reranking"
 	VisionLanguage = "vision-language"
 )
+
+var chatTemplates = map[string][]string{
+	"llama":   {ChatML, Llama3Chat, ZephyrChat},
+	"qwen2":   {ChatML, DeepSeekChat},
+	"qwen3":   {ChatML, Qwen3Chat},
+	"phi3":    {Phi3Chat},
+	"gemma2":  {GemmaChat},
+	"gemma3":  {GemmaChat},
+	"lfm2":    {ChatML},
+	"smollm3": {ChatML},
+}
 
 var (
 	modelID  = regexp.MustCompile(`^[a-z0-9][a-z0-9._:-]{0,79}$`)
@@ -82,20 +99,15 @@ func (m Manifest) Validate() error {
 		}
 	}
 	if m.Backend != "llama.cpp" ||
-		!(m.Task == TextGeneration && (m.Architecture == "llama" || m.Architecture == "qwen2") || m.Task == Embeddings && m.Architecture == "bert" ||
+		!(m.Task == TextGeneration && chatTemplates[m.Architecture] != nil || m.Task == Embeddings && m.Architecture == "bert" ||
 			m.Task == Reranking && m.Architecture == "jina-bert-v2" || m.Task == VisionLanguage && m.Architecture == "llama") {
-		return errors.New("expected a GGUF model for llama or qwen2 text generation, bert embeddings, jina-bert-v2 reranking, or llama vision-language")
+		return errors.New("unsupported GGUF backend, architecture or task")
 	}
 	if m.Task != TextGeneration && (m.ChatTemplate != "" || m.VariantGroup != "") {
 		return errors.New("chat templates and text variant groups require a text-generation model")
 	}
-	if m.Architecture == "qwen2" && m.ChatTemplate != "" && m.ChatTemplate != ChatML {
-		return errors.New("qwen2 chat requires chatml")
-	}
-	switch m.ChatTemplate {
-	case "", ChatML, Llama3Chat:
-	default:
-		return errors.New("chatTemplate must be chatml or llama3 when provided")
+	if m.ChatTemplate != "" && !slices.Contains(chatTemplates[m.Architecture], m.ChatTemplate) {
+		return fmt.Errorf("unsupported chatTemplate %q for %s", m.ChatTemplate, m.Architecture)
 	}
 	if err := m.Artifact.validate(); err != nil {
 		return err

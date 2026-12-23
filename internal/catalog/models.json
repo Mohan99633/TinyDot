@@ -1,0 +1,2594 @@
+[
+  {
+    "category": "General",
+    "upstream": "arcee-ai/arcee-lite",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "arcee-lite",
+      "name": "arcee-lite",
+      "publisher": "arcee-ai",
+      "source": "https://huggingface.co/tensorblock/arcee-lite-GGUF",
+      "revision": "a85b8d50e57aabd1d287200f77033518a69f8679",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q3_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 924453728,
+        "sha256": "89dcf45f85bbf43cda31af58df62b3541a79b9301268e2ab30af1cbfc7f17dd6",
+        "url": "https://huggingface.co/tensorblock/arcee-lite-GGUF/resolve/a85b8d50e57aabd1d287200f77033518a69f8679/arcee-lite-Q3_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Multilingual",
+    "upstream": "INSAIT-Institute/BgGPT-Gemma-2-2.6B-IT-v1.0",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "bggpt-gemma-2-2.6b-it-v1.0",
+      "name": "BgGPT-Gemma-2-2.6B-IT-v1.0",
+      "publisher": "INSAIT-Institute",
+      "source": "https://huggingface.co/tensorblock/BgGPT-Gemma-2-2.6B-IT-v1.0-GGUF",
+      "revision": "945d7baa2b918d1cce5c63f985c4cdc797d0d7b9",
+      "architecture": "gemma2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "gemma",
+      "quantization": "Q3_K_M",
+      "chatTemplate": "gemma",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 1461668064,
+        "sha256": "9baeb8cb86498762cdb4584805feb6241f5888e5d8af0cd1f05648118d1a5eae",
+        "url": "https://huggingface.co/tensorblock/BgGPT-Gemma-2-2.6B-IT-v1.0-GGUF/resolve/945d7baa2b918d1cce5c63f985c4cdc797d0d7b9/BgGPT-Gemma-2-2.6B-IT-v1.0-Q3_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Multilingual",
+    "upstream": "speakleash/Bielik-1.5B-v3.0-Instruct",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "bielik-1.5b-v3.0-instruct",
+      "name": "Bielik-1.5B-v3.0-Instruct",
+      "publisher": "speakleash",
+      "source": "https://huggingface.co/second-state/Bielik-1.5B-v3.0-Instruct-GGUF",
+      "revision": "6c316d2be07dee472901150c3f3e9d4f725a4706",
+      "architecture": "llama",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 972797408,
+        "sha256": "ea9cc250a6c65718c290fd963d8e3237b924ccfc7632f20a6127bba5904a50d9",
+        "url": "https://huggingface.co/second-state/Bielik-1.5B-v3.0-Instruct-GGUF/resolve/6c316d2be07dee472901150c3f3e9d4f725a4706/Bielik-1.5B-v3.0-Instruct-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Multilingual",
+    "upstream": "jpacifico/Chocolatine-3B-Instruct-DPO-v1.2",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "chocolatine-3b-instruct-dpo-v1.2",
+      "name": "Chocolatine-3B-Instruct-DPO-v1.2",
+      "publisher": "jpacifico",
+      "source": "https://huggingface.co/MaziyarPanahi/Chocolatine-3B-Instruct-DPO-v1.2-GGUF",
+      "revision": "9b4056f5379579a2224f406d00dfcd7b3c028407",
+      "architecture": "phi3",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "mit",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "phi3",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 2393232704,
+        "sha256": "19214327b9d09d06f5d682652ded8d05c645fa013c4c4700348e4926c59eb74f",
+        "url": "https://huggingface.co/MaziyarPanahi/Chocolatine-3B-Instruct-DPO-v1.2-GGUF/resolve/9b4056f5379579a2224f406d00dfcd7b3c028407/Chocolatine-3B-Instruct-DPO-v1.2.Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "deepcogito/cogito-v1-preview-llama-3B",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "cogito-v1-preview-llama-3b",
+      "name": "cogito-v1-preview-llama-3B",
+      "publisher": "deepcogito",
+      "source": "https://huggingface.co/bartowski/deepcogito_cogito-v1-preview-llama-3B-GGUF",
+      "revision": "ad2fa572b401b4590d8e6b7625c9298b1ff8a5da",
+      "architecture": "llama",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "llama3.2",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "llama3",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 2241004768,
+        "sha256": "726a0ef5f818b8d238f2844f3204848bea66fb9c172b8ae0f6dc51b7bc081dd5",
+        "url": "https://huggingface.co/bartowski/deepcogito_cogito-v1-preview-llama-3B-GGUF/resolve/ad2fa572b401b4590d8e6b7625c9298b1ff8a5da/deepcogito_cogito-v1-preview-llama-3B-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Reasoning",
+    "upstream": "NousResearch/DeepHermes-3-Llama-3-3B-Preview",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "deephermes-3-llama-3-3b-preview",
+      "name": "DeepHermes-3-Llama-3-3B-Preview",
+      "publisher": "NousResearch",
+      "source": "https://huggingface.co/bartowski/NousResearch_DeepHermes-3-Llama-3-3B-Preview-GGUF",
+      "revision": "ff767d7602d37096a8593ce7e31d7a19cc9a7182",
+      "architecture": "llama",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "llama3",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "llama3",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 2019379968,
+        "sha256": "73d9a588383946dcac545a097c47d634558afd79ea43aac3a4563c311d89f195",
+        "url": "https://huggingface.co/bartowski/NousResearch_DeepHermes-3-Llama-3-3B-Preview-GGUF/resolve/ff767d7602d37096a8593ce7e31d7a19cc9a7182/NousResearch_DeepHermes-3-Llama-3-3B-Preview-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Reasoning",
+    "upstream": "deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "deepseek-r1-distill-qwen-1.5b",
+      "name": "DeepSeek-R1-Distill-Qwen-1.5B",
+      "publisher": "deepseek-ai",
+      "source": "https://huggingface.co/unsloth/DeepSeek-R1-Distill-Qwen-1.5B-GGUF",
+      "revision": "3cb4d15544a2a5e07439592b9a0965b6445fbd34",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "deepseek",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 1117321312,
+        "sha256": "f3bdf9cf31dee4b57ae4e455a1cb0d01b5c2c1b50d72d3112141c195506c2840",
+        "url": "https://huggingface.co/unsloth/DeepSeek-R1-Distill-Qwen-1.5B-GGUF/resolve/3cb4d15544a2a5e07439592b9a0965b6445fbd34/DeepSeek-R1-Distill-Qwen-1.5B-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Reasoning",
+    "upstream": "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "deepseek-r1-distill-qwen-7b",
+      "name": "DeepSeek-R1-Distill-Qwen-7B",
+      "publisher": "deepseek-ai",
+      "source": "https://huggingface.co/unsloth/DeepSeek-R1-Distill-Qwen-7B-GGUF",
+      "revision": "097680e4eed7a83b3df6b0bb5e5134099cadf1b0",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "deepseek",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 4683073248,
+        "sha256": "78272d8d32084548bd450394a560eb2d70de8232ab96a725769b1f9171235c1c",
+        "url": "https://huggingface.co/unsloth/DeepSeek-R1-Distill-Qwen-7B-GGUF/resolve/097680e4eed7a83b3df6b0bb5e5134099cadf1b0/DeepSeek-R1-Distill-Qwen-7B-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Specialist",
+    "upstream": "MasterControlAIML/DeepSeek-R1-Qwen2.5-1.5b-SFT-R1-JSON-Unstructured-To-Structured",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "deepseek-r1-qwen2.5-1.5b-sft-r1-json-unstructured-to-structured",
+      "name": "DeepSeek-R1-Qwen2.5-1.5b-SFT-R1-JSON-Unstructured-To-Structured",
+      "publisher": "MasterControlAIML",
+      "source": "https://huggingface.co/tensorblock/DeepSeek-R1-Qwen2.5-1.5b-SFT-R1-JSON-Unstructured-To-Structured-GGUF",
+      "revision": "c6c967395827d231e2f33cfb6b79e3ed1883c43a",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q3_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 824178912,
+        "sha256": "a9bc6a2d5dd33d5198707bb782ee2abe49b77ceb7ba5e66e1566144135f7a474",
+        "url": "https://huggingface.co/tensorblock/DeepSeek-R1-Qwen2.5-1.5b-SFT-R1-JSON-Unstructured-To-Structured-GGUF/resolve/c6c967395827d231e2f33cfb6b79e3ed1883c43a/DeepSeek-R1-Qwen2.5-1.5b-SFT-R1-JSON-Unstructured-To-Structured-Q3_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Specialist",
+    "upstream": "MasterControlAIML/DeepSeek-R1-Strategy-Qwen-2.5-1.5b-Unstructured-To-Structured",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "deepseek-r1-strategy-qwen-2.5-1.5b-unstructured-to-structured",
+      "name": "DeepSeek-R1-Strategy-Qwen-2.5-1.5b-Unstructured-To-Structured",
+      "publisher": "MasterControlAIML",
+      "source": "https://huggingface.co/tensorblock/DeepSeek-R1-Strategy-Qwen-2.5-1.5b-Unstructured-To-Structured-GGUF",
+      "revision": "f362058ae79c2298527a22afaaf95cda18c5d5f4",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q3_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 824178912,
+        "sha256": "4860d46aab2d35ddb4c12b2a568f4148ce99f1dae127b9ae90a1f1eb1f59e570",
+        "url": "https://huggingface.co/tensorblock/DeepSeek-R1-Strategy-Qwen-2.5-1.5b-Unstructured-To-Structured-GGUF/resolve/f362058ae79c2298527a22afaaf95cda18c5d5f4/DeepSeek-R1-Strategy-Qwen-2.5-1.5b-Unstructured-To-Structured-Q3_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Coding",
+    "upstream": "Kortix/FastApply-1.5B-v1.0",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "fastapply-1.5b-v1.0",
+      "name": "FastApply-1.5B-v1.0",
+      "publisher": "Kortix",
+      "source": "https://huggingface.co/tensorblock/FastApply-1.5B-v1.0-GGUF",
+      "revision": "e83f545868482db639bdfff849100449a2ad0720",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q3_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 824176960,
+        "sha256": "d0b11249812d989d8bf88f7aad0613127e0063cf74ef26bb9f927d8158e8d5c7",
+        "url": "https://huggingface.co/tensorblock/FastApply-1.5B-v1.0-GGUF/resolve/e83f545868482db639bdfff849100449a2ad0720/FastApply-1.5B-v1.0-Q3_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "google/gemma-2-2b-it",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "gemma-2-2b-it",
+      "name": "gemma-2-2b-it",
+      "publisher": "google",
+      "source": "https://huggingface.co/bartowski/gemma-2-2b-it-GGUF",
+      "revision": "855f67caed130e1befc571b52bd181be2e858883",
+      "architecture": "gemma2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "gemma",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "gemma",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 1708582752,
+        "sha256": "e0aee85060f168f0f2d8473d7ea41ce2f3230c1bc1374847505ea599288a7787",
+        "url": "https://huggingface.co/bartowski/gemma-2-2b-it-GGUF/resolve/855f67caed130e1befc571b52bd181be2e858883/gemma-2-2b-it-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Multilingual",
+    "upstream": "anakin87/gemma-2-2b-neogenesis-ita",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "gemma-2-2b-neogenesis-ita",
+      "name": "gemma-2-2b-neogenesis-ita",
+      "publisher": "anakin87",
+      "source": "https://huggingface.co/tensorblock/gemma-2-2b-neogenesis-ita-GGUF",
+      "revision": "fd12e8688dc2d501528c19f904b1a3d9c7c769e5",
+      "architecture": "gemma2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "gemma",
+      "quantization": "Q3_K_M",
+      "chatTemplate": "gemma",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 1461669376,
+        "sha256": "0517a7477fd6ae5d1d46f4d2240d9f1b1eae59cc86f7b530721c4d53921f27a7",
+        "url": "https://huggingface.co/tensorblock/gemma-2-2b-neogenesis-ita-GGUF/resolve/fd12e8688dc2d501528c19f904b1a3d9c7c769e5/gemma-2-2b-neogenesis-ita-Q3_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "google/gemma-3-1b-it",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "gemma-3-1b-it",
+      "name": "gemma-3-1b-it",
+      "publisher": "google",
+      "source": "https://huggingface.co/ggml-org/gemma-3-1b-it-GGUF",
+      "revision": "f9c28bcd85737ffc5aef028638d3341d49869c27",
+      "architecture": "gemma3",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "gemma",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "gemma",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 806058240,
+        "sha256": "8ccc5cd1f1b3602548715ae25a66ed73fd5dc68a210412eea643eb20eb75a135",
+        "url": "https://huggingface.co/ggml-org/gemma-3-1b-it-GGUF/resolve/f9c28bcd85737ffc5aef028638d3341d49869c27/gemma-3-1b-it-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "google/gemma-3-270m-it",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "gemma-3-270m-it",
+      "name": "gemma-3-270m-it",
+      "publisher": "google",
+      "source": "https://huggingface.co/unsloth/gemma-3-270m-it-GGUF",
+      "revision": "c90975dbd40c0c7b275fefaae758c3415c906238",
+      "architecture": "gemma3",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "gemma",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "gemma",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 253115424,
+        "sha256": "b1baabd6b729e4041822220d3e648e00d99cac5df86b10dffb77bcccf0688e39",
+        "url": "https://huggingface.co/unsloth/gemma-3-270m-it-GGUF/resolve/c90975dbd40c0c7b275fefaae758c3415c906238/gemma-3-270m-it-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "google/gemma-3-4b-it",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "gemma-3-4b-it",
+      "name": "gemma-3-4b-it",
+      "publisher": "google",
+      "source": "https://huggingface.co/unsloth/gemma-3-4b-it-GGUF",
+      "revision": "5a3566e716d80f709ed7b79817eaf7733d2a1fce",
+      "architecture": "gemma3",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "gemma",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "gemma",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 2489894016,
+        "sha256": "04a43a22e8d2003deda5acc262f68ec1005fa76c735a9962a8c77042a74a7d19",
+        "url": "https://huggingface.co/unsloth/gemma-3-4b-it-GGUF/resolve/5a3566e716d80f709ed7b79817eaf7733d2a1fce/gemma-3-4b-it-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Reasoning",
+    "upstream": "Tesslate/Gradience-T1-3B-preview",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "gradience-t1-3b-preview",
+      "name": "Gradience-T1-3B-preview",
+      "publisher": "Tesslate",
+      "source": "https://huggingface.co/tensorblock/Tesslate_Gradience-T1-3B-preview-GGUF",
+      "revision": "fbf170a8f2bb76b228d168909f5a8f693612648f",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q3_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 1590475744,
+        "sha256": "737aa7ed18042130c60251d8c8285116b855681d578d3cf259c18ff46b13df5e",
+        "url": "https://huggingface.co/tensorblock/Tesslate_Gradience-T1-3B-preview-GGUF/resolve/fbf170a8f2bb76b228d168909f5a8f693612648f/Gradience-T1-3B-preview-Q3_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "M4-ai/Hercules-5.0-Qwen2-1.5B",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "hercules-5.0-qwen2-1.5b",
+      "name": "Hercules-5.0-Qwen2-1.5B",
+      "publisher": "M4-ai",
+      "source": "https://huggingface.co/QuantFactory/Hercules-5.0-Qwen2-1.5B-GGUF",
+      "revision": "47323ba5943252e6933ea2e25bcaf622f8c045b3",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 986045536,
+        "sha256": "099560de9a34897c8cff2469493713d4aa5756dd3b14274370ca25468eca4594",
+        "url": "https://huggingface.co/QuantFactory/Hercules-5.0-Qwen2-1.5B-GGUF/resolve/47323ba5943252e6933ea2e25bcaf622f8c045b3/Hercules-5.0-Qwen2-1.5B.Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "NousResearch/Hermes-3-Llama-3.2-3B",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "hermes-3-llama-3.2-3b",
+      "name": "Hermes-3-Llama-3.2-3B",
+      "publisher": "NousResearch",
+      "source": "https://huggingface.co/bartowski/Hermes-3-Llama-3.2-3B-GGUF",
+      "revision": "aa0b91e1dd59f2fb0d9bf8cda7e167b86b8655a2",
+      "architecture": "llama",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "llama3",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 2019374176,
+        "sha256": "2e220a14ba4328fee38cf36c2c068261560f999fadb5725ce5c6d977cb5126b5",
+        "url": "https://huggingface.co/bartowski/Hermes-3-Llama-3.2-3B-GGUF/resolve/aa0b91e1dd59f2fb0d9bf8cda7e167b86b8655a2/Hermes-3-Llama-3.2-3B-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Specialist",
+    "upstream": "Menlo/Jan-nano",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "jan-nano",
+      "name": "Jan-nano",
+      "publisher": "Menlo",
+      "source": "https://huggingface.co/unsloth/Jan-nano-GGUF",
+      "revision": "58c721d228389c5256c8c18d562153fb177b8789",
+      "architecture": "qwen3",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 2497280896,
+        "sha256": "5dcd9c20e8d5b2ae444e2cf747bd2ad968970095e017515927b4377159f0449d",
+        "url": "https://huggingface.co/unsloth/Jan-nano-GGUF/resolve/58c721d228389c5256c8c18d562153fb177b8789/Jan-nano-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Specialist",
+    "upstream": "Menlo/Jan-nano-128k",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "jan-nano-128k",
+      "name": "Jan-nano-128k",
+      "publisher": "Menlo",
+      "source": "https://huggingface.co/unsloth/Jan-nano-128k-GGUF",
+      "revision": "f9b6ebb8dfec211cc06789c2718c1623fd82eaab",
+      "architecture": "qwen3",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 2497281152,
+        "sha256": "78ed675e0062e6eef86ddb3e91f021dca3691c924151bc2bc5e01e8e6484c125",
+        "url": "https://huggingface.co/unsloth/Jan-nano-128k-GGUF/resolve/f9b6ebb8dfec211cc06789c2718c1623fd82eaab/Jan-nano-128k-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "janhq/Jan-v3-4B-base-instruct",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "jan-v3-4b-base-instruct",
+      "name": "Jan-v3-4B-base-instruct",
+      "publisher": "janhq",
+      "source": "https://huggingface.co/bartowski/janhq_Jan-v3-4B-base-instruct-GGUF",
+      "revision": "c238a87c98789d6d4d0ad69617574196d557b0c9",
+      "architecture": "qwen3",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 2716067520,
+        "sha256": "fc7e7196e7bdf196b630b3acbe4be4cdd8559e360ca337758a3e83f76981a453",
+        "url": "https://huggingface.co/bartowski/janhq_Jan-v3-4B-base-instruct-GGUF/resolve/c238a87c98789d6d4d0ad69617574196d557b0c9/janhq_Jan-v3-4B-base-instruct-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Multilingual",
+    "upstream": "kakaocorp/kanana-1.5-2.1b-instruct-2505",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "kanana-1.5-2.1b-instruct-2505",
+      "name": "kanana-1.5-2.1b-instruct-2505",
+      "publisher": "kakaocorp",
+      "source": "https://huggingface.co/tensorblock/kakaocorp_kanana-1.5-2.1b-instruct-2505-GGUF",
+      "revision": "5ac0a0997ecec6c74a171daeccca1e3e0e8af8c5",
+      "architecture": "llama",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q3_K_M",
+      "chatTemplate": "llama3",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 1246236768,
+        "sha256": "1c349b699dc46b886f9f45ee8fe74fc2545ec7019a9486808272ea14ff7f89ec",
+        "url": "https://huggingface.co/tensorblock/kakaocorp_kanana-1.5-2.1b-instruct-2505-GGUF/resolve/5ac0a0997ecec6c74a171daeccca1e3e0e8af8c5/kanana-1.5-2.1b-instruct-2505-Q3_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Multilingual",
+    "upstream": "LenguajeNaturalAI/leniachat-qwen2-1.5B-v0",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "leniachat-qwen2-1.5b-v0",
+      "name": "leniachat-qwen2-1.5B-v0",
+      "publisher": "LenguajeNaturalAI",
+      "source": "https://huggingface.co/tensorblock/leniachat-qwen2-1.5B-v0-GGUF",
+      "revision": "b8864d5f9f71f496c1ab50052197fce573eb3ec6",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q3_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 823804448,
+        "sha256": "f20888ace5ec437e7ffa4ae5104f1cfe91fc92d08a38354423c3cd63996742b5",
+        "url": "https://huggingface.co/tensorblock/leniachat-qwen2-1.5B-v0-GGUF/resolve/b8864d5f9f71f496c1ab50052197fce573eb3ec6/leniachat-qwen2-1.5B-v0-Q3_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "LiquidAI/LFM2-1.2B",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "lfm2-1.2b",
+      "name": "LFM2-1.2B",
+      "publisher": "LiquidAI",
+      "source": "https://huggingface.co/LiquidAI/LFM2-1.2B-GGUF",
+      "revision": "5399e76c648f4eb8c053feb1ab747277dea5bf8b",
+      "architecture": "lfm2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "lfm1.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 730893248,
+        "sha256": "55175400e3f509a9616227afeffd58d87e80b9f628a5d3d54ada884d85221fed",
+        "url": "https://huggingface.co/LiquidAI/LFM2-1.2B-GGUF/resolve/5399e76c648f4eb8c053feb1ab747277dea5bf8b/LFM2-1.2B-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Specialist",
+    "upstream": "LiquidAI/LFM2-1.2B-Extract",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "lfm2-1.2b-extract",
+      "name": "LFM2-1.2B-Extract",
+      "publisher": "LiquidAI",
+      "source": "https://huggingface.co/LiquidAI/LFM2-1.2B-Extract-GGUF",
+      "revision": "ef65f6005f6a4de8a8e7a60279242b1c96be229a",
+      "architecture": "lfm2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "lfm1.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 730894048,
+        "sha256": "09b60b507ee7d1698b2b4dfce184c75083d7790c7701910ed60afa2801024702",
+        "url": "https://huggingface.co/LiquidAI/LFM2-1.2B-Extract-GGUF/resolve/ef65f6005f6a4de8a8e7a60279242b1c96be229a/LFM2-1.2B-Extract-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Specialist",
+    "upstream": "LiquidAI/LFM2-1.2B-RAG",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "lfm2-1.2b-rag",
+      "name": "LFM2-1.2B-RAG",
+      "publisher": "LiquidAI",
+      "source": "https://huggingface.co/LiquidAI/LFM2-1.2B-RAG-GGUF",
+      "revision": "d8628e893f593f5649ef4f06f76fddaa5bacaa0d",
+      "architecture": "lfm2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "lfm1.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 730894048,
+        "sha256": "5e4d123cd76dd38a1b55f86a5e1f5fa579e452ff89fa636709edbecd3513db0a",
+        "url": "https://huggingface.co/LiquidAI/LFM2-1.2B-RAG-GGUF/resolve/d8628e893f593f5649ef4f06f76fddaa5bacaa0d/LFM2-1.2B-RAG-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Specialist",
+    "upstream": "LiquidAI/LFM2-1.2B-Tool",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "lfm2-1.2b-tool",
+      "name": "LFM2-1.2B-Tool",
+      "publisher": "LiquidAI",
+      "source": "https://huggingface.co/LiquidAI/LFM2-1.2B-Tool-GGUF",
+      "revision": "e7ec4149433c75d4bb53a0742ee1ebde7fcbd183",
+      "architecture": "lfm2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "lfm1.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 730894048,
+        "sha256": "3a942f51f9f3088c0b502b61ee49480a3d8c54de369f9c53ee5668419caf67a7",
+        "url": "https://huggingface.co/LiquidAI/LFM2-1.2B-Tool-GGUF/resolve/e7ec4149433c75d4bb53a0742ee1ebde7fcbd183/LFM2-1.2B-Tool-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "LiquidAI/LFM2-2.6B",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "lfm2-2.6b",
+      "name": "LFM2-2.6B",
+      "publisher": "LiquidAI",
+      "source": "https://huggingface.co/LiquidAI/LFM2-2.6B-GGUF",
+      "revision": "a759abdc5955d4ca97763e5cb7ff3940589ba898",
+      "architecture": "lfm2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "lfm1.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 1563668704,
+        "sha256": "384bc877b6c37064982f96885bef69e4475919f5969218ed4e3b9399ae0340df",
+        "url": "https://huggingface.co/LiquidAI/LFM2-2.6B-GGUF/resolve/a759abdc5955d4ca97763e5cb7ff3940589ba898/LFM2-2.6B-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "LiquidAI/LFM2-350M",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "lfm2-350m",
+      "name": "LFM2-350M",
+      "publisher": "LiquidAI",
+      "source": "https://huggingface.co/LiquidAI/LFM2-350M-GGUF",
+      "revision": "8fdc9d526b7ed346b19257551b05816c7912ecc2",
+      "architecture": "lfm2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "lfm1.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 229309376,
+        "sha256": "a4d000c7064bd3b2e42c6845836286a899a4e79cf1791da1a6797b58d575957d",
+        "url": "https://huggingface.co/LiquidAI/LFM2-350M-GGUF/resolve/8fdc9d526b7ed346b19257551b05816c7912ecc2/LFM2-350M-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Specialist",
+    "upstream": "LiquidAI/LFM2-350M-Extract",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "lfm2-350m-extract",
+      "name": "LFM2-350M-Extract",
+      "publisher": "LiquidAI",
+      "source": "https://huggingface.co/LiquidAI/LFM2-350M-Extract-GGUF",
+      "revision": "b8f758b9ff37b0cad9bedfc5223cb71e31aebe9c",
+      "architecture": "lfm2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "lfm1.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 229310080,
+        "sha256": "687a31c3e7864647aa181e1feb156e4e5da33978c174d7dbf0d289f6014a5621",
+        "url": "https://huggingface.co/LiquidAI/LFM2-350M-Extract-GGUF/resolve/b8f758b9ff37b0cad9bedfc5223cb71e31aebe9c/LFM2-350M-Extract-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Reasoning",
+    "upstream": "LiquidAI/LFM2-350M-Math",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "lfm2-350m-math",
+      "name": "LFM2-350M-Math",
+      "publisher": "LiquidAI",
+      "source": "https://huggingface.co/LiquidAI/LFM2-350M-Math-GGUF",
+      "revision": "d6cf6532a36e191072862ebf753fe4cc19edc861",
+      "architecture": "lfm2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "lfm1.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 229310176,
+        "sha256": "3af1a1e75d43a8c9bfc3455de23be356d08e6948e841c96e4f07715f16c4120e",
+        "url": "https://huggingface.co/LiquidAI/LFM2-350M-Math-GGUF/resolve/d6cf6532a36e191072862ebf753fe4cc19edc861/LFM2-350M-Math-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "LiquidAI/LFM2-700M",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "lfm2-700m",
+      "name": "LFM2-700M",
+      "publisher": "LiquidAI",
+      "source": "https://huggingface.co/LiquidAI/LFM2-700M-GGUF",
+      "revision": "fd39e80d7a5ac61494ffff577e61bbbfddbd0d02",
+      "architecture": "lfm2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "lfm1.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 468624320,
+        "sha256": "684e8406dc13321452b3f6aeca432776e2a6a7e1ad6c23f7887b8fe3efbe2efa",
+        "url": "https://huggingface.co/LiquidAI/LFM2-700M-GGUF/resolve/fd39e80d7a5ac61494ffff577e61bbbfddbd0d02/LFM2-700M-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "LiquidAI/LFM2.5-1.2B-Instruct",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "lfm2.5-1.2b-instruct",
+      "name": "LFM2.5-1.2B-Instruct",
+      "publisher": "LiquidAI",
+      "source": "https://huggingface.co/LiquidAI/LFM2.5-1.2B-Instruct-GGUF",
+      "revision": "8ed288026e23958ad9dfa92d53ed773a8eee7125",
+      "architecture": "lfm2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "lfm1.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 730895168,
+        "sha256": "b1b3de114215d9507409a662a501a631095a479a419584e8a2ded6304b19b4f5",
+        "url": "https://huggingface.co/LiquidAI/LFM2.5-1.2B-Instruct-GGUF/resolve/8ed288026e23958ad9dfa92d53ed773a8eee7125/LFM2.5-1.2B-Instruct-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Multilingual",
+    "upstream": "LiquidAI/LFM2.5-1.2B-JP",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "lfm2.5-1.2b-jp",
+      "name": "LFM2.5-1.2B-JP",
+      "publisher": "LiquidAI",
+      "source": "https://huggingface.co/LiquidAI/LFM2.5-1.2B-JP-GGUF",
+      "revision": "170ae1cecf0e74b0b25bd704047160fba9f613c6",
+      "architecture": "lfm2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "lfm1.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 730895296,
+        "sha256": "608beed14e975a4edd8932c42ac3e64cf1c97da4ee2c5f2c7b6bfbcdb1a90680",
+        "url": "https://huggingface.co/LiquidAI/LFM2.5-1.2B-JP-GGUF/resolve/170ae1cecf0e74b0b25bd704047160fba9f613c6/LFM2.5-1.2B-JP-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Multilingual",
+    "upstream": "LiquidAI/LFM2.5-1.2B-JP-202606",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "lfm2.5-1.2b-jp-202606",
+      "name": "LFM2.5-1.2B-JP-202606",
+      "publisher": "LiquidAI",
+      "source": "https://huggingface.co/LiquidAI/LFM2.5-1.2B-JP-202606-GGUF",
+      "revision": "448ba3f7d408c2f5c32cec8038612f7c1ed9f054",
+      "architecture": "lfm2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "lfm1.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 730894624,
+        "sha256": "23d4d4060cb06463563f6e8644bbbc7d1cb0bfe4cf21d5edf3ccc6f515fd44bb",
+        "url": "https://huggingface.co/LiquidAI/LFM2.5-1.2B-JP-202606-GGUF/resolve/448ba3f7d408c2f5c32cec8038612f7c1ed9f054/LFM2.5-1.2B-JP-202606-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Reasoning",
+    "upstream": "LiquidAI/LFM2.5-1.2B-Thinking",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "lfm2.5-1.2b-thinking",
+      "name": "LFM2.5-1.2B-Thinking",
+      "publisher": "LiquidAI",
+      "source": "https://huggingface.co/LiquidAI/LFM2.5-1.2B-Thinking-GGUF",
+      "revision": "b71945805f7d4d87dabd73e26098d44bcad6c35f",
+      "architecture": "lfm2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "lfm1.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 730899072,
+        "sha256": "4a1e1824f71091f368137b6966094461019f6af3a5aadd96033bee59fc9eaeea",
+        "url": "https://huggingface.co/LiquidAI/LFM2.5-1.2B-Thinking-GGUF/resolve/b71945805f7d4d87dabd73e26098d44bcad6c35f/LFM2.5-1.2B-Thinking-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "LiquidAI/LFM2.5-2.6B",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "lfm2.5-2.6b",
+      "name": "LFM2.5-2.6B",
+      "publisher": "LiquidAI",
+      "source": "https://huggingface.co/LiquidAI/LFM2.5-2.6B-GGUF",
+      "revision": "e7caca5d835a3901a8e0d63e94009429bafafdfc",
+      "architecture": "lfm2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "lfm1.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 1674455040,
+        "sha256": "02a8b7e17487d326e46d68ce0ba24211e1b80a14c4cd0597fa73c1cd697f52ed",
+        "url": "https://huggingface.co/LiquidAI/LFM2.5-2.6B-GGUF/resolve/e7caca5d835a3901a8e0d63e94009429bafafdfc/LFM2.5-2.6B-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "LiquidAI/LFM2.5-230M",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "lfm2.5-230m",
+      "name": "LFM2.5-230M",
+      "publisher": "LiquidAI",
+      "source": "https://huggingface.co/LiquidAI/LFM2.5-230M-GGUF",
+      "revision": "03502067c64ce32ac4fe87b0cec0310a1a13d3e9",
+      "architecture": "lfm2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "lfm1.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 153406304,
+        "sha256": "7bbd90384d3deffe4c646ec9643b212802d32d4ce417c90a1ec9282100650062",
+        "url": "https://huggingface.co/LiquidAI/LFM2.5-230M-GGUF/resolve/03502067c64ce32ac4fe87b0cec0310a1a13d3e9/LFM2.5-230M-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "LiquidAI/LFM2.5-350M",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "lfm2.5-350m",
+      "name": "LFM2.5-350M",
+      "publisher": "LiquidAI",
+      "source": "https://huggingface.co/LiquidAI/LFM2.5-350M-GGUF",
+      "revision": "657e078c94084481950a2d555a941481f715536b",
+      "architecture": "lfm2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "lfm1.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 229312224,
+        "sha256": "7e6f72643caafc9a68256686638c4d7916f2cec76d1df478d4c3ddcd95a6aed4",
+        "url": "https://huggingface.co/LiquidAI/LFM2.5-350M-GGUF/resolve/657e078c94084481950a2d555a941481f715536b/LFM2.5-350M-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "Felladrin/Llama-160M-Chat-v1",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "llama-160m-chat-v1",
+      "name": "Llama-160M-Chat-v1",
+      "publisher": "Felladrin",
+      "source": "https://huggingface.co/tensorblock/Llama-160M-Chat-v1-GGUF",
+      "revision": "628a60e4383e231a32660515da1915b79ddda0b6",
+      "architecture": "llama",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q3_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 85976480,
+        "sha256": "28dfcfe05e6930e9f5ba0a36d32ddf515df44861e98d6770e2babc85c04e9e89",
+        "url": "https://huggingface.co/tensorblock/Llama-160M-Chat-v1-GGUF/resolve/628a60e4383e231a32660515da1915b79ddda0b6/Llama-160M-Chat-v1-Q3_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "meta-llama/Llama-3.2-1B-Instruct",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "llama-3.2-1b-instruct",
+      "name": "Llama-3.2-1B-Instruct",
+      "publisher": "meta-llama",
+      "source": "https://huggingface.co/bartowski/Llama-3.2-1B-Instruct-GGUF",
+      "revision": "067b946cf014b7c697f3654f621d577a3e3afd1c",
+      "architecture": "llama",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "llama3.2",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "llama3",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 807694464,
+        "sha256": "6f85a640a97cf2bf5b8e764087b1e83da0fdb51d7c9fab7d0fece9385611df83",
+        "url": "https://huggingface.co/bartowski/Llama-3.2-1B-Instruct-GGUF/resolve/067b946cf014b7c697f3654f621d577a3e3afd1c/Llama-3.2-1B-Instruct-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "meta-llama/Llama-3.2-3B-Instruct",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "llama-3.2-3b-instruct",
+      "name": "Llama-3.2-3B-Instruct",
+      "publisher": "meta-llama",
+      "source": "https://huggingface.co/bartowski/Llama-3.2-3B-Instruct-GGUF",
+      "revision": "5ab33fa94d1d04e903623ae72c95d1696f09f9e8",
+      "architecture": "llama",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "llama3.2",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "llama3",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 2019377696,
+        "sha256": "6c1a2b41161032677be168d354123594c0e6e67d2b9227c84f296ad037c728ff",
+        "url": "https://huggingface.co/bartowski/Llama-3.2-3B-Instruct-GGUF/resolve/5ab33fa94d1d04e903623ae72c95d1696f09f9e8/Llama-3.2-3B-Instruct-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Multilingual",
+    "upstream": "Bllossom/llama-3.2-Korean-Bllossom-3B",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "llama-3.2-korean-bllossom-3b",
+      "name": "llama-3.2-Korean-Bllossom-3B",
+      "publisher": "Bllossom",
+      "source": "https://huggingface.co/second-state/llama-3.2-Korean-Bllossom-3B-GGUF",
+      "revision": "20072ecf6772ff27dce757b07fc0018c80ea01f7",
+      "architecture": "llama",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "llama3.2",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "llama3",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 2019377664,
+        "sha256": "5180167efd003e477874e7b8e8cef8b24d2226cdec22b03422a0139687b8a773",
+        "url": "https://huggingface.co/second-state/llama-3.2-Korean-Bllossom-3B-GGUF/resolve/20072ecf6772ff27dce757b07fc0018c80ea01f7/llama-3.2-Korean-Bllossom-3B-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Multilingual",
+    "upstream": "CarrotAI/Llama-3.2-Rabbit-Ko-1B-Instruct",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "llama-3.2-rabbit-ko-1b-instruct",
+      "name": "Llama-3.2-Rabbit-Ko-1B-Instruct",
+      "publisher": "CarrotAI",
+      "source": "https://huggingface.co/tensorblock/Llama-3.2-Rabbit-Ko-1B-Instruct-GGUF",
+      "revision": "bbcc0e01e208c05d5219d3bcacf4511cb649798c",
+      "architecture": "llama",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "llama3.2",
+      "quantization": "Q3_K_M",
+      "chatTemplate": "llama3",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 690840480,
+        "sha256": "de885cbb1625974fddf68e67b6aee637680f96bdeb02ebc680d490807c638a7d",
+        "url": "https://huggingface.co/tensorblock/Llama-3.2-Rabbit-Ko-1B-Instruct-GGUF/resolve/bbcc0e01e208c05d5219d3bcacf4511cb649798c/Llama-3.2-Rabbit-Ko-1B-Instruct-Q3_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Multilingual",
+    "upstream": "scb10x/llama3.2-typhoon2-3b-instruct",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "llama3.2-typhoon2-3b-instruct",
+      "name": "llama3.2-typhoon2-3b-instruct",
+      "publisher": "scb10x",
+      "source": "https://huggingface.co/tensorblock/llama3.2-typhoon2-3b-instruct-GGUF",
+      "revision": "1fcf3022f5b8447be15af39254e185be32a09512",
+      "architecture": "llama",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "llama3.2",
+      "quantization": "Q3_K_M",
+      "chatTemplate": "llama3",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 1687157472,
+        "sha256": "540c23284ea55767f0dd4c8f3814a2cfffe1787b0c56e5eb1c9b194dacdc885a",
+        "url": "https://huggingface.co/tensorblock/llama3.2-typhoon2-3b-instruct-GGUF/resolve/1fcf3022f5b8447be15af39254e185be32a09512/llama3.2-typhoon2-3b-instruct-Q3_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Reasoning",
+    "upstream": "scb10x/llama3.2-typhoon2-t1-3b-research-preview",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "llama3.2-typhoon2-t1-3b-research-preview",
+      "name": "llama3.2-typhoon2-t1-3b-research-preview",
+      "publisher": "scb10x",
+      "source": "https://huggingface.co/tensorblock/llama3.2-typhoon2-t1-3b-research-preview-GGUF",
+      "revision": "fe5d4dc7d5b2d62f7cd97ccdfcc821ce5445daef",
+      "architecture": "llama",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "llama3.2",
+      "quantization": "Q3_K_M",
+      "chatTemplate": "llama3",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 1687158176,
+        "sha256": "0603409a40f6c895da2ac6b5af68703479a253cd01b92ebf59f144aa4eb29f7c",
+        "url": "https://huggingface.co/tensorblock/llama3.2-typhoon2-t1-3b-research-preview-GGUF/resolve/fe5d4dc7d5b2d62f7cd97ccdfcc821ce5445daef/llama3.2-typhoon2-t1-3b-research-preview-Q3_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "meta-llama/Meta-Llama-3.1-8B-Instruct",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "meta-llama-3.1-8b-instruct",
+      "name": "Meta-Llama-3.1-8B-Instruct",
+      "publisher": "meta-llama",
+      "source": "https://huggingface.co/bartowski/Meta-Llama-3.1-8B-Instruct-GGUF",
+      "revision": "bf5b95e96dac0462e2a09145ec66cae9a3f12067",
+      "architecture": "llama",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "llama3.1",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "llama3",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 4920739232,
+        "sha256": "7b064f5842bf9532c91456deda288a1b672397a54fa729aa665952863033557c",
+        "url": "https://huggingface.co/bartowski/Meta-Llama-3.1-8B-Instruct-GGUF/resolve/bf5b95e96dac0462e2a09145ec66cae9a3f12067/Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Reasoning",
+    "upstream": "Nanbeige/Nanbeige4-3B-Thinking-2511",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "nanbeige4-3b-thinking-2511",
+      "name": "Nanbeige4-3B-Thinking-2511",
+      "publisher": "Nanbeige",
+      "source": "https://huggingface.co/bartowski/Nanbeige_Nanbeige4-3B-Thinking-2511-GGUF",
+      "revision": "16bb1fbc22aca1d48574567145ffa8094646173a",
+      "architecture": "llama",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 2443112896,
+        "sha256": "4a32fe5ce083680a4be55ff8a17d925fcfe8d9adc0064fae7723dcb412f20a25",
+        "url": "https://huggingface.co/bartowski/Nanbeige_Nanbeige4-3B-Thinking-2511-GGUF/resolve/16bb1fbc22aca1d48574567145ffa8094646173a/Nanbeige_Nanbeige4-3B-Thinking-2511-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Coding",
+    "upstream": "Navaneeth123456789/NavCoder-4B",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "navcoder-4b",
+      "name": "NavCoder-4B",
+      "publisher": "Navaneeth123456789",
+      "source": "https://huggingface.co/bartowski/Navaneeth123456789_NavCoder-4B-GGUF",
+      "revision": "9b54262da13ed147b975e0cdaab9622866d10132",
+      "architecture": "qwen3",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 2594498464,
+        "sha256": "7e049bbdd05ac4fa0903972813e35df5c335b093f487cec08a050a08f98dbcd2",
+        "url": "https://huggingface.co/bartowski/Navaneeth123456789_NavCoder-4B-GGUF/resolve/9b54262da13ed147b975e0cdaab9622866d10132/Navaneeth123456789_NavCoder-4B-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Multilingual",
+    "upstream": "MBZUAI-Paris/Nile-Chat-4B",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "nile-chat-4b",
+      "name": "Nile-Chat-4B",
+      "publisher": "MBZUAI-Paris",
+      "source": "https://huggingface.co/tensorblock/MBZUAI-Paris_Nile-Chat-4B-GGUF",
+      "revision": "006c4957e7b2ebd40c1a97e413804f4c52c39d5d",
+      "architecture": "gemma3",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "gemma",
+      "quantization": "Q3_K_M",
+      "chatTemplate": "gemma",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 2098460096,
+        "sha256": "194cafa8a556d703567d35a177e1b2cb3edf60fc64081135434408b7c6040082",
+        "url": "https://huggingface.co/tensorblock/MBZUAI-Paris_Nile-Chat-4B-GGUF/resolve/006c4957e7b2ebd40c1a97e413804f4c52c39d5d/Nile-Chat-4B-Q3_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Specialist",
+    "upstream": "numind/NuExtract-tiny",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "nuextract-tiny",
+      "name": "NuExtract-tiny",
+      "publisher": "numind",
+      "source": "https://huggingface.co/tensorblock/NuExtract-tiny-GGUF",
+      "revision": "830bfee3d6c40cac1e6b368ce23cf0283a670e60",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "mit",
+      "quantization": "Q3_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 283030944,
+        "sha256": "b9a7df1f903b91f241e928807a12324257c75aa7f7297518c593f974f066967e",
+        "url": "https://huggingface.co/tensorblock/NuExtract-tiny-GGUF/resolve/830bfee3d6c40cac1e6b368ce23cf0283a670e60/NuExtract-tiny-Q3_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Specialist",
+    "upstream": "numind/NuExtract-v1.5",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "nuextract-v1.5",
+      "name": "NuExtract-v1.5",
+      "publisher": "numind",
+      "source": "https://huggingface.co/lmstudio-community/NuExtract-v1.5-GGUF",
+      "revision": "20c7e872391a99e32a276ce87ef8fe6321fad114",
+      "architecture": "phi3",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "mit",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "phi3",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 2393232544,
+        "sha256": "ae7fc25d5f82ca0d87a797f373a0b59a9bbe09ecbe697ee1618069b76fed00ba",
+        "url": "https://huggingface.co/lmstudio-community/NuExtract-v1.5-GGUF/resolve/20c7e872391a99e32a276ce87ef8fe6321fad114/NuExtract-v1.5-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Multilingual",
+    "upstream": "kalisai/Nusantara-0.8b-Indo-Chat",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "nusantara-0.8b-indo-chat",
+      "name": "Nusantara-0.8b-Indo-Chat",
+      "publisher": "kalisai",
+      "source": "https://huggingface.co/tensorblock/Nusantara-0.8b-Indo-Chat-GGUF",
+      "revision": "54a57314a88823b4de3d6b3b36e824bc717cc1c5",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q3_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 449475776,
+        "sha256": "098291f70ae6a5796522b330b36b324dc7fce8b77c1aa935fa3264df3e792dad",
+        "url": "https://huggingface.co/tensorblock/Nusantara-0.8b-Indo-Chat-GGUF/resolve/54a57314a88823b4de3d6b3b36e824bc717cc1c5/Nusantara-0.8b-Indo-Chat-Q3_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Coding",
+    "upstream": "all-hands/openhands-lm-1.5b-v0.1",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "openhands-lm-1.5b-v0.1",
+      "name": "openhands-lm-1.5b-v0.1",
+      "publisher": "all-hands",
+      "source": "https://huggingface.co/lmstudio-community/openhands-lm-1.5b-v0.1-GGUF",
+      "revision": "a2e60f64c007a92093acc8615ea650f7a7fdfe24",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "mit",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 986048800,
+        "sha256": "ddc5e82e53eb7ba6d9828238b4ea2a815dbbac943ef5edd2bcecdebec4e2156d",
+        "url": "https://huggingface.co/lmstudio-community/openhands-lm-1.5b-v0.1-GGUF/resolve/a2e60f64c007a92093acc8615ea650f7a7fdfe24/openhands-lm-1.5b-v0.1-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Reasoning",
+    "upstream": "nvidia/OpenMath-Nemotron-1.5B",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "openmath-nemotron-1.5b",
+      "name": "OpenMath-Nemotron-1.5B",
+      "publisher": "nvidia",
+      "source": "https://huggingface.co/lmstudio-community/OpenMath-Nemotron-1.5B-GGUF",
+      "revision": "aaf7be3fab0e7c1e73b43fc33548d9a9560d7bf9",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "cc-by-4.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 986046688,
+        "sha256": "1c767dbbabce8ba2edf7109fdce25bfc4e36de730c2da18088a0e549c2ad709f",
+        "url": "https://huggingface.co/lmstudio-community/OpenMath-Nemotron-1.5B-GGUF/resolve/aaf7be3fab0e7c1e73b43fc33548d9a9560d7bf9/OpenMath-Nemotron-1.5B-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Reasoning",
+    "upstream": "nvidia/OpenReasoning-Nemotron-1.5B",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "openreasoning-nemotron-1.5b",
+      "name": "OpenReasoning-Nemotron-1.5B",
+      "publisher": "nvidia",
+      "source": "https://huggingface.co/bartowski/nvidia_OpenReasoning-Nemotron-1.5B-GGUF",
+      "revision": "9b6c802caafdc99c2924ddb374c5a5995f0bb2f1",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "cc-by-4.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 986046784,
+        "sha256": "7c39e6fa1f335bec37e51404d104b47de0b80aafeaae534080aa8c2e11c71101",
+        "url": "https://huggingface.co/bartowski/nvidia_OpenReasoning-Nemotron-1.5B-GGUF/resolve/9b6c802caafdc99c2924ddb374c5a5995f0bb2f1/nvidia_OpenReasoning-Nemotron-1.5B-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "microsoft/Phi-3-mini-128k-instruct",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "phi-3-mini-128k-instruct",
+      "name": "Phi-3-mini-128k-instruct",
+      "publisher": "microsoft",
+      "source": "https://huggingface.co/bartowski/Phi-3.1-mini-128k-instruct-GGUF",
+      "revision": "32f6acf8f29d7293ef5a43718796aff2a719e44e",
+      "architecture": "phi3",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "mit",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "phi3",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 2393232640,
+        "sha256": "dde15f8155119acc4cab4ed4cdcfe2d511f713e4b3fc5c96047634dd626f6cc3",
+        "url": "https://huggingface.co/bartowski/Phi-3.1-mini-128k-instruct-GGUF/resolve/32f6acf8f29d7293ef5a43718796aff2a719e44e/Phi-3.1-mini-128k-instruct-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "microsoft/Phi-3-mini-4k-instruct",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "phi-3-mini-4k-instruct",
+      "name": "Phi-3-mini-4k-instruct",
+      "publisher": "microsoft",
+      "source": "https://huggingface.co/bartowski/Phi-3.1-mini-4k-instruct-GGUF",
+      "revision": "66a614ace4d069a12c2f6043f4ea92621c898d4a",
+      "architecture": "phi3",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "mit",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "phi3",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 2393232096,
+        "sha256": "d6d25bf078321bea4a079c727b273cb0b5a2e0b4cf3add0f7a2c8e43075c414f",
+        "url": "https://huggingface.co/bartowski/Phi-3.1-mini-4k-instruct-GGUF/resolve/66a614ace4d069a12c2f6043f4ea92621c898d4a/Phi-3.1-mini-4k-instruct-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "microsoft/Phi-3.5-mini-instruct",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "phi-3.5-mini-instruct",
+      "name": "Phi-3.5-mini-instruct",
+      "publisher": "microsoft",
+      "source": "https://huggingface.co/bartowski/Phi-3.5-mini-instruct-GGUF",
+      "revision": "6d70da17e749a471ccb62ade694486011a75cda3",
+      "architecture": "phi3",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "mit",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "phi3",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 2393232672,
+        "sha256": "e4165e3a71af97f1b4820da61079826d8752a2088e313af0c7d346796c38eff5",
+        "url": "https://huggingface.co/bartowski/Phi-3.5-mini-instruct-GGUF/resolve/6d70da17e749a471ccb62ade694486011a75cda3/Phi-3.5-mini-instruct-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Multilingual",
+    "upstream": "Vikhrmodels/QVikhr-2.5-1.5B-Instruct-r",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "qvikhr-2.5-1.5b-instruct-r",
+      "name": "QVikhr-2.5-1.5B-Instruct-r",
+      "publisher": "Vikhrmodels",
+      "source": "https://huggingface.co/MaziyarPanahi/QVikhr-2.5-1.5B-Instruct-r-GGUF",
+      "revision": "835cc8fda3a0c4fa1c276662558a4370b8cf161f",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q5_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 1124703264,
+        "sha256": "46fbd9bac8f932f65b58987b32e1bcbc14432301eae2e2bca10675c9c9245475",
+        "url": "https://huggingface.co/MaziyarPanahi/QVikhr-2.5-1.5B-Instruct-r-GGUF/resolve/835cc8fda3a0c4fa1c276662558a4370b8cf161f/QVikhr-2.5-1.5B-Instruct-r.Q5_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Multilingual",
+    "upstream": "Vikhrmodels/QVikhr-3-4B-Instruction",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "qvikhr-3-4b-instruction",
+      "name": "QVikhr-3-4B-Instruction",
+      "publisher": "Vikhrmodels",
+      "source": "https://huggingface.co/tensorblock/Vikhrmodels_QVikhr-3-4B-Instruction-GGUF",
+      "revision": "ab7def2a6baebdb6014d16a4de301b29870006cd",
+      "architecture": "qwen3",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q3_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 2075618400,
+        "sha256": "6c04a4777b5d963fbdd7a8c2a0832ede8d981d8798af03a882ccce00de2dc404",
+        "url": "https://huggingface.co/tensorblock/Vikhrmodels_QVikhr-3-4B-Instruction-GGUF/resolve/ab7def2a6baebdb6014d16a4de301b29870006cd/QVikhr-3-4B-Instruction-Q3_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Multilingual",
+    "upstream": "Qwen/Qwen1.5-0.5B-Chat",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "qwen1.5-0.5b-chat",
+      "name": "Qwen1.5-0.5B-Chat",
+      "publisher": "Qwen",
+      "source": "https://huggingface.co/second-state/Qwen1.5-0.5B-Chat-GGUF",
+      "revision": "86fa1a41f552e974346fccbf91920c8449b5d86a",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "tongyi-qianwen-research",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 407155488,
+        "sha256": "5451f76778c30547a9a3aae398e1de68de20364c96af314287c7364f6fd73147",
+        "url": "https://huggingface.co/second-state/Qwen1.5-0.5B-Chat-GGUF/resolve/86fa1a41f552e974346fccbf91920c8449b5d86a/Qwen1.5-0.5B-Chat-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Multilingual",
+    "upstream": "Qwen/Qwen1.5-1.8B-Chat",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "qwen1.5-1.8b-chat",
+      "name": "Qwen1.5-1.8B-Chat",
+      "publisher": "Qwen",
+      "source": "https://huggingface.co/second-state/Qwen1.5-1.8B-Chat-GGUF",
+      "revision": "efbc1cfaa05bd788b72ecdf462e1a90c8eb907a5",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "tongyi-qianwen-research",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 1217752864,
+        "sha256": "2be0bf71a9d0b09eac001e8aea448b86e2f7390238cabceaf3cab6312870a1e6",
+        "url": "https://huggingface.co/second-state/Qwen1.5-1.8B-Chat-GGUF/resolve/efbc1cfaa05bd788b72ecdf462e1a90c8eb907a5/Qwen1.5-1.8B-Chat-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Multilingual",
+    "upstream": "Qwen/Qwen1.5-4B-Chat",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "qwen1.5-4b-chat",
+      "name": "Qwen1.5-4B-Chat",
+      "publisher": "Qwen",
+      "source": "https://huggingface.co/second-state/Qwen1.5-4B-Chat-GGUF",
+      "revision": "f8c3917175472df25dc9e07efcee711c78c83587",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "tongyi-qianwen-research",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 2455115808,
+        "sha256": "4c4900818f8419cf6a071309059275deb8466898f8f16693f955ba5dab52cf67",
+        "url": "https://huggingface.co/second-state/Qwen1.5-4B-Chat-GGUF/resolve/f8c3917175472df25dc9e07efcee711c78c83587/Qwen1.5-4B-Chat-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "Qwen/Qwen2-0.5B-Instruct",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "qwen2-0.5b-instruct",
+      "name": "Qwen2-0.5B-Instruct",
+      "publisher": "Qwen",
+      "source": "https://huggingface.co/Qwen/Qwen2-0.5B-Instruct-GGUF",
+      "revision": "198f08841147e5196a6a69bd0053690fb1fd3857",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 397805248,
+        "sha256": "f0a42bb979ca62b5e61f3bf924ab4b6a40aa091825ee7dcb4039949980ab81a8",
+        "url": "https://huggingface.co/Qwen/Qwen2-0.5B-Instruct-GGUF/resolve/198f08841147e5196a6a69bd0053690fb1fd3857/qwen2-0_5b-instruct-q4_k_m.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "Qwen/Qwen2-1.5B-Instruct",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "qwen2-1.5b-instruct",
+      "name": "Qwen2-1.5B-Instruct",
+      "publisher": "Qwen",
+      "source": "https://huggingface.co/second-state/Qwen2-1.5B-Instruct-GGUF",
+      "revision": "9f0c3a56bf318fb47042a2244c105e5ca3de71cc",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 986045536,
+        "sha256": "5c7a0a246cb52da4cdd289966fd6db7d193361c6e990af20a67de759d30bf48b",
+        "url": "https://huggingface.co/second-state/Qwen2-1.5B-Instruct-GGUF/resolve/9f0c3a56bf318fb47042a2244c105e5ca3de71cc/Qwen2-1.5B-Instruct-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Reasoning",
+    "upstream": "Qwen/Qwen2-Math-1.5B-Instruct",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "qwen2-math-1.5b-instruct",
+      "name": "Qwen2-Math-1.5B-Instruct",
+      "publisher": "Qwen",
+      "source": "https://huggingface.co/second-state/Qwen2-Math-1.5B-Instruct-GGUF",
+      "revision": "6d927e49b0280c031bac7b40c02db3b40cc09c91",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 986045888,
+        "sha256": "d92cac9a0d94e7f4f67b96891e5d9739e752f5342ccd40fb218efcb489b84af5",
+        "url": "https://huggingface.co/second-state/Qwen2-Math-1.5B-Instruct-GGUF/resolve/6d927e49b0280c031bac7b40c02db3b40cc09c91/Qwen2-Math-1.5B-Instruct-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Multilingual",
+    "upstream": "ReDiX/Qwen2.5-0.5B-Instruct-ITA",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "qwen2.5-0.5b-instruct-ita",
+      "name": "Qwen2.5-0.5B-Instruct-ITA",
+      "publisher": "ReDiX",
+      "source": "https://huggingface.co/tensorblock/Qwen2.5-0.5B-Instruct-ITA-GGUF",
+      "revision": "28624db5cce02e5ae0517db553d5b22bf98a94b1",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q3_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 432042784,
+        "sha256": "69ea16a9c005d5047c6902d1d6eae2ad0a0a514e8a97013c091c68aae5121f47",
+        "url": "https://huggingface.co/tensorblock/Qwen2.5-0.5B-Instruct-ITA-GGUF/resolve/28624db5cce02e5ae0517db553d5b22bf98a94b1/Qwen2.5-0.5B-Instruct-ITA-Q3_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "Qwen/Qwen2.5-0.5B-Instruct",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "qwen2.5-0.5b-instruct:q4_k_m",
+      "name": "Qwen2.5 0.5B Instruct",
+      "publisher": "Qwen",
+      "source": "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF",
+      "revision": "9217f5db79a29953eb74d5343926648285ec7e67",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "Apache-2.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 491400032,
+        "sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+        "url": "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/9217f5db79a29953eb74d5343926648285ec7e67/qwen2.5-0.5b-instruct-q4_k_m.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "Qwen/Qwen2.5-1.5B-Instruct",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "qwen2.5-1.5b-instruct",
+      "name": "Qwen2.5-1.5B-Instruct",
+      "publisher": "Qwen",
+      "source": "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+      "revision": "91cad51170dc346986eccefdc2dd33a9da36ead9",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 1117320736,
+        "sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+        "url": "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/91cad51170dc346986eccefdc2dd33a9da36ead9/qwen2.5-1.5b-instruct-q4_k_m.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "Qwen/Qwen2.5-3B-Instruct",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "qwen2.5-3b-instruct",
+      "name": "Qwen2.5-3B-Instruct",
+      "publisher": "Qwen",
+      "source": "https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF",
+      "revision": "7dabda4d13d513e3e842b20f0d435c732f172cbe",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "qwen-research",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 2104932768,
+        "sha256": "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d",
+        "url": "https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/7dabda4d13d513e3e842b20f0d435c732f172cbe/qwen2.5-3b-instruct-q4_k_m.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "Qwen/Qwen2.5-7B-Instruct",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "qwen2.5-7b-instruct",
+      "name": "Qwen2.5-7B-Instruct",
+      "publisher": "Qwen",
+      "source": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF",
+      "revision": "8911e8a47f92bac19d6f5c64a2e2095bd2f7d031",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 4683074240,
+        "sha256": "65b8fcd92af6b4fefa935c625d1ac27ea29dcb6ee14589c55a8f115ceaaa1423",
+        "url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/8911e8a47f92bac19d6f5c64a2e2095bd2f7d031/Qwen2.5-7B-Instruct-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Coding",
+    "upstream": "Qwen/Qwen2.5-Coder-0.5B-Instruct",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "qwen2.5-coder-0.5b-instruct:q4_k_m",
+      "name": "Qwen2.5 Coder 0.5B Instruct",
+      "publisher": "Qwen",
+      "source": "https://huggingface.co/Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF",
+      "revision": "ebb2015119c907b064c512bf053e945850b5875f",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "Apache-2.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 491400064,
+        "sha256": "1d9614638d18024d0fbb36575a15f1302a3adf044df10345688ec4f6e1c4ff32",
+        "url": "https://huggingface.co/Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF/resolve/ebb2015119c907b064c512bf053e945850b5875f/qwen2.5-coder-0.5b-instruct-q4_k_m.gguf"
+      }
+    }
+  },
+  {
+    "category": "Coding",
+    "upstream": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "qwen2.5-coder-1.5b-instruct",
+      "name": "Qwen2.5-Coder-1.5B-Instruct",
+      "publisher": "Qwen",
+      "source": "https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF",
+      "revision": "f86cb2c1fa58255f8052cc32aeede1b7482d4361",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 1117320768,
+        "sha256": "cc324af070c2ecbfd324a30884d2f951a7ff756aba85cb811a6ec436933bb046",
+        "url": "https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF/resolve/f86cb2c1fa58255f8052cc32aeede1b7482d4361/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf"
+      }
+    }
+  },
+  {
+    "category": "Coding",
+    "upstream": "Qwen/Qwen2.5-Coder-3B-Instruct",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "qwen2.5-coder-3b-instruct",
+      "name": "Qwen2.5-Coder-3B-Instruct",
+      "publisher": "Qwen",
+      "source": "https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct-GGUF",
+      "revision": "f74adce6aa16316c625447af059dbebe4983757c",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "qwen-research",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 2104932800,
+        "sha256": "724fb256bec1ff062b2f65e4569e871ad2e95ab2a3989723d1769c54294730b7",
+        "url": "https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct-GGUF/resolve/f74adce6aa16316c625447af059dbebe4983757c/qwen2.5-coder-3b-instruct-q4_k_m.gguf"
+      }
+    }
+  },
+  {
+    "category": "Coding",
+    "upstream": "Qwen/Qwen2.5-Coder-7B-Instruct",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "qwen2.5-coder-7b-instruct",
+      "name": "Qwen2.5-Coder-7B-Instruct",
+      "publisher": "Qwen",
+      "source": "https://huggingface.co/bartowski/Qwen2.5-Coder-7B-Instruct-GGUF",
+      "revision": "1f629da0c8bed16b9e50cee91c70693650e66c35",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 4683074336,
+        "sha256": "1664fccab734674a50763490a8c6931b70e3f2f8ec10031b54806d30e5f956b6",
+        "url": "https://huggingface.co/bartowski/Qwen2.5-Coder-7B-Instruct-GGUF/resolve/1f629da0c8bed16b9e50cee91c70693650e66c35/Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Reasoning",
+    "upstream": "Qwen/Qwen2.5-Math-1.5B-Instruct",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "qwen2.5-math-1.5b-instruct",
+      "name": "Qwen2.5-Math-1.5B-Instruct",
+      "publisher": "Qwen",
+      "source": "https://huggingface.co/bartowski/Qwen2.5-Math-1.5B-Instruct-GGUF",
+      "revision": "951ed2aea09c43e331c612e74d83e4a23ca98e3b",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 986048832,
+        "sha256": "9614a50f03c897028920ca0dc4365da570bf587f9ee7768261216fe370b37e8e",
+        "url": "https://huggingface.co/bartowski/Qwen2.5-Math-1.5B-Instruct-GGUF/resolve/951ed2aea09c43e331c612e74d83e4a23ca98e3b/Qwen2.5-Math-1.5B-Instruct-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "Qwen/Qwen3-0.6B",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "qwen3-0.6b",
+      "name": "Qwen3-0.6B",
+      "publisher": "Qwen",
+      "source": "https://huggingface.co/Qwen/Qwen3-0.6B-GGUF",
+      "revision": "23749fefcc72300e3a2ad315e1317431b06b590a",
+      "architecture": "qwen3",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q8_0",
+      "chatTemplate": "qwen3",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 639446688,
+        "sha256": "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031",
+        "url": "https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/23749fefcc72300e3a2ad315e1317431b06b590a/Qwen3-0.6B-Q8_0.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "Qwen/Qwen3-1.7B",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "qwen3-1.7b",
+      "name": "Qwen3-1.7B",
+      "publisher": "Qwen",
+      "source": "https://huggingface.co/Qwen/Qwen3-1.7B-GGUF",
+      "revision": "90862c4b9d2787eaed51d12237eafdfe7c5f6077",
+      "architecture": "qwen3",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q8_0",
+      "chatTemplate": "qwen3",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 1834426016,
+        "sha256": "061b54daade076b5d3362dac252678d17da8c68f07560be70818cace6590cb1a",
+        "url": "https://huggingface.co/Qwen/Qwen3-1.7B-GGUF/resolve/90862c4b9d2787eaed51d12237eafdfe7c5f6077/Qwen3-1.7B-Q8_0.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "Qwen/Qwen3-4B",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "qwen3-4b",
+      "name": "Qwen3-4B",
+      "publisher": "Qwen",
+      "source": "https://huggingface.co/Qwen/Qwen3-4B-GGUF",
+      "revision": "bc640142c66e1fdd12af0bd68f40445458f3869b",
+      "architecture": "qwen3",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "qwen3",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 2497280256,
+        "sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+        "url": "https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/bc640142c66e1fdd12af0bd68f40445458f3869b/Qwen3-4B-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "Qwen/Qwen3-4B-Instruct-2507",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "qwen3-4b-instruct-2507",
+      "name": "Qwen3-4B-Instruct-2507",
+      "publisher": "Qwen",
+      "source": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF",
+      "revision": "a06e946bb6b655725eafa393f4a9745d460374c9",
+      "architecture": "qwen3",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 2497281120,
+        "sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+        "url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/a06e946bb6b655725eafa393f4a9745d460374c9/Qwen3-4B-Instruct-2507-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Reasoning",
+    "upstream": "Qwen/Qwen3-4B-Thinking-2507",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "qwen3-4b-thinking-2507",
+      "name": "Qwen3-4B-Thinking-2507",
+      "publisher": "Qwen",
+      "source": "https://huggingface.co/unsloth/Qwen3-4B-Thinking-2507-GGUF",
+      "revision": "f40adb104d4d44aee52f398b60597c5866a973a3",
+      "architecture": "qwen3",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 2497281152,
+        "sha256": "ddd52e18200baab281c5c46f70d544ce4d4fe4846eab1608f2fff48a64554212",
+        "url": "https://huggingface.co/unsloth/Qwen3-4B-Thinking-2507-GGUF/resolve/f40adb104d4d44aee52f398b60597c5866a973a3/Qwen3-4B-Thinking-2507-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "Qwen/Qwen3-8B",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "qwen3-8b",
+      "name": "Qwen3-8B",
+      "publisher": "Qwen",
+      "source": "https://huggingface.co/unsloth/Qwen3-8B-GGUF",
+      "revision": "a6adef130ffb23ddaf1a62fec9dced968c9bc482",
+      "architecture": "qwen3",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "qwen3",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 5027784512,
+        "sha256": "120307ba529eb2439d6c430d94104dabd578497bc7bfe7e322b5d9933b449bd4",
+        "url": "https://huggingface.co/unsloth/Qwen3-8B-GGUF/resolve/a6adef130ffb23ddaf1a62fec9dced968c9bc482/Qwen3-8B-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Reasoning",
+    "upstream": "prithivMLmods/QwQ-Math-IO-500M",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "qwq-math-io-500m",
+      "name": "QwQ-Math-IO-500M",
+      "publisher": "prithivMLmods",
+      "source": "https://huggingface.co/tensorblock/QwQ-Math-IO-500M-GGUF",
+      "revision": "21ae903f9875a9f0e5551830c3d1bc06397eaf6e",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q3_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 355466464,
+        "sha256": "5e9db7d9c80b0594a22787dd55b9f5897147cb20c3507e052c7a704e252194b5",
+        "url": "https://huggingface.co/tensorblock/QwQ-Math-IO-500M-GGUF/resolve/21ae903f9875a9f0e5551830c3d1bc06397eaf6e/QwQ-Math-IO-500M-Q3_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Specialist",
+    "upstream": "jinaai/reader-lm-0.5b",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "reader-lm-0.5b",
+      "name": "reader-lm-0.5b",
+      "publisher": "jinaai",
+      "source": "https://huggingface.co/MaziyarPanahi/reader-lm-0.5b-GGUF",
+      "revision": "b011946e2d7f53ce37154b5c05784b7c4033fee5",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "cc-by-nc-4.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 397805568,
+        "sha256": "349112f099f168abb94452e0f9f94a04f49c47713aa9605b9c752c0e82ca200b",
+        "url": "https://huggingface.co/MaziyarPanahi/reader-lm-0.5b-GGUF/resolve/b011946e2d7f53ce37154b5c05784b7c4033fee5/reader-lm-0.5b.Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Specialist",
+    "upstream": "jinaai/reader-lm-1.5b",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "reader-lm-1.5b",
+      "name": "reader-lm-1.5b",
+      "publisher": "jinaai",
+      "source": "https://huggingface.co/MaziyarPanahi/reader-lm-1.5b-GGUF",
+      "revision": "a4a194d4e9e525d3c1913815038c793c4073ea7d",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "cc-by-nc-4.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 986046144,
+        "sha256": "47bac4318a29fa2558c6920afe8832417ebb2c01d033f7ad37fd3f3e4ba5b9c1",
+        "url": "https://huggingface.co/MaziyarPanahi/reader-lm-1.5b-GGUF/resolve/a4a194d4e9e525d3c1913815038c793c4073ea7d/reader-lm-1.5b.Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Reasoning",
+    "upstream": "KingNish/Reasoning-0.5b",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "reasoning-0.5b",
+      "name": "Reasoning-0.5b",
+      "publisher": "KingNish",
+      "source": "https://huggingface.co/tensorblock/Reasoning-0.5b-GGUF",
+      "revision": "573e4fc2c0a715ab43616eba2d43d68148aa01a1",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q3_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 355464448,
+        "sha256": "c3da193405048af4efbcb34c0a575ff6f51421f4c45e7ac86277c4024d582d75",
+        "url": "https://huggingface.co/tensorblock/Reasoning-0.5b-GGUF/resolve/573e4fc2c0a715ab43616eba2d43d68148aa01a1/Reasoning-0.5b-Q3_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Reasoning",
+    "upstream": "prithivMLmods/Reasoning-SmolLM2-135M",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "reasoning-smollm2-135m",
+      "name": "Reasoning-SmolLM2-135M",
+      "publisher": "prithivMLmods",
+      "source": "https://huggingface.co/tensorblock/Reasoning-SmolLM2-135M-GGUF",
+      "revision": "002aac118056c72f5339dc6a9832877cb13ccfd0",
+      "architecture": "llama",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q3_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 93510528,
+        "sha256": "041fc3e691b7130718496a34bc3638dd5e938babef1ec40c3b221a120d9b348d",
+        "url": "https://huggingface.co/tensorblock/Reasoning-SmolLM2-135M-GGUF/resolve/002aac118056c72f5339dc6a9832877cb13ccfd0/Reasoning-SmolLM2-135M-Q3_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Multilingual",
+    "upstream": "sail/Sailor-0.5B-Chat",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "sailor-0.5b-chat",
+      "name": "Sailor-0.5B-Chat",
+      "publisher": "sail",
+      "source": "https://huggingface.co/tensorblock/Sailor-0.5B-Chat-GGUF",
+      "revision": "494043b4f804e7e8acd55f2257ce83c411f142fa",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q3_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 349883904,
+        "sha256": "c8e15d93b254df0b48e2754f100893dc04645b4452e8da500bf7ea259ce0b533",
+        "url": "https://huggingface.co/tensorblock/Sailor-0.5B-Chat-GGUF/resolve/494043b4f804e7e8acd55f2257ce83c411f142fa/Sailor-0.5B-Chat-Q3_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Multilingual",
+    "upstream": "sail/Sailor-1.8B-Chat",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "sailor-1.8b-chat",
+      "name": "Sailor-1.8B-Chat",
+      "publisher": "sail",
+      "source": "https://huggingface.co/tensorblock/Sailor-1.8B-Chat-GGUF",
+      "revision": "8d93362229057d137e69ef2e1eb63ee0636632ca",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q3_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 1015881216,
+        "sha256": "e8eaf8d290ca6b922bb4bef5b58a833017d6df41d3988103f00692fe8ba1e541",
+        "url": "https://huggingface.co/tensorblock/Sailor-1.8B-Chat-GGUF/resolve/8d93362229057d137e69ef2e1eb63ee0636632ca/Sailor-1.8B-Chat-Q3_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Multilingual",
+    "upstream": "sail/Sailor2-1B-Chat",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "sailor2-1b-chat",
+      "name": "Sailor2-1B-Chat",
+      "publisher": "sail",
+      "source": "https://huggingface.co/bartowski/Sailor2-1B-Chat-GGUF",
+      "revision": "9f8154a0ffdf04bb7f29e4f6c3cb938b9178dba3",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 738628576,
+        "sha256": "782e8abed13d51a2083eadfb2f6d94c2cd77940532f612a99e6f6bec9b3501d4",
+        "url": "https://huggingface.co/bartowski/Sailor2-1B-Chat-GGUF/resolve/9f8154a0ffdf04bb7f29e4f6c3cb938b9178dba3/Sailor2-1B-Chat-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Multilingual",
+    "upstream": "BSC-LT/salamandra-2b-instruct",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "salamandra-2b-instruct",
+      "name": "salamandra-2b-instruct",
+      "publisher": "BSC-LT",
+      "source": "https://huggingface.co/tensorblock/salamandra-2b-instruct-GGUF",
+      "revision": "c3ae763026802fbdaf90af118093684a991ed9eb",
+      "architecture": "llama",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q3_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 1277327744,
+        "sha256": "1314bbfca2e6cf8e01c02f201299ec4fa9f0f187f39d4c52041b530598962810",
+        "url": "https://huggingface.co/tensorblock/salamandra-2b-instruct-GGUF/resolve/c3ae763026802fbdaf90af118093684a991ed9eb/salamandra-2b-instruct-Q3_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Multilingual",
+    "upstream": "VAGOsolutions/SauerkrautLM-1.5b",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "sauerkrautlm-1.5b",
+      "name": "SauerkrautLM-1.5b",
+      "publisher": "VAGOsolutions",
+      "source": "https://huggingface.co/QuantFactory/SauerkrautLM-1.5b-GGUF",
+      "revision": "d835f5babb175d141b92dfd7adcad3efb596f8af",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 986045440,
+        "sha256": "588663d0a900dcbeef06173171463023dccc1091c3865fa4858a592b33a19f9e",
+        "url": "https://huggingface.co/QuantFactory/SauerkrautLM-1.5b-GGUF/resolve/d835f5babb175d141b92dfd7adcad3efb596f8af/SauerkrautLM-1.5b.Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Multilingual",
+    "upstream": "SeaLLMs/SeaLLMs-v3-1.5B-Chat",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "seallms-v3-1.5b-chat",
+      "name": "SeaLLMs-v3-1.5B-Chat",
+      "publisher": "SeaLLMs",
+      "source": "https://huggingface.co/tensorblock/SeaLLMs-v3-1.5B-Chat-GGUF",
+      "revision": "288f8c61ea7e739f8ec624857f0158c193f89e5e",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "seallms",
+      "quantization": "Q3_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 824176480,
+        "sha256": "a6a35f6bb598a0de640182897ce091eb185e2b2b42f3a747cc2ff9d95c25bac3",
+        "url": "https://huggingface.co/tensorblock/SeaLLMs-v3-1.5B-Chat-GGUF/resolve/288f8c61ea7e739f8ec624857f0158c193f89e5e/SeaLLMs-v3-1.5B-Chat-Q3_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "HuggingFaceTB/SmolLM-1.7B-Instruct-v0.2",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "smollm-1.7b-instruct-v0.2",
+      "name": "SmolLM-1.7B-Instruct-v0.2",
+      "publisher": "HuggingFaceTB",
+      "source": "https://huggingface.co/bartowski/SmolLM-1.7B-Instruct-v0.2-GGUF",
+      "revision": "647435534b383ba5e4aeff797074c4a6e327099e",
+      "architecture": "llama",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 1055610208,
+        "sha256": "0619dec8c217ad6fab49c19a41949400d5df1ac705521724b41ebfb15ffe335e",
+        "url": "https://huggingface.co/bartowski/SmolLM-1.7B-Instruct-v0.2-GGUF/resolve/647435534b383ba5e4aeff797074c4a6e327099e/SmolLM-1.7B-Instruct-v0.2-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "HuggingFaceTB/SmolLM-135M-Instruct-v0.2",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "smollm-135m-instruct-v0.2",
+      "name": "SmolLM-135M-Instruct-v0.2",
+      "publisher": "HuggingFaceTB",
+      "source": "https://huggingface.co/HuggingFaceTB/smollm-135M-instruct-v0.2-Q8_0-GGUF",
+      "revision": "53066c72a815622e28d006aefbe32df6dd4b1835",
+      "architecture": "llama",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q8_0",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 144811552,
+        "sha256": "a98d3857b95b96c156d954780d28f39dcb35b642e72892ee08ddff70719e6220",
+        "url": "https://huggingface.co/HuggingFaceTB/smollm-135M-instruct-v0.2-Q8_0-GGUF/resolve/53066c72a815622e28d006aefbe32df6dd4b1835/smollm-135m-instruct-add-basics-q8_0.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "HuggingFaceTB/SmolLM-360M-Instruct",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "smollm-360m-instruct",
+      "name": "SmolLM-360M-Instruct",
+      "publisher": "HuggingFaceTB",
+      "source": "https://huggingface.co/second-state/SmolLM-360M-Instruct-GGUF",
+      "revision": "5d70b6026dd84f2fce825a240200474b17e5cb9e",
+      "architecture": "llama",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 270590400,
+        "sha256": "cf119aa9f44753ea1ec5ae25f31bed320a1e38162ee6094c9aac3070e74046f8",
+        "url": "https://huggingface.co/second-state/SmolLM-360M-Instruct-GGUF/resolve/5d70b6026dd84f2fce825a240200474b17e5cb9e/SmolLM-360M-Instruct-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "HuggingFaceTB/SmolLM2-1.7B-Instruct",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "smollm2-1.7b-instruct",
+      "name": "SmolLM2-1.7B-Instruct",
+      "publisher": "HuggingFaceTB",
+      "source": "https://huggingface.co/HuggingFaceTB/SmolLM2-1.7B-Instruct-GGUF",
+      "revision": "2d4a76a30b4af41ecd395c35725ac11688d4cfe4",
+      "architecture": "llama",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 1055609536,
+        "sha256": "decd2598bc2c8ed08c19adc3c8fdd461ee19ed5708679d1c54ef54a5a30d4f33",
+        "url": "https://huggingface.co/HuggingFaceTB/SmolLM2-1.7B-Instruct-GGUF/resolve/2d4a76a30b4af41ecd395c35725ac11688d4cfe4/smollm2-1.7b-instruct-q4_k_m.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "HuggingFaceTB/SmolLM2-135M-Instruct",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "smollm2-135m-instruct:q4_0",
+      "name": "SmolLM2-135M-Instruct (Q4_0)",
+      "publisher": "HuggingFaceTB",
+      "source": "https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF",
+      "revision": "09816acd5d99df7be770d85ea30822623dab342c",
+      "architecture": "llama",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "Apache-2.0",
+      "quantization": "Q4_0",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 91893088,
+        "sha256": "bcc3af2849ad6095af57e9b5cd43775256efdc66e306acb529172f92d0c04b03",
+        "url": "https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/09816acd5d99df7be770d85ea30822623dab342c/SmolLM2-135M-Instruct-Q4_0.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "HuggingFaceTB/SmolLM2-360M-Instruct",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "smollm2-360m-instruct:q4_k_m",
+      "name": "SmolLM2 360M Instruct",
+      "publisher": "HuggingFaceTB",
+      "source": "https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF",
+      "revision": "7be6f65f1db715fe5dc5a4634c0d459b4eed42ec",
+      "architecture": "llama",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "Apache-2.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 270590880,
+        "sha256": "2fa3f013dcdd7b99f9b237717fa0b12d75bbb89984cc1274be1471a465bac9c2",
+        "url": "https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF/resolve/7be6f65f1db715fe5dc5a4634c0d459b4eed42ec/SmolLM2-360M-Instruct-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "HuggingFaceTB/SmolLM3-3B",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "smollm3-3b",
+      "name": "SmolLM3-3B",
+      "publisher": "HuggingFaceTB",
+      "source": "https://huggingface.co/ggml-org/SmolLM3-3B-GGUF",
+      "revision": "4965cb60b150737b68a0408c36aeefb65078f894",
+      "architecture": "smollm3",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 1915305312,
+        "sha256": "8334b850b7bd46238c16b0c550df2138f0889bf433809008cc17a8b05761863e",
+        "url": "https://huggingface.co/ggml-org/SmolLM3-3B-GGUF/resolve/4965cb60b150737b68a0408c36aeefb65078f894/SmolLM3-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Reasoning",
+    "upstream": "Tesslate/Tessa-T1-3B",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "tessa-t1-3b",
+      "name": "Tessa-T1-3B",
+      "publisher": "Tesslate",
+      "source": "https://huggingface.co/bartowski/Tesslate_Tessa-T1-3B-GGUF",
+      "revision": "f48c0a7016037f604ef856fd0fba06098d1618f1",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 1929903392,
+        "sha256": "d6b9d31d78d36094cab2725a7df318f8f3556990df736a21998c952d9a6ee0bf",
+        "url": "https://huggingface.co/bartowski/Tesslate_Tessa-T1-3B-GGUF/resolve/f48c0a7016037f604ef856fd0fba06098d1618f1/Tesslate_Tessa-T1-3B-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "General",
+    "upstream": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "tinyllama-1.1b-chat-v1.0",
+      "name": "TinyLlama-1.1B-Chat-v1.0",
+      "publisher": "TinyLlama",
+      "source": "https://huggingface.co/TheBloke/TinyLlama-1.1B-Chat-v1.0-GGUF",
+      "revision": "52e7645ba7c309695bec7ac98f4f005b139cf465",
+      "architecture": "llama",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "zephyr",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 668788096,
+        "sha256": "9fecc3b3cd76bba89d504f29b616eedf7da85b96540e490ca5824d3f7d2776a0",
+        "url": "https://huggingface.co/TheBloke/TinyLlama-1.1B-Chat-v1.0-GGUF/resolve/52e7645ba7c309695bec7ac98f4f005b139cf465/tinyllama-1.1b-chat-v1.0.Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Multilingual",
+    "upstream": "SakanaAI/TinySwallow-1.5B-Instruct",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "tinyswallow-1.5b-instruct",
+      "name": "TinySwallow-1.5B-Instruct",
+      "publisher": "SakanaAI",
+      "source": "https://huggingface.co/bartowski/TinySwallow-1.5B-Instruct-GGUF",
+      "revision": "7a4cdc9e2d103f353d406294a11030fd61e46f74",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 986049664,
+        "sha256": "4d409c8873c1650a19c0a7a1c051e342613191a487768fe0d29735b9361079cd",
+        "url": "https://huggingface.co/bartowski/TinySwallow-1.5B-Instruct-GGUF/resolve/7a4cdc9e2d103f353d406294a11030fd61e46f74/TinySwallow-1.5B-Instruct-Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Reasoning",
+    "upstream": "WeiboAI/VibeThinker-1.5B",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "vibethinker-1.5b",
+      "name": "VibeThinker-1.5B",
+      "publisher": "WeiboAI",
+      "source": "https://huggingface.co/MaziyarPanahi/VibeThinker-1.5B-GGUF",
+      "revision": "92a23f2b379a88392891e1e67507730a06f87df8",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "mit",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 1117321056,
+        "sha256": "f261e3f0504f6a7ec4f9c775a6c3dc2a15db2eaa4c4064b245ecbed833e43d8e",
+        "url": "https://huggingface.co/MaziyarPanahi/VibeThinker-1.5B-GGUF/resolve/92a23f2b379a88392891e1e67507730a06f87df8/VibeThinker-1.5B.Q4_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Multilingual",
+    "upstream": "Vikhrmodels/Vikhr-Qwen-2.5-0.5b-Instruct",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "vikhr-qwen-2.5-0.5b-instruct",
+      "name": "Vikhr-Qwen-2.5-0.5b-Instruct",
+      "publisher": "Vikhrmodels",
+      "source": "https://huggingface.co/tensorblock/Vikhr-Qwen-2.5-0.5b-Instruct-GGUF",
+      "revision": "59ac4b25e14eb8b3a12da3a53b8bd32a59b1f9fd",
+      "architecture": "qwen2",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q3_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 355202304,
+        "sha256": "924108ff878c79d3356c10f6e58ba8f5858c93bccc8218acb1f474a4a6937599",
+        "url": "https://huggingface.co/tensorblock/Vikhr-Qwen-2.5-0.5b-Instruct-GGUF/resolve/59ac4b25e14eb8b3a12da3a53b8bd32a59b1f9fd/Vikhr-Qwen-2.5-0.5b-Instruct-Q3_K_M.gguf"
+      }
+    }
+  },
+  {
+    "category": "Coding",
+    "upstream": "01-ai/Yi-Coder-1.5B-Chat",
+    "manifest": {
+      "schemaVersion": 1,
+      "id": "yi-coder-1.5b-chat",
+      "name": "Yi-Coder-1.5B-Chat",
+      "publisher": "01-ai",
+      "source": "https://huggingface.co/bartowski/Yi-Coder-1.5B-Chat-GGUF",
+      "revision": "442545c4f577cfdab9a70b38fec719c47d393b8b",
+      "architecture": "llama",
+      "task": "text-generation",
+      "backend": "llama.cpp",
+      "license": "apache-2.0",
+      "quantization": "Q4_K_M",
+      "chatTemplate": "chatml",
+      "artifact": {
+        "format": "gguf",
+        "bytes": 963674304,
+        "sha256": "61c72ab3dd56a15b8a3aee30f55e180675daa87d04219e8afc32e8852c175f32",
+        "url": "https://huggingface.co/bartowski/Yi-Coder-1.5B-Chat-GGUF/resolve/442545c4f577cfdab9a70b38fec719c47d393b8b/Yi-Coder-1.5B-Chat-Q4_K_M.gguf"
+      }
+    }
+  }
+]

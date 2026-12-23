@@ -19,7 +19,7 @@ const (
 	maxGGUFStrings  = 1 << 19
 )
 
-// LlamaCacheBytes estimates the F16 KV cache of a uniform Llama or Qwen2 model at the
+// LlamaCacheBytes estimates the F16 KV cache of a supported uniform attention model at the
 // CPU worker's context length. Unsupported metadata leaves the estimate unset.
 func LlamaCacheBytes(path string) (*uint64, error) {
 	info, err := os.Stat(path)
@@ -42,6 +42,14 @@ type ggufHeader struct {
 	Version       uint32
 	Tensors       uint64
 	MetadataCount uint64
+}
+
+func uniformAttention(architecture string) bool {
+	switch architecture {
+	case "llama", "qwen2", "qwen3", "phi3", "smollm3":
+		return true
+	}
+	return false
 }
 
 func readLlamaCacheBytes(source io.Reader) *uint64 {
@@ -70,7 +78,7 @@ func readLlamaCacheBytes(source io.Reader) *uint64 {
 		}
 		prefix, field, _ := strings.Cut(key, ".")
 		var value *uint32
-		if prefix == "llama" || prefix == "qwen2" {
+		if uniformAttention(prefix) {
 			value = dimensions[field]
 		}
 		switch {
@@ -79,7 +87,7 @@ func readLlamaCacheBytes(source io.Reader) *uint64 {
 				return nil
 			}
 			architecture, ok = readGGUFString(in, 128)
-			if !ok || (architecture != "llama" && architecture != "qwen2") {
+			if !ok || !uniformAttention(architecture) {
 				return nil
 			}
 		case value != nil:

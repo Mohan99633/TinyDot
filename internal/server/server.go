@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/Mohan99633/TinyDot/internal/backend"
+	"github.com/Mohan99633/TinyDot/internal/catalog"
 	"github.com/Mohan99633/TinyDot/internal/core"
 	"github.com/Mohan99633/TinyDot/internal/hardware"
 	"github.com/Mohan99633/TinyDot/internal/registry"
@@ -65,6 +66,14 @@ func Handler(runtime core.Runtime, assets fs.FS, options Options) http.Handler {
 	})
 	mux.HandleFunc("GET /api/v1/hardware", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, hardware.Detect(runtime.DataDir))
+	})
+	mux.HandleFunc("GET /api/v1/catalog", func(w http.ResponseWriter, r *http.Request) {
+		entries, err := catalog.List()
+		if err != nil {
+			failure(w, 500, "could not read model catalog")
+			return
+		}
+		writeJSON(w, 200, entries)
 	})
 	mux.HandleFunc("GET /api/v1/models", func(w http.ResponseWriter, r *http.Request) {
 		result, err := runtime.Store.List(r.Context())

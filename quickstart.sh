@@ -4,18 +4,20 @@ set -euo pipefail
 umask 077
 
 usage() {
-    printf '%s\n' 'Usage: bash quickstart.sh [tiny|small|qwen|coder]' \
+    printf '%s\n' 'Usage: bash quickstart.sh [tiny|small|qwen|coder|list|MODEL_ID]' \
+        'Use list to browse catalog IDs offline. Review the model license before downloading.' \
         'Linux x86-64. First use downloads llama.cpp b8999 and the selected GGUF.' \
         'Set TINYDOT_PORT to change port 8080, or TINYDOT_HOME for a separate model store.'
 }
 if (( $# > 1 )); then usage >&2; exit 2; fi
+catalog=false
 case ${1-tiny} in
     tiny)  model=smollm2-135m-instruct-q4_0 ;;
     small) model=smollm2-360m-instruct-q4_k_m ;;
     qwen)  model=qwen2.5-0.5b-instruct-q4_k_m ;;
     coder) model=qwen2.5-coder-0.5b-instruct-q4_k_m ;;
     --help|-h) usage; exit 0 ;;
-    *) usage >&2; exit 2 ;;
+    *) model=$1; catalog=true ;;
 esac
 port=${TINYDOT_PORT:-8080}
 if [[ ! $port =~ ^[1-9][0-9]{0,4}$ ]] || (( port > 65535 )); then
@@ -31,10 +33,18 @@ binary="$root/tinydot"
 if [[ ! -x $binary ]]; then binary="$root/bin/tinydot"; fi
 if [[ ! -x $binary ]]; then
     echo 'Extract the Linux archive or run make install-web && make build in the repository first.' >&2
+    if $catalog; then exit 2; fi
     exit 1
 fi
-manifest="$root/examples/$model.json"
-"$binary" validate "$manifest"
+if $catalog; then
+    if [[ $model == list ]]; then exec "$binary" catalog; fi
+    "$binary" catalog "$model" >/dev/null || exit 2
+    pull=(--catalog "$model")
+else
+    manifest="$root/examples/$model.json"
+    "$binary" validate "$manifest"
+    pull=("$manifest")
+fi
 if [[ -z ${TINYDOT_LLAMA:-} ]]; then
     cache="${XDG_CACHE_HOME:-$HOME/.cache}/tinydot"
     mkdir -p -- "$cache"
@@ -60,6 +70,6 @@ if [[ -z ${TINYDOT_LLAMA:-} ]]; then
     export TINYDOT_LLAMA_SERVER="${TINYDOT_LLAMA_SERVER:-$work/llama-b8999/llama-server}"
 fi
 "${TINYDOT_LLAMA_SERVER:-$TINYDOT_LLAMA}" --version
-"$binary" pull "$manifest"
+"$binary" pull "${pull[@]}"
 printf '\nOpen http://127.0.0.1:%s and choose Chat. Select %s. Press Ctrl+C to stop.\n' "$port" "$model"
 "$binary" serve --host 127.0.0.1 --port "$port"

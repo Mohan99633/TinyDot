@@ -17,6 +17,7 @@ import (
 
 	"github.com/Mohan99633/TinyDot/internal/artifact"
 	"github.com/Mohan99633/TinyDot/internal/backend"
+	"github.com/Mohan99633/TinyDot/internal/catalog"
 	"github.com/Mohan99633/TinyDot/internal/core"
 	"github.com/Mohan99633/TinyDot/internal/hardware"
 	"github.com/Mohan99633/TinyDot/internal/manifest"
@@ -32,12 +33,14 @@ const help = `TinyDot — All AI. All Local.
   tinydot serve [--host 127.0.0.1] [--port 8080] [--keep-alive 30s] [--optimize exact|auto|low-memory]
   tinydot doctor
   tinydot search QUERY
+  tinydot catalog [MODEL]
   tinydot list
   tinydot show MODEL
   tinydot estimate [--optimize exact|auto|low-memory] MODEL
   tinydot validate [--pipeline DEFINITION] MANIFEST [MANIFEST ...]
   tinydot import MANIFEST GGUF [PROJECTOR_GGUF]
   tinydot pull MANIFEST
+  tinydot pull --catalog MODEL
   tinydot run [--max-tokens 128] [--optimize exact|auto|low-memory] MODEL PROMPT
   tinydot chat [--max-tokens 128] MODEL MESSAGE
   tinydot unload [--port 8080] [MODEL]
@@ -77,6 +80,27 @@ func run(ctx context.Context, args []string) error {
 	case "version", "--version":
 		fmt.Println(version)
 		return nil
+	case "catalog":
+		switch len(args) {
+		case 0:
+			entries, err := catalog.List()
+			if err != nil {
+				return err
+			}
+			for _, entry := range entries {
+				m := entry.Manifest
+				fmt.Printf("%-48s %-13s %5d MiB  %-8s %s\n", m.ID, entry.Category, (m.TotalBytes()+(1<<20)-1)>>20, m.Quantization, m.License)
+			}
+			return nil
+		case 1:
+			m, err := catalog.Lookup(args[0])
+			if err != nil {
+				return err
+			}
+			return jsonOutput(m)
+		default:
+			return errors.New("usage: tinydot catalog [MODEL]")
+		}
 	case "validate":
 		return validateFiles(args, os.Stdout)
 	case "unload":
@@ -166,6 +190,7 @@ func run(ctx context.Context, args []string) error {
 	}
 
 	var options server.Options
+	var model manifest.Manifest
 	var maxTokens int
 	var optimization string
 	var keepAlive time.Duration
@@ -223,8 +248,13 @@ func run(ctx context.Context, args []string) error {
 			return errors.New("usage: tinydot show MODEL")
 		}
 	case "pull":
-		if len(args) != 1 {
-			return errors.New("usage: tinydot pull MANIFEST")
+		if len(args) == 2 && args[0] == "--catalog" {
+			model, err = catalog.Lookup(args[1])
+			if err != nil {
+				return err
+			}
+		} else if len(args) != 1 || args[0] == "--catalog" {
+			return errors.New("usage: tinydot pull MANIFEST | tinydot pull --catalog MODEL")
 		}
 	case "import":
 		if len(args) < 2 || len(args) > 3 {
@@ -272,14 +302,16 @@ func run(ctx context.Context, args []string) error {
 		}
 		return jsonOutput(estimate)
 	case "import", "pull":
-		input, err := os.Open(args[0])
-		if err != nil {
-			return err
-		}
-		defer input.Close()
-		model, err := manifest.Read(input)
-		if err != nil {
-			return err
+		if model.ID == "" {
+			input, err := os.Open(args[0])
+			if err != nil {
+				return err
+			}
+			defer input.Close()
+			model, err = manifest.Read(input)
+			if err != nil {
+				return err
+			}
 		}
 		if action == "import" && len(args) == 3 {
 			err = store.InstallVision(ctx, model, args[1], args[2])
